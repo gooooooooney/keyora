@@ -1,0 +1,13 @@
+:root {
+  --canvas: #f8f9f5;
+  --paper: #ffffff;
+  --ink: #283128;
+  --muted: #63705f;
+  --accent: #466440;
+  --accent-dark: #344f2f;
+  --wash: #edf1e8;
+  --banner: #e7eddf;
+  --line: #e1e5dc;
+  --focus: #719164;
+  color-scheme: light;
+}
