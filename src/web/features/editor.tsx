@@ -362,7 +362,10 @@ export function RecordEditor({
         <ConfirmDialog
           title="放弃未保存的修改？"
           confirm="放弃修改"
-          onConfirm={() => blocker.proceed()}
+          onConfirm={() => {
+            app.cancelPending();
+            blocker.proceed();
+          }}
           onClose={() => blocker.reset()}
         >
           <p>离开后，此表单中尚未保存的修改将丢失。</p>

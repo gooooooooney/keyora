@@ -92,6 +92,38 @@ test("leaving a dirty editor requires confirmation", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("discarding a pending save leaves the stored record unchanged", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await unlock(page, "/vault/items/mail");
+  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByLabel(/^名称/).fill("必须丢弃的保存");
+  await scenario(page, "slow");
+  await page.getByRole("button", { name: "保存账号", exact: true }).click();
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "放弃未保存的修改？" })
+    .getByRole("button", { name: "放弃修改", exact: true })
+    .click();
+  await page.clock.fastForward(2000);
+  await expect(
+    page.getByRole("heading", { name: "个人邮箱", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "锁定", exact: true }).click();
+  await scenario(page, "normal");
+  await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "个人邮箱", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByLabel(/^名称/).fill("重新编辑后的邮箱");
+  await page.getByRole("button", { name: "保存账号", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "重新编辑后的邮箱", exact: true }),
+  ).toBeVisible();
+});
+
 test("favorites and trash support restore and confirmed permanent deletion", async ({
   page,
 }) => {
