@@ -52,7 +52,7 @@ D1、邮件、真实账户、真实加密和远程同步没有接入。P01 配�
 
 这是本地可用性预算探针，不是速度提升结论。基线没有可比较的应用或健康接口，不报告比值。探针包含浏览器执行和自动化调度开销，没有独立归因 CPU 瓶颈，不用于技术选型或优化结论。测试机为 2 核，测量前负载均值为 1.63、0.89、0.46，存在调度噪声。
 
-[原始样本与环境](evidence/p01/performance.json)。可在执行 `pnpm build` 并启动 `pnpm preview` 后运行 `node scripts/capture-p01.mjs` 重跑。探针同时生成截图和录屏，只使用虚构数据。
+[原始样本与环境](evidence/p01/performance.json)。可在 P01 提交 `9f8eba0` 上执行 `pnpm build` 并启动 `pnpm preview` 后运行当时的 `node scripts/capture-p01.mjs` 重跑。当前 P02 将探针迁移为 `scripts/capture-p02.mjs`。探针同时生成截图和录屏，只使用虚构数据。
 
 ## 审阅材料与剩余门槛
 

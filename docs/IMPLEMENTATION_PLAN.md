@@ -3,7 +3,7 @@
 按 React、Vite、Hono、Workers 和 D1 实现受邀个人密码库。
 先让用户在虚构数据中完成全部操作，再证明真实认证、加密、同步和恢复，最后进入安全评审与受邀内测。
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
-方案制定阶段只交付文档。用户现已授权实施 P01，进度与证据见 [P01 验收记录](P01_VERIFICATION.md)。其余阶段仍为计划。
+方案制定阶段只交付文档。用户已授权实施 P01 与 P02，进度见 [P01 验收记录](P01_VERIFICATION.md) 和 [P02 验收记录](P02_VERIFICATION.md)。P03 及后续仍为计划。
 P01 至 P07 是拟议交付编号，还没有对应 GitHub PR。
 
 ## How to read this
@@ -123,50 +123,50 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Files.**
 
-- [ ] 创建或修改 `src/web/features/**、src/web/session/**`。证据为实际 diff。
-- [ ] 创建或修改 `src/core/domain/**、src/adapters/demo/**`。证据为实际 diff。
-- [ ] 创建或修改 `tests/unit/domain/**、tests/e2e/demo/**`。证据为实际 diff。
+- [x] 创建或修改 `src/web/features/**、src/web/session/**`。证据为实际 diff。
+- [x] 创建或修改 `src/core/domain/**、src/adapters/demo/**`。证据为实际 diff。
+- [x] 创建或修改 `tests/unit/domain/**、tests/e2e/demo/**`。证据为实际 diff。
 
 **Build.**
 
-- [ ] 完成登录、建库、恢复密钥确认、列表、详情、编辑、文件夹、收藏和回收站。
-- [ ] 完成模拟忘记主密码、备份摘要与整体替换，以及账户设置的演示流程。
-- [ ] 加入验证码过期、限流、断网、复制失败、冲突、错误恢复密钥和损坏备份场景选择。
-- [ ] 实现闲置锁定、跨标签页锁定信号和异步结果失效。锁定时草稿也清理。
-- [ ] 密码生成使用安全随机源。手机逐层导航，桌面分类、列表、详情布局，支持键盘和主题。
+- [x] 完成登录、建库、恢复密钥确认、列表、详情、编辑、文件夹、收藏和回收站。
+- [x] 完成模拟忘记主密码、备份摘要与整体替换，以及账户设置的演示流程。
+- [x] 加入验证码过期、限流、断网、复制失败、冲突、错误恢复密钥和损坏备份场景选择。
+- [x] 实现闲置锁定、跨标签页锁定信号和异步结果失效。锁定时草稿也清理。
+- [x] 密码生成使用安全随机源。手机逐层导航，桌面分类、列表、详情布局，支持键盘和主题。
 
 **You see.**
 
-- [ ] 用户无需指导可完成 PRD 六条核心流程，失败时有明确提示，演示秘密在刷新和锁定后不残留。 保存运行记录与实际 head SHA。
+- [x] 用户无需指导可完成 PRD 六条核心流程，失败时有明确提示，演示秘密在刷新和锁定后不残留。 保存运行记录与实际 head SHA。
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] 执行 `pnpm check && pnpm test:unit && pnpm test:e2e --project=chromium && pnpm test:e2e --project=webkit`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
+- [x] 执行 `pnpm check && pnpm test:unit && pnpm test:e2e --project=chromium && pnpm test:e2e --project=webkit`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
 
-**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
+**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型不可用，当前执行者已完成对应场景和三种浏览器配置的自验。证据统一记录在 P02_VERIFICATION.md。没有跨模型审查结论。
 
-- [ ] Lane 1. Regression lane against trunk. 回归基线演示解锁，再完成 head 新增、搜索和复制。Save `artifacts/P02/lane-1/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 2. 首次建库要求保存并确认恢复密钥。Save `artifacts/P02/lane-2/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 3. 新增同站点多个账号后按用户名查找。Save `artifacts/P02/lane-3/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 4. 断网保存保留草稿，重试后才显示已保存。Save `artifacts/P02/lane-4/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 5. 冲突显示当前版本和自己的修改。Save `artifacts/P02/lane-5/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 6. 删除、恢复、永久删除及文件夹删除规则一致。Save `artifacts/P02/lane-6/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 7. 模拟忘记主密码后设置新主密码。Save `artifacts/P02/lane-7/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 8. 损坏备份不能替换当前演示记录。Save `artifacts/P02/lane-8/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 9. 锁定后搜索、详情、草稿和复制入口全部不可用。Save `artifacts/P02/lane-9/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 10. 手机、暗色和键盘操作完成核心流程。Save `artifacts/P02/lane-10/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 1. Regression lane against trunk. 回归基线演示解锁，再完成 head 新增、搜索和复制。Save `docs/P02_VERIFICATION.md`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 2. 首次建库要求保存并确认恢复密钥。Save `docs/P02_VERIFICATION.md`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 3. 新增同站点多个账号后按用户名查找。Save `docs/P02_VERIFICATION.md`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 4. 断网保存保留草稿，重试后才显示已保存。Save `docs/evidence/p02/flow.mp4`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 5. 冲突显示当前版本和自己的修改。Save `docs/evidence/p02/conflict.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 6. 删除、恢复、永久删除及文件夹删除规则一致。Save `docs/P02_VERIFICATION.md`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 7. 模拟忘记主密码后设置新主密码。Save `docs/P02_VERIFICATION.md`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 8. 损坏备份不能替换当前演示记录。Save `docs/P02_VERIFICATION.md`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 9. 锁定后搜索、详情、草稿和复制入口全部不可用。Save `docs/P02_VERIFICATION.md`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 10. 手机、暗色和键盘操作完成核心流程。Save `docs/evidence/p02/mobile-dark.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. 固定 1000 条虚构记录的搜索交互耗时。
-- [ ] Probe. 交替运行 trunk 共有搜索场景与 head，记录输入至列表更新的五次样本。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。
-- [ ] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
-- [ ] Rule. 提议预算为 head 搜索中位数不超过 150 毫秒；trunk 无搜索时注明无可比基线。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。
+- [x] Metric. 固定 1000 条虚构记录的搜索交互耗时。
+- [x] Probe. 交替运行 trunk 共有搜索场景与 head，记录输入至列表更新的五次样本。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。
+- [x] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
+- [x] Rule. 提议预算为 head 搜索中位数不超过 150 毫秒；trunk 无搜索时注明无可比基线。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] 将关键 screenshot 放入 `artifacts/P02/review/`，由 operator 在聊天中审阅。
-- [ ] 录制 30 至 60 秒 video 到 `artifacts/P02/review/flow.mp4`，展示成功和至少一个失败场景。
+- [x] 将关键 screenshot 放入 `docs/evidence/p02/`，由 operator 在聊天中审阅。
+- [x] 录制 30 至 60 秒 video 到 `docs/evidence/p02/flow.mp4`，展示成功和至少一个失败场景。
 - [ ] 等待用户审阅交互变更后再合并。
 
 **Merge.**

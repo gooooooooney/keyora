@@ -2,7 +2,7 @@
 
 本文解释 Keyora 在 React、Vite、Hono、Workers 和 D1 上的目标架构。产品范围以 [PLAN.md](PLAN.md) 为准，执行顺序见 [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md)。
 
-本文中的模型、目录、接口和预算是待实现设计。制定本方案时仓库只有初始化文件和 PRD。P01 已建立工程基础，进展见 [P01 验收记录](P01_VERIFICATION.md)。真实加密、D1 并发、邮件投递与运维能力尚未验证。
+本文中的模型、目录、接口和预算是待实现设计。制定本方案时仓库只有初始化文件和 PRD。P01 已建立工程基础，P02 已实现虚构数据流程和黑白灰界面。进展见 [P01 验收记录](P01_VERIFICATION.md) 和 [P02 验收记录](P02_VERIFICATION.md)。真实加密、D1 并发、邮件投递与运维能力尚未验证。
 
 ## 采用一个仓库和一个应用 Worker
 

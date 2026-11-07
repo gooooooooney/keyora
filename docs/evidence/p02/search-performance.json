@@ -1,0 +1,23 @@
+{
+  "browser": "156.0.8078.4",
+  "records": 1000,
+  "viewport": "1440x1000",
+  "network": "loopback",
+  "metric": "input event to next frame after the verified one-result list is committed",
+  "samplesMs": [
+    23.300000190734863,
+    24.90000009536743,
+    23.899999856948853,
+    24,
+    20.90000009536743
+  ],
+  "medianMs": 23.899999856948853,
+  "rangeMs": [
+    20.90000009536743,
+    24.90000009536743
+  ],
+  "failures": 0,
+  "budgetMs": 150,
+  "baseline": "P01 has no search; no speedup comparison.",
+  "limitation": "Local UI budget probe, not a production benchmark or CPU attribution."
+}
