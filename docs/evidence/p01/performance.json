@@ -1,0 +1,23 @@
+{
+  "claim": "Local production-optimized demo navigation through successful unlock is within the proposed 2000ms median budget.",
+  "baseline": "ccb3f7c has no application or health endpoint. No speedup comparison is possible.",
+  "browser": "156.0.8078.4",
+  "viewport": "1440x1000",
+  "network": "loopback, no throttling",
+  "cache": "fresh browser context per sample; running preview server",
+  "timedWork": "navigation, bundle loading, render, automation wait, unlock click, visible example record",
+  "excludes": "browser launch, server startup, Cloudflare network, mobile devices, real cryptography",
+  "samplesMs": [
+    266,
+    187,
+    278,
+    555,
+    570
+  ],
+  "medianMs": 278,
+  "rangeMs": [
+    187,
+    570
+  ],
+  "failures": 0
+}
