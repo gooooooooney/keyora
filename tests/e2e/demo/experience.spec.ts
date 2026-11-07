@@ -257,6 +257,28 @@ test("corrupt backups cannot replace the vault", async ({ page }) => {
   await expect(page.getByRole("link", { name: /个人邮箱/ })).toBeVisible();
 });
 
+for (const action of [
+  { button: "切换", heading: "登录 Keyora" },
+  { button: "忘记主密码？", heading: "验证你的邮箱" },
+]) {
+  test(`leaving a pending unlock via ${action.button} cancels its result`, async ({
+    page,
+  }) => {
+    await page.clock.install();
+    await page.goto("/vault");
+    await scenario(page, "slow");
+    await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
+    await page
+      .getByRole("button", { name: action.button, exact: true })
+      .click();
+    await page.clock.fastForward(2000);
+    await expect(
+      page.getByRole("heading", { name: action.heading, exact: true }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: /个人邮箱/ })).toHaveCount(0);
+  });
+}
+
 test("a delayed save cannot survive a lock and drafts are purged", async ({
   page,
 }) => {

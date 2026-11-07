@@ -35,7 +35,7 @@ export function AuthScreen({ app }: { app: DemoController }) {
   };
   function go(kind: "login" | "locked") {
     app.setNotice("");
-    app.setPhase(
+    app.showAuth(
       kind === "login" ? { kind } : { kind, email: app.vaultEmail.current },
     );
   }
@@ -91,7 +91,7 @@ export function AuthScreen({ app }: { app: DemoController }) {
               className="text-button centered"
               onClick={() => {
                 app.setNotice("");
-                app.setPhase({
+                app.showAuth({
                   kind: "verify",
                   email: phase.email,
                   purpose: "recover",
@@ -136,7 +136,7 @@ export function AuthScreen({ app }: { app: DemoController }) {
               }
               app.setNotice("");
               setOtp("");
-              app.setPhase({
+              app.showAuth({
                 kind: "verify",
                 email: email.trim().toLowerCase(),
                 purpose: "login",
@@ -198,14 +198,14 @@ export function AuthScreen({ app }: { app: DemoController }) {
               setPassword("");
               setConfirm("");
               if (phase.purpose === "recover")
-                app.setPhase({ kind: "recover", email: phase.email });
+                app.showAuth({ kind: "recover", email: phase.email });
               else if (
                 phase.email === "new@example.com" &&
                 app.vaultEmail.current !== phase.email
               )
-                app.setPhase({ kind: "setup", email: phase.email });
+                app.showAuth({ kind: "setup", email: phase.email });
               else if (app.vaultEmail.current !== phase.email) app.reset();
-              else app.setPhase({ kind: "locked", email: phase.email });
+              else app.showAuth({ kind: "locked", email: phase.email });
             }}
           >
             <label className="field">
@@ -265,7 +265,7 @@ export function AuthScreen({ app }: { app: DemoController }) {
                   setPassword("");
                   setConfirm("");
                   setSaved(false);
-                  app.setPhase({ kind: "key", email: phase.email, key });
+                  app.showAuth({ kind: "key", email: phase.email, key });
                 },
               );
             }}
@@ -296,7 +296,7 @@ export function AuthScreen({ app }: { app: DemoController }) {
             onSubmit={(event) => {
               event.preventDefault();
               if (!saved) return;
-              app.setPhase({ kind: "locked", email: phase.email });
+              app.showAuth({ kind: "locked", email: phase.email });
               app.setNotice("演示库已创建，请使用刚设置的主密码解锁。");
             }}
           >
@@ -339,7 +339,7 @@ export function AuthScreen({ app }: { app: DemoController }) {
                   setRecovery("");
                   setPassword("");
                   setConfirm("");
-                  app.setPhase({ kind: "locked", email: phase.email });
+                  app.showAuth({ kind: "locked", email: phase.email });
                   app.setNotice("主密码已重设，原密码库已保留。请重新解锁。");
                 },
               );

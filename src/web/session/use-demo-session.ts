@@ -133,6 +133,12 @@ export function useDemoSession() {
       previous.kind === "unlocked" ? { ...previous, data } : previous,
     );
   }
+  function showAuth(next: Exclude<DemoPhase, { kind: "unlocked" }>) {
+    epoch.current++;
+    running.current = false;
+    setBusy(false);
+    setPhase(next);
+  }
   function reset() {
     epoch.current++;
     running.current = false;
@@ -157,7 +163,7 @@ export function useDemoSession() {
   }
   return {
     phase,
-    setPhase,
+    showAuth,
     service,
     scenario,
     setScenario,

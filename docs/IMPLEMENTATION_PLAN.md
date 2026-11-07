@@ -4,17 +4,17 @@
 先让用户在虚构数据中完成全部操作，再证明真实认证、加密、同步和恢复，最后进入安全评审与受邀内测。
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 方案制定阶段只交付文档。用户已授权实施 P01 与 P02，进度见 [P01 验收记录](P01_VERIFICATION.md) 和 [P02 验收记录](P02_VERIFICATION.md)。P03 及后续仍为计划。
-P01 至 P07 是拟议交付编号，还没有对应 GitHub PR。
+P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 至 P07 尚未实施。
 
 ## How to read this
 
 One box is one unit of work. Every box names the evidence. Check a box only when its evidence exists.
 
-采用 `/root/.agents/skills/poteto-mode/playbooks/autopilot-stack.md` 的不自动合并交付方式。执行开始前读取该 playbook，合并由用户决定。当前没有启动自动运行、代理、定时任务或远程部署。
+P01 与 P02 按 autopilot-stack 完成实现和交付。2026-11-07 用户已授权审查并合并这两个 PR。后续阶段仍需另行授权，没有执行远程部署。
 
 Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-以下命令是计划建立的项目命令，当前尚不存在。P01 提供命令入口，各单元按需补齐测试内容。所有勾选框保持未完成，计划校验通过不代表应用通过验收。
+项目命令已由 P01 建立，当前入口见 `package.json`。各单元按实际证据勾选；计划校验通过不代表应用通过验收。
 
 十条 live lane 是十个具体验证场景。技能默认验证模型为 `grok-4.7-xhigh-fast`，当前 provider 不可用，不宣称已完成多模型审查。不擅自切换 provider。实际执行可以由当前执行者顺序运行场景，独立模型审查状态另行记录。
 
