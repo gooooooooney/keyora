@@ -1,0 +1,114 @@
+{
+  "startedAt": "2026-11-08T02:32:51.171Z",
+  "head": "2f6e73f9889546101acd0ebfcac05e751a14cc3e",
+  "sourceSha256": "8fc520d3c4131ad4f2faf795405cde1a44e918c76d8aefc987dcd3679ecb1747",
+  "sourceFiles": [
+    "migrations/0001_p03.sql",
+    "src/adapters/demo/backup.ts",
+    "src/adapters/demo/seed.ts",
+    "src/adapters/demo/service.ts",
+    "src/contracts/vault.ts",
+    "src/core/backup/format.ts",
+    "src/core/crypto/aead.ts",
+    "src/core/crypto/encoding.ts",
+    "src/core/crypto/keys.ts",
+    "src/core/crypto/protocol.ts",
+    "src/core/crypto/vault.ts",
+    "src/core/domain/password.ts",
+    "src/core/domain/vault.ts",
+    "src/web/app/demo-app.tsx",
+    "src/web/app/production-app.tsx",
+    "src/web/app/styles.css",
+    "src/web/app/tokens.css",
+    "src/web/features/auth.tsx",
+    "src/web/features/backup.tsx",
+    "src/web/features/device.tsx",
+    "src/web/features/editor.tsx",
+    "src/web/features/settings.tsx",
+    "src/web/features/shared.tsx",
+    "src/web/features/workspace.tsx",
+    "src/web/main.tsx",
+    "src/web/session/use-demo-session.ts",
+    "src/worker/db/credentials.ts",
+    "src/worker/db/guards.ts",
+    "src/worker/db/mutations.ts",
+    "src/worker/db/restore.ts",
+    "src/worker/db/snapshot.ts",
+    "src/worker/index.ts"
+  ],
+  "node": "v26.13.0",
+  "platform": "linux/x64",
+  "commands": [
+    {
+      "command": [
+        "pnpm",
+        "check"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/check.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "test:unit"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/unit.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "test:integration"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/integration.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "test:vectors"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/vectors.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "build"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/build.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--config",
+        "vitest.p03-d1.config.ts"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "log": "docs/evidence/p03/acceptance-d1.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "vitest",
+        "run",
+        "--config",
+        "vitest.p03-backup.config.ts"
+      ],
+      "exitCode": 1,
+      "signal": null,
+      "log": "docs/evidence/p03/acceptance-backup.log"
+    }
+  ]
+}

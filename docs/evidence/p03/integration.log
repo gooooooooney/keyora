@@ -4,10 +4,10 @@
 
  Test Files  2 passed (2)
       Tests  14 passed (14)
-   Start at  02:33:00
-   Duration  5.23s (transform 43%, tests 37%, import 17%, worker 3%)
+   Start at  02:42:12
+   Duration  5.05s (transform 47%, tests 33%, import 18%, worker 2%)
 
-    Isolate  2 workers spawned · ~1.53s startup each (spawn + environment, per file)
-             at least ~1.53s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  2 workers spawned · ~1.26s startup each (spawn + environment, per file)
+             at least ~1.26s faster with isolate: false — reuses workers across files instead of one per file
 
 $ vitest run --config vitest.integration.config.ts

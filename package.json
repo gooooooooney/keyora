@@ -17,6 +17,7 @@
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:vectors": "vitest run --config vitest.vectors.config.ts",
+    "test:p03:acceptance": "vitest run --config vitest.p03-d1.config.ts && vitest run --config vitest.p03-backup.config.ts",
     "test:e2e": "playwright test",
     "test:boundaries": "node scripts/test-build-boundaries.mjs"
   },

@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { decryptAesGcm, encryptAesGcm, randomBytes } from "../crypto/aead";
+import {
+  decryptAesGcm,
+  encryptAesGcm,
+  randomBytes,
+  TAG_BITS,
+} from "../crypto/aead";
 import {
   decodeBase64Url,
   decodeUtf8,
@@ -16,6 +21,7 @@ import { vaultDataSchema } from "../domain/vault";
 
 export const MAX_BACKUP_BYTES = 24 * 1024 * 1024;
 const MAX_PLAINTEXT_BYTES = 16 * 1024 * 1024;
+const MAX_CIPHERTEXT_BYTES = MAX_PLAINTEXT_BYTES + TAG_BITS / 8;
 
 const backupSchema = z
   .object({
@@ -33,8 +39,8 @@ const backupSchema = z
       .regex(/^[A-Za-z0-9_-]+$/),
     ciphertext: z
       .string()
-      .min(1)
-      .max(MAX_BACKUP_BYTES)
+      .min(Math.ceil(((TAG_BITS / 8) * 4) / 3))
+      .max(Math.ceil((MAX_CIPHERTEXT_BYTES * 4) / 3))
       .regex(/^[A-Za-z0-9_-]+$/),
   })
   .strict();
@@ -110,19 +116,24 @@ export async function importEncryptedBackup(
     throw new TypeError("Backup is not valid JSON.");
   }
   const backup = backupSchema.parse(raw);
+  const ciphertext = decodeBase64Url(backup.ciphertext);
+  const salt = decodeBase64Url(backup.salt);
+  const nonce = decodeBase64Url(backup.nonce);
   const key = await deriveWrappingKey(
     passphrase,
-    decodeBase64Url(backup.salt),
+    salt,
     "backup",
     "file",
     backup.kdf,
   );
   const plaintext = await decryptAesGcm(
     key,
-    decodeBase64Url(backup.ciphertext),
-    decodeBase64Url(backup.nonce),
+    ciphertext,
+    nonce,
     backupAad(backup.salt, backup.kdf),
   );
+  if (plaintext.length > MAX_PLAINTEXT_BYTES)
+    throw new RangeError("Backup data exceeds 16 MiB.");
   let data: unknown;
   try {
     data = JSON.parse(decodeUtf8(plaintext));

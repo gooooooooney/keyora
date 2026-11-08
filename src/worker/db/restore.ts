@@ -1,4 +1,7 @@
-import type { D1Database } from "@cloudflare/workers-types";
+import type {
+  D1Database,
+  D1PreparedStatement,
+} from "@cloudflare/workers-types";
 import { z } from "zod";
 import { encodeUtf8 } from "../../core/crypto/encoding";
 import {
@@ -97,14 +100,14 @@ export async function createRestoreGeneration(
   await guardedBatch(db, [
     db
       .prepare(
-        "INSERT INTO generations (vault_id, generation_id, state, expected_vault_revision, expected_key_revision, created_at, transaction_marker) SELECT vault_id, ?, 'uploading', vault_revision, key_revision, ?, ? FROM vaults WHERE account_id = ?",
+        "INSERT INTO generations (vault_id, generation_id, state, expected_vault_revision, expected_key_revision, created_at, transaction_marker) SELECT vault_id, ?, 'uploading', vault_revision, key_revision, ?, ? FROM vaults WHERE account_id = ? ON CONFLICT (vault_id, generation_id) DO NOTHING",
       )
       .bind(generationId, now, guardId, accountId),
     transactionGuard(
       db,
       guardId,
-      "EXISTS (SELECT 1 FROM generations g JOIN vaults v ON v.vault_id = g.vault_id WHERE v.account_id = ? AND g.generation_id = ? AND g.transaction_marker = ?)",
-      [accountId, generationId, guardId],
+      "EXISTS (SELECT 1 FROM generations g JOIN vaults v ON v.vault_id = g.vault_id WHERE v.account_id = ? AND g.generation_id = ? AND g.expected_vault_revision IS NOT NULL AND g.expected_key_revision IS NOT NULL)",
+      [accountId, generationId],
     ),
     clearTransactionGuard(db, guardId),
     db
@@ -158,9 +161,9 @@ export async function uploadRestoreChunk(
   const digest = await sha256Hex(encodeUtf8(objectDigestInput(objects)));
   const prior = await db
     .prepare(
-      "SELECT digest, object_count, staging_revision FROM restore_chunks WHERE generation_id = ? AND chunk_id = ?",
+      "SELECT digest, object_count, staging_revision FROM restore_chunks WHERE vault_id = ? AND generation_id = ? AND chunk_id = ?",
     )
-    .bind(generationId, chunkId)
+    .bind(ownerState.vault_id, generationId, chunkId)
     .first();
   if (prior) {
     const receipt = chunkReceiptSchema.parse(prior);
@@ -178,16 +181,31 @@ export async function uploadRestoreChunk(
 
   const nextRevision = expectedStagingRevision + 1;
   const guardId = crypto.randomUUID();
-  const values = objects.map(() => "(?, ?, ?, ?, ?, ?, ?)").join(", ");
-  const objectBindings = objects.flatMap((object) => [
-    object.vaultId,
-    object.generationId,
-    object.objectId,
-    object.kind,
-    object.revision,
-    object.nonce,
-    object.ciphertext,
-  ]);
+  const maxBoundParameters = 100;
+  const columnsPerObject = 7;
+  const objectsPerInsert = Math.floor(maxBoundParameters / columnsPerObject);
+  const objectStatements: D1PreparedStatement[] = [];
+  for (let offset = 0; offset < objects.length; offset += objectsPerInsert) {
+    const group = objects.slice(offset, offset + objectsPerInsert);
+    const values = group.map(() => "(?, ?, ?, ?, ?, ?, ?)").join(", ");
+    objectStatements.push(
+      db
+        .prepare(
+          `INSERT INTO vault_objects (vault_id, generation_id, object_id, kind, object_revision, nonce, ciphertext) VALUES ${values}`,
+        )
+        .bind(
+          ...group.flatMap((object) => [
+            object.vaultId,
+            object.generationId,
+            object.objectId,
+            object.kind,
+            object.revision,
+            object.nonce,
+            object.ciphertext,
+          ]),
+        ),
+    );
+  }
 
   try {
     await guardedBatch(db, [
@@ -205,14 +223,17 @@ export async function uploadRestoreChunk(
       clearTransactionGuard(db, guardId),
       db
         .prepare(
-          "INSERT INTO restore_chunks (generation_id, chunk_id, digest, object_count, staging_revision) VALUES (?, ?, ?, ?, ?)",
+          "INSERT INTO restore_chunks (vault_id, generation_id, chunk_id, digest, object_count, staging_revision) VALUES (?, ?, ?, ?, ?, ?)",
         )
-        .bind(generationId, chunkId, digest, objects.length, nextRevision),
-      db
-        .prepare(
-          `INSERT INTO vault_objects (vault_id, generation_id, object_id, kind, object_revision, nonce, ciphertext) VALUES ${values}`,
-        )
-        .bind(...objectBindings),
+        .bind(
+          ownerState.vault_id,
+          generationId,
+          chunkId,
+          digest,
+          objects.length,
+          nextRevision,
+        ),
+      ...objectStatements,
       db
         .prepare(
           "UPDATE generations SET transaction_marker = NULL WHERE generation_id = ? AND transaction_marker = ?",
@@ -228,9 +249,9 @@ export async function uploadRestoreChunk(
   } catch (error) {
     const racedReceipt = await db
       .prepare(
-        "SELECT digest, object_count, staging_revision FROM restore_chunks WHERE generation_id = ? AND chunk_id = ?",
+        "SELECT digest, object_count, staging_revision FROM restore_chunks WHERE vault_id = ? AND generation_id = ? AND chunk_id = ?",
       )
-      .bind(generationId, chunkId)
+      .bind(ownerState.vault_id, generationId, chunkId)
       .first();
     if (racedReceipt) {
       const receipt = chunkReceiptSchema.parse(racedReceipt);

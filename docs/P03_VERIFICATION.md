@@ -1,6 +1,6 @@
 # P03 local implementation verification
 
-2026-11-08 验收结论为 **NOT VERIFIED**。原有检查通过，新增九个行为验收用例中五个失败。当前判定和可重跑证据见 [P03 验收记录](P03_ACCEPTANCE.md)。以下保留初始实现阶段记录，不能作为完整验收通过结论。
+2026-11-08 初次验收发现的五个缺陷均已修复，十三项本地验收及补充回归用例通过。整体里程碑仍为 **NOT VERIFIED**。修复证据见 [P03 缺陷修复记录](P03_FIXES.md)，未完成门槛见 [P03 验收记录](P03_ACCEPTANCE.md)。以下保留初始实现阶段记录，不能作为完整验收通过结论。
 
 P03 implementation restarted on 2026-11-08 with the current model. Baseline source plan SHA: `2f6e73f9889546101acd0ebfcac05e751a14cc3e`. All test records use fictional data and local Miniflare D1.
 

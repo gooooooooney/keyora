@@ -101,13 +101,43 @@ it("creates an absent object only when expectedObjectRevision is null", async ()
 
 it("rejects an update to an absent object and leaves the vault unchanged", async () => {
   const before = await readVaultSnapshot(env.KEYORA_DB, owner.accountId);
+  const requestId = crypto.randomUUID();
   await expect(
     commitObjectMutation(env.KEYORA_DB, owner.accountId, {
-      requestId: crypto.randomUUID(),
+      requestId,
       expectedVaultRevision: 0,
       expectedKeyRevision: 1,
       expectedObjectRevision: 1,
       object: { ...object(), revision: 2 },
+    }),
+  ).rejects.toBeInstanceOf(VaultConflictError);
+  expect(await readVaultSnapshot(env.KEYORA_DB, owner.accountId)).toEqual(
+    before,
+  );
+  expect(
+    await env.KEYORA_DB.prepare(
+      "SELECT request_id FROM mutation_receipts WHERE account_id = ? AND request_id = ?",
+    )
+      .bind(owner.accountId, requestId)
+      .first(),
+  ).toBeNull();
+});
+
+it("rejects creating an existing object without changing its saved version", async () => {
+  const command = {
+    requestId: crypto.randomUUID(),
+    expectedVaultRevision: 0,
+    expectedKeyRevision: 1,
+    expectedObjectRevision: null,
+    object: object(),
+  };
+  await commitObjectMutation(env.KEYORA_DB, owner.accountId, command);
+  const before = await readVaultSnapshot(env.KEYORA_DB, owner.accountId);
+  await expect(
+    commitObjectMutation(env.KEYORA_DB, owner.accountId, {
+      ...command,
+      requestId: crypto.randomUUID(),
+      expectedVaultRevision: 1,
     }),
   ).rejects.toBeInstanceOf(VaultConflictError);
   expect(await readVaultSnapshot(env.KEYORA_DB, owner.accountId)).toEqual(
@@ -162,6 +192,38 @@ it("retries staging creation after a lost response without creating another gene
   ).resolves.toEqual(first);
 });
 
+it("makes concurrent staging creation converge and preserves the captured revision on retry", async () => {
+  const [first, second] = await Promise.all([
+    createRestoreGeneration(env.KEYORA_DB, owner.accountId, staged),
+    createRestoreGeneration(env.KEYORA_DB, owner.accountId, staged),
+  ]);
+  expect(second).toEqual(first);
+  await commitObjectMutation(env.KEYORA_DB, owner.accountId, {
+    requestId: crypto.randomUUID(),
+    expectedVaultRevision: 0,
+    expectedKeyRevision: 1,
+    expectedObjectRevision: null,
+    object: object(),
+  });
+  expect(
+    await createRestoreGeneration(env.KEYORA_DB, owner.accountId, staged),
+  ).toEqual(first);
+  expect(first.expectedVaultRevision).toBe(0);
+  expect(await readVaultSnapshot(env.KEYORA_DB, owner.accountId)).toMatchObject(
+    { vaultRevision: 1 },
+  );
+});
+
+it("rejects using the initial current generation as a restore creation retry", async () => {
+  const before = await readVaultSnapshot(env.KEYORA_DB, owner.accountId);
+  await expect(
+    createRestoreGeneration(env.KEYORA_DB, owner.accountId, owner.generationId),
+  ).rejects.toThrow();
+  expect(await readVaultSnapshot(env.KEYORA_DB, owner.accountId)).toEqual(
+    before,
+  );
+});
+
 it("accepts the advertised maximum of 100 objects in one restore chunk locally", async () => {
   await createRestoreGeneration(env.KEYORA_DB, owner.accountId, staged);
   const objects = Array.from({ length: 100 }, (_, index) => ({
@@ -182,4 +244,55 @@ it("accepts the advertised maximum of 100 objects in one restore chunk locally",
     (await freezeRestoreGeneration(env.KEYORA_DB, owner.accountId, staged))
       .objectCount,
   ).toBe(100);
+});
+
+it("rolls back all inserts and the chunk receipt when the last SQL group fails", async () => {
+  await createRestoreGeneration(env.KEYORA_DB, owner.accountId, staged);
+  await uploadRestoreChunk(env.KEYORA_DB, owner.accountId, staged, "first", 0, [
+    object(owner.vaultId, staged),
+  ]);
+  const before = await readVaultSnapshot(env.KEYORA_DB, owner.accountId);
+  const objects = Array.from({ length: 100 }, (_, index) => ({
+    ...object(owner.vaultId, staged),
+    objectId: index === 99 ? "fictional-object" : `late-${index}`,
+  }));
+  await expect(
+    uploadRestoreChunk(
+      env.KEYORA_DB,
+      owner.accountId,
+      staged,
+      "retryable",
+      1,
+      objects,
+    ),
+  ).rejects.toThrow();
+  expect(await readVaultSnapshot(env.KEYORA_DB, owner.accountId)).toEqual(
+    before,
+  );
+  const count = await env.KEYORA_DB.prepare(
+    "SELECT COUNT(*) AS count FROM vault_objects WHERE vault_id = ? AND generation_id = ?",
+  )
+    .bind(owner.vaultId, staged)
+    .first<{ count: number }>();
+  expect(count?.count).toBe(1);
+  const receipt = await env.KEYORA_DB.prepare(
+    "SELECT chunk_id FROM restore_chunks WHERE vault_id = ? AND generation_id = ? AND chunk_id = ?",
+  )
+    .bind(owner.vaultId, staged, "retryable")
+    .first();
+  expect(receipt).toBeNull();
+  await expect(
+    uploadRestoreChunk(
+      env.KEYORA_DB,
+      owner.accountId,
+      staged,
+      "retryable",
+      1,
+      objects.map((item, index) => ({ ...item, objectId: `fixed-${index}` })),
+    ),
+  ).resolves.toMatchObject({ stagingRevision: 2, objectCount: 100 });
+  expect(
+    (await freezeRestoreGeneration(env.KEYORA_DB, owner.accountId, staged))
+      .objectCount,
+  ).toBe(101);
 });

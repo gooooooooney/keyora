@@ -93,6 +93,37 @@ export async function commitObjectMutation(
   const responseJson = JSON.stringify(result);
   const vaultGuardId = crypto.randomUUID();
   const objectGuardId = crypto.randomUUID();
+  const objectWrite =
+    command.expectedObjectRevision === null
+      ? db
+          .prepare(
+            "INSERT INTO vault_objects (vault_id, generation_id, object_id, kind, object_revision, nonce, ciphertext, transaction_marker) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+          )
+          .bind(
+            command.object.vaultId,
+            command.object.generationId,
+            command.object.objectId,
+            command.object.kind,
+            command.object.revision,
+            command.object.nonce,
+            command.object.ciphertext,
+            command.requestId,
+          )
+      : db
+          .prepare(
+            "UPDATE vault_objects SET kind = ?, object_revision = ?, nonce = ?, ciphertext = ?, transaction_marker = ? WHERE vault_id = ? AND generation_id = ? AND object_id = ? AND object_revision = ?",
+          )
+          .bind(
+            command.object.kind,
+            command.object.revision,
+            command.object.nonce,
+            command.object.ciphertext,
+            command.requestId,
+            command.object.vaultId,
+            command.object.generationId,
+            command.object.objectId,
+            command.expectedObjectRevision,
+          );
 
   try {
     await guardedBatch(db, [
@@ -127,21 +158,7 @@ export async function commitObjectMutation(
         ],
       ),
       clearTransactionGuard(db, vaultGuardId),
-      db
-        .prepare(
-          "INSERT INTO vault_objects (vault_id, generation_id, object_id, kind, object_revision, nonce, ciphertext, transaction_marker) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (vault_id, generation_id, object_id) DO UPDATE SET kind = excluded.kind, object_revision = excluded.object_revision, nonce = excluded.nonce, ciphertext = excluded.ciphertext, transaction_marker = excluded.transaction_marker WHERE vault_objects.object_revision = ?",
-        )
-        .bind(
-          command.object.vaultId,
-          command.object.generationId,
-          command.object.objectId,
-          command.object.kind,
-          command.object.revision,
-          command.object.nonce,
-          command.object.ciphertext,
-          command.requestId,
-          command.expectedObjectRevision,
-        ),
+      objectWrite,
       transactionGuard(
         db,
         objectGuardId,

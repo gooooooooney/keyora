@@ -1,7 +1,7 @@
 {
-  "startedAt": "2026-11-08T02:32:51.171Z",
-  "head": "2f6e73f9889546101acd0ebfcac05e751a14cc3e",
-  "sourceSha256": "8fc520d3c4131ad4f2faf795405cde1a44e918c76d8aefc987dcd3679ecb1747",
+  "startedAt": "2026-11-08T02:42:02.348Z",
+  "head": "f48acca7403b9a2215d5e3d47511bf7b323ed833",
+  "sourceSha256": "0711549be1091e0d3f939b3b3118e21f4da7b5f651745c28176d4ae7e0d1de01",
   "sourceFiles": [
     "migrations/0001_p03.sql",
     "src/adapters/demo/backup.ts",
@@ -93,7 +93,7 @@
         "--config",
         "vitest.p03-d1.config.ts"
       ],
-      "exitCode": 1,
+      "exitCode": 0,
       "signal": null,
       "log": "docs/evidence/p03/acceptance-d1.log"
     },
@@ -106,7 +106,7 @@
         "--config",
         "vitest.p03-backup.config.ts"
       ],
-      "exitCode": 1,
+      "exitCode": 0,
       "signal": null,
       "log": "docs/evidence/p03/acceptance-backup.log"
     }

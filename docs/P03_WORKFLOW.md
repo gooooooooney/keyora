@@ -50,9 +50,9 @@ The crypto protocol uses branded vault, generation, object, and account IDs. Zod
 
 The current parameter set is a candidate fixture of Argon2id version 0x13, 64 MiB, three passes, four lanes, a 16-byte salt, and a 32-byte output. RFC 9106 lists 64 MiB, three passes, and four lanes as its memory-constrained recommendation. This does not finalize the product setting. Device measurements and review remain required.
 
-The D1 mutation shape is a single transaction. It claims a unique `(account_id, request_id)` receipt, performs conditional object writes, inserts a transaction guard that fails unless the required conditional write changed a row, increments the vault revision, and stores the result receipt. A receipt uniqueness conflict is resolved by reading the winner and comparing the request digest.
+The D1 mutation shape is a single transaction. It claims a unique `(account_id, request_id)` receipt, conditionally advances the vault revision, then creates or conditionally updates the object. Transaction markers and CHECK guards verify the resulting state and force rollback on a zero-row update. A receipt uniqueness conflict is resolved by reading the winner and comparing the request digest.
 
-The restore shape is a state machine: `uploading -> frozen -> committed`, with `aborted` as a terminal failure state. The staging revision increments for accepted chunks. Freeze checks the expected revision and manifest digest. Commit checks vault revision, key revision, and frozen state before activating the generation and storing the receipt.
+The restore shape is a state machine: `uploading -> frozen -> current -> retired`, with `aborted` as a reserved terminal state. The staging revision increments for accepted chunks. Freeze uses a staging revision guard and records the manifest digest. Commit checks vault revision, key revision, and frozen state before activating the generation and storing the receipt. Creation retries preserve the original captured revisions. Chunk receipts are scoped by vault, generation, and chunk ID. At most fourteen seven-parameter objects are inserted per SQL statement within the same atomic batch.
 
 ## Throughput checkpoint
 

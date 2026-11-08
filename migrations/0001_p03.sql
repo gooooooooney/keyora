@@ -47,12 +47,15 @@ CREATE TABLE mutation_receipts (
 );
 
 CREATE TABLE restore_chunks (
+  vault_id TEXT NOT NULL,
   generation_id TEXT NOT NULL,
   chunk_id TEXT NOT NULL,
   digest TEXT NOT NULL,
   object_count INTEGER NOT NULL CHECK (object_count > 0),
   staging_revision INTEGER NOT NULL CHECK (staging_revision > 0),
-  PRIMARY KEY (generation_id, chunk_id)
+  PRIMARY KEY (vault_id, generation_id, chunk_id),
+  FOREIGN KEY (vault_id, generation_id)
+    REFERENCES generations(vault_id, generation_id) ON DELETE CASCADE
 );
 
 CREATE TABLE transaction_guards (

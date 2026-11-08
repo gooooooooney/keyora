@@ -25,6 +25,8 @@ jobs:
       - run: pnpm check
       - run: pnpm test:unit
       - run: pnpm test:integration
+      - run: pnpm test:vectors
+      - run: pnpm test:p03:acceptance
       - run: pnpm test:boundaries
       - run: pnpm build:production
       - run: pnpm build

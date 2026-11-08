@@ -7,7 +7,7 @@ dist/keyora/.vite/manifest.json   0.15 kB │ gzip:  0.11 kB
 dist/keyora/wrangler.json         1.39 kB │ gzip:  0.71 kB
 dist/keyora/index.js             58.31 kB │ gzip: 16.15 kB
 
-✓ built in 85ms
+✓ built in 87ms
 vite v8.3.6 building client environment for demo...
 transforming...
 ✓ 2239 modules transformed.
@@ -24,5 +24,5 @@ dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
 dist/client/assets/index-kODuYAdz.css                      19.37 kB │ gzip:   4.50 kB
 dist/client/assets/index-Bf1i5K5L.js                      465.65 kB │ gzip: 142.85 kB
 
-✓ built in 1.02s
+✓ built in 791ms
 $ vite build --mode demo
