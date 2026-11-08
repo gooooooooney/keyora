@@ -26,11 +26,19 @@ const sourceHash = createHash("sha256");
 for (const file of sourceFiles) {
   sourceHash.update(file).update("\0").update(readFileSync(file)).update("\0");
 }
+const complete = process.argv.includes("--complete");
 const commands = [
   { name: "check", args: ["check"] },
   { name: "unit", args: ["test:unit"] },
   { name: "integration", args: ["test:integration"] },
   { name: "vectors", args: ["test:vectors"] },
+  ...(complete
+    ? [
+        { name: "boundaries", args: ["test:boundaries"] },
+        { name: "build-production", args: ["build:production"] },
+        { name: "build-p03", args: ["build:p03"] },
+      ]
+    : []),
   { name: "build", args: ["build"] },
   {
     name: "acceptance-d1",
@@ -40,6 +48,7 @@ const commands = [
     name: "acceptance-backup",
     args: ["exec", "vitest", "run", "--config", "vitest.p03-backup.config.ts"],
   },
+  ...(complete ? [{ name: "e2e", args: ["test:e2e", "--workers=2"] }] : []),
 ];
 const report = {
   startedAt: new Date().toISOString(),

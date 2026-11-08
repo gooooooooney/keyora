@@ -1,13 +1,17 @@
 
  RUN  v5.1.0 /root/.t3/projects/keyora
 
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
 
- Test Files  2 passed (2)
-      Tests  14 passed (14)
-   Start at  02:42:12
-   Duration  5.05s (transform 47%, tests 33%, import 18%, worker 2%)
+ Test Files  4 passed (4)
+      Tests  19 passed (19)
+   Start at  03:57:55
+   Duration  7.03s (transform 43%, tests 33%, import 22%, worker 2%)
 
-    Isolate  2 workers spawned · ~1.26s startup each (spawn + environment, per file)
-             at least ~1.26s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  4 workers spawned · ~852ms startup each (spawn + environment, per file)
+             at least ~2.56s faster with isolate: false — reuses workers across files instead of one per file
 
 $ vitest run --config vitest.integration.config.ts

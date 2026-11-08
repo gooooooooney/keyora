@@ -1,0 +1,35 @@
+{
+  "origin": "https://kryora.gooney.app",
+  "capturedAt": "2026-11-08T04:00:11.754Z",
+  "checks": [
+    {
+      "name": "missing-object update rolls back vault revision and request receipt",
+      "status": "passed"
+    },
+    {
+      "name": "cross-account object writes are rejected without changing either vault",
+      "status": "passed"
+    },
+    {
+      "name": "same-request retry returns its receipt and changed digest is rejected",
+      "status": "passed"
+    },
+    {
+      "name": "incomplete staging leaves the current snapshot readable",
+      "status": "passed"
+    },
+    {
+      "name": "an edit after freeze prevents restoring the stale generation",
+      "status": "passed"
+    },
+    {
+      "name": "a late INSERT failure rolls back every group, staging revision and chunk receipt",
+      "status": "passed"
+    },
+    {
+      "name": "a write to a retired generation fails even with the latest vault revision",
+      "status": "passed"
+    }
+  ],
+  "verdict": "VERIFIED"
+}

@@ -1,0 +1,35 @@
+[WebServer] $ [WebServer] vite preview --host 0.0.0.0
+[WebServer] (node:220608) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 9 tests using 2 workers
+
+(node:220638) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:220639) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (2.0s)
+  ✓  2 [chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (2.0s)
+(node:220805) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:220799) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (2.1s)
+  ✓  4 [chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (2.0s)
+(node:220959) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:220961) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  6 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (1.9s)
+  ✓  5 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (1.9s)
+(node:221119) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:221125) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  8 [webkit] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (4.9s)
+  ✓  7 [webkit] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (5.0s)
+(node:221267) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  9 [webkit] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (2.0s)
+
+  9 passed (20.6s)

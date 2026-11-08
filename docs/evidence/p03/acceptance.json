@@ -1,12 +1,13 @@
 {
-  "startedAt": "2026-11-08T02:42:02.348Z",
-  "head": "f48acca7403b9a2215d5e3d47511bf7b323ed833",
-  "sourceSha256": "0711549be1091e0d3f939b3b3118e21f4da7b5f651745c28176d4ae7e0d1de01",
+  "startedAt": "2026-11-08T03:57:47.760Z",
+  "head": "224360a32216f3af62c341d56ccf8e6a2721099e",
+  "sourceSha256": "d833891248e36d5a19b639aad392ff6ac2ebba1439130fcde317f2773a6a2008",
   "sourceFiles": [
     "migrations/0001_p03.sql",
     "src/adapters/demo/backup.ts",
     "src/adapters/demo/seed.ts",
     "src/adapters/demo/service.ts",
+    "src/contracts/p03.ts",
     "src/contracts/vault.ts",
     "src/core/backup/format.ts",
     "src/core/crypto/aead.ts",
@@ -17,6 +18,8 @@
     "src/core/domain/password.ts",
     "src/core/domain/vault.ts",
     "src/web/app/demo-app.tsx",
+    "src/web/app/p03-app.tsx",
+    "src/web/app/p03.css",
     "src/web/app/production-app.tsx",
     "src/web/app/styles.css",
     "src/web/app/tokens.css",
@@ -24,6 +27,7 @@
     "src/web/features/backup.tsx",
     "src/web/features/device.tsx",
     "src/web/features/editor.tsx",
+    "src/web/features/p03-checks.ts",
     "src/web/features/settings.tsx",
     "src/web/features/shared.tsx",
     "src/web/features/workspace.tsx",
@@ -34,7 +38,8 @@
     "src/worker/db/mutations.ts",
     "src/worker/db/restore.ts",
     "src/worker/db/snapshot.ts",
-    "src/worker/index.ts"
+    "src/worker/index.ts",
+    "src/worker/p03.ts"
   ],
   "node": "v26.13.0",
   "platform": "linux/x64",
@@ -78,6 +83,33 @@
     {
       "command": [
         "pnpm",
+        "test:boundaries"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/boundaries.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "build:production"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/build-production.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "build:p03"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/build-p03.log"
+    },
+    {
+      "command": [
+        "pnpm",
         "build"
       ],
       "exitCode": 0,
@@ -109,6 +141,16 @@
       "exitCode": 0,
       "signal": null,
       "log": "docs/evidence/p03/acceptance-backup.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "test:e2e",
+        "--workers=2"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/e2e.log"
     }
   ]
 }

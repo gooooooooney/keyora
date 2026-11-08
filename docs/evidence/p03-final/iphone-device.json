@@ -1,0 +1,9 @@
+{
+  "model": "iPhone 17 Pro Max",
+  "source": "User explicitly supplied the model in this conversation",
+  "report": "../p03-remote/iphone-report.json",
+  "reportSha256": "48725e650ee439cbebde77ed5ea2cf4db58475a69db0f0c42b4ba59132abfd88",
+  "keyEnvelopeMs": 151,
+  "sampleCount": 1,
+  "peakMemory": "not measured"
+}
