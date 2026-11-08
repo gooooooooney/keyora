@@ -5,6 +5,7 @@ dist/
 .env*
 !.env.example
 playwright-report/
+.playwright-cli/
 test-results/
 artifacts/
 output/

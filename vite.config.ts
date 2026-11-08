@@ -5,20 +5,24 @@ import { defineConfig } from "vite";
 import { clientBoundaryGuard } from "./scripts/client-boundary-guard.ts";
 
 export default defineConfig(({ mode }) => {
-  if (mode !== "demo" && mode !== "production") {
-    throw new Error("Use --mode demo or --mode production explicitly.");
+  if (mode !== "demo" && mode !== "production" && mode !== "p03") {
+    throw new Error(
+      "Use --mode demo, --mode production or --mode p03 explicitly.",
+    );
   }
   return {
     plugins: [
       react(),
-      cloudflare(),
+      cloudflare({
+        configPath: mode === "p03" ? "wrangler.p03.jsonc" : "wrangler.jsonc",
+      }),
       clientBoundaryGuard({ demo: mode === "demo" }),
     ],
     resolve: {
       alias: {
         "#app-entry": fileURLToPath(
           new URL(
-            `./src/web/app/${mode === "demo" ? "demo" : "production"}-app.tsx`,
+            `./src/web/app/${mode === "demo" ? "demo" : mode === "p03" ? "p03" : "production"}-app.tsx`,
             import.meta.url,
           ),
         ),

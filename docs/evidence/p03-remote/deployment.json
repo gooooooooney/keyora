@@ -1,0 +1,14 @@
+{
+  "origin": "https://kryora.gooney.app",
+  "worker": "keyora-p03-test",
+  "versionId": "e6026d64-a8dc-4a94-ac4b-4be209a562d5",
+  "database": "keyora-p03-test",
+  "databaseId": "94ca99f8-2dd4-47d9-b23d-2f4df505c56e",
+  "migration": "0001_p03.sql",
+  "testEnvironment": "Linux Playwright WebKit mobile emulation, not physical iPhone",
+  "checksPassed": 5,
+  "physicalPhoneResult": "pending user run",
+  "serverSessionSecretSeparatedFromAccessToken": true,
+  "sourceSha256": "d833891248e36d5a19b639aad392ff6ac2ebba1439130fcde317f2773a6a2008",
+  "verifiedAt": "2026-11-08T03:17:42.474659+00:00"
+}

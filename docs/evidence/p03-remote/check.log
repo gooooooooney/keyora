@@ -1,0 +1,3 @@
+$ biome check . && tsc --noEmit && node scripts/check-boundaries.mjs
+Checked 77 files in 136ms. No fixes applied.
+Browser dependency graph and local-only P01 bindings passed.

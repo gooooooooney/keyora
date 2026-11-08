@@ -6,6 +6,8 @@
 方案制定阶段只交付文档。用户已授权实施 P01、P02 和 P03，进度见 [P01 验收记录](P01_VERIFICATION.md)、[P02 验收记录](P02_VERIFICATION.md) 和 [P03 本地实现记录](P03_VERIFICATION.md)。P04 及后续仍为计划。
 P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 有本地实现，但物理设备、隔离远程 D1、live、perf 和独立评审门槛尚未通过。
 
+后续用户已授权独立远程 D1 与 `kryora.gooney.app` 测试部署，五项线上浏览器检查已通过，入口与剩余门槛见 [P03 手机测试环境](P03_DEPLOYMENT.md)。物理手机结果仍待实际运行，完整 P03 验收未通过。
+
 ## How to read this
 
 One box is one unit of work. Every box names the evidence. Check a box only when its evidence exists.
