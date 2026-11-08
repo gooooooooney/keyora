@@ -3,8 +3,8 @@
 按 React、Vite、Hono、Workers 和 D1 实现受邀个人密码库。
 先让用户在虚构数据中完成全部操作，再证明真实认证、加密、同步和恢复，最后进入安全评审与受邀内测。
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
-方案制定阶段只交付文档。用户已授权实施 P01 与 P02，进度见 [P01 验收记录](P01_VERIFICATION.md) 和 [P02 验收记录](P02_VERIFICATION.md)。P03 及后续仍为计划。
-P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 至 P07 尚未实施。
+方案制定阶段只交付文档。用户已授权实施 P01、P02 和 P03，进度见 [P01 验收记录](P01_VERIFICATION.md)、[P02 验收记录](P02_VERIFICATION.md) 和 [P03 本地实现记录](P03_VERIFICATION.md)。P04 及后续仍为计划。
+P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 有本地实现，但物理设备、隔离远程 D1、live、perf 和独立评审门槛尚未通过。
 
 ## How to read this
 
@@ -179,11 +179,13 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Depends on.** P02. 对应 PRD 阶段 B。
 
+2026-11-08 验收未通过。新增行为用例已复现对象版本、账户间回执隔离、上传参数上限、暂存创建重试和备份大小检查缺陷。证据和后续门槛见 [P03 验收记录](P03_ACCEPTANCE.md)。
+
 **Files.**
 
-- [ ] 创建或修改 `src/core/crypto/**、src/core/backup/**、src/contracts/**`。证据为实际 diff。
-- [ ] 创建或修改 `src/worker/db/**、migrations/**、tests/integration/d1/**、tests/vectors/**`。证据为实际 diff。
-- [ ] 创建或修改 `docs/CRYPTO_PROTOCOL.md、docs/SYNC_PROTOCOL.md、docs/BACKUP_FORMAT.md`。证据为实际 diff。
+- [x] 创建或修改 `src/core/crypto/**、src/core/backup/**、src/contracts/**`。证据为实际 diff。
+- [x] 创建或修改 `src/worker/db/**、migrations/**、tests/integration/d1/**、tests/vectors/**`。证据为实际 diff。
+- [x] 创建或修改 `docs/CRYPTO_PROTOCOL.md、docs/SYNC_PROTOCOL.md、docs/BACKUP_FORMAT.md`。证据为实际 diff。
 
 **Build.**
 
@@ -192,7 +194,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] 验证 D1 条件写、事务守卫、库版本、代次、requestId 和请求摘要共同提交。
 - [ ] 验证一致快照读取、暂存冻结、原子代次切换、失败不变与旧代次拒写。
 - [ ] 记录 KDF 和输入大小上限的设备结果。验证一次性凭据消费与错误次数限制所需的 D1 原子能力。
-- [ ] 若任一不变量失败，停止真实能力接入，修正协议和提交设计后重跑。
+- [ ] 若任一不变量失败，停止真实能力接入，修正协议和提交设计后重跑。初始 upsert 缺陷曾修复；本轮验收另复现五个未修复缺陷，真实能力接入仍停止。
 
 **You see.**
 
@@ -200,7 +202,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] 执行 `pnpm test:unit -- crypto backup && pnpm test:integration -- d1 && pnpm test:vectors`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
+- [x] 执行 `pnpm test:unit -- crypto backup && pnpm test:integration -- d1 && pnpm test:vectors`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。完整项目命令和限制见 [P03 本地实现记录](P03_VERIFICATION.md)。
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
 

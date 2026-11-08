@@ -1,0 +1,28 @@
+vite v8.3.6 building keyora environment for demo...
+transforming...
+✓ 29 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/keyora/.vite/manifest.json   0.15 kB │ gzip:  0.11 kB
+dist/keyora/wrangler.json         1.39 kB │ gzip:  0.71 kB
+dist/keyora/index.js             58.31 kB │ gzip: 16.15 kB
+
+✓ built in 85ms
+vite v8.3.6 building client environment for demo...
+transforming...
+✓ 2239 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.assetsignore                                   0.02 kB
+dist/client/index.html                                      0.59 kB │ gzip:   0.41 kB
+dist/client/assets/geist-latin-400-normal-B40WzpMT.woff2   12.95 kB
+dist/client/assets/geist-latin-500-normal-CTWBw9NS.woff2   13.29 kB
+dist/client/assets/geist-latin-600-normal-CSETrqM2.woff2   13.37 kB
+dist/client/assets/geist-latin-400-normal-akEymXtG.woff    16.76 kB
+dist/client/assets/geist-latin-500-normal-BDXIbFrL.woff    17.10 kB
+dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
+dist/client/assets/index-kODuYAdz.css                      19.37 kB │ gzip:   4.50 kB
+dist/client/assets/index-Bf1i5K5L.js                      465.65 kB │ gzip: 142.85 kB
+
+✓ built in 1.02s
+$ vite build --mode demo
