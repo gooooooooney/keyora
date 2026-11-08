@@ -7,8 +7,9 @@
   "migration": "0001_p03.sql",
   "testEnvironment": "Linux Playwright WebKit mobile emulation, not physical iPhone",
   "checksPassed": 5,
-  "physicalPhoneResult": "pending user run",
+  "physicalPhoneResult": "User-submitted iPhone Safari report: five checks passed; complete performance gate pending",
   "serverSessionSecretSeparatedFromAccessToken": true,
   "sourceSha256": "d833891248e36d5a19b639aad392ff6ac2ebba1439130fcde317f2773a6a2008",
-  "verifiedAt": "2026-11-08T03:17:42.474659+00:00"
+  "verifiedAt": "2026-11-08T03:17:42.474659+00:00",
+  "userPhoneReport": "iphone-report.json"
 }
