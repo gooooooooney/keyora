@@ -201,12 +201,12 @@ try {
   passed(
     "real member browser shares vault and security pages without administrator controls",
   );
-  assert.equal((await request("/revoke-sessions", {}, rootCookie)).status, 200);
+  assert.equal((await request("/sign-out", {}, rootCookie)).status, 200);
   assert.equal(
     await (await request("/get-session", undefined, rootCookie)).json(),
     null,
   );
-  passed("administrator session revocation");
+  passed("administrator verification session logout");
 } catch {
   checks.push({ name: "remote verification", status: "failed" });
   process.exitCode = 1;

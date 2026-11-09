@@ -70,3 +70,7 @@ node scripts/verify-p04-local-admin.mjs <email> <private-password-file>
 - [Better Auth 会话](https://better-auth.com/docs/concepts/session-management) 定义改密时撤销其他会话。
 
 当前版本的实际结果和缺口见 [P04 验证记录](P04_VERIFICATION.md)。
+
+## 登录后的页面
+
+管理员与普通用户均默认进入 `/vault`，不要求先更改密码。账户安全在 `/account/security`，管理员额外有 `/admin/users`。确认密码不一致时在确认框旁提示并阻止请求，各页面离开时清空表单状态。详见 [导航修复记录](P04_NAVIGATION_FIX.md)。

@@ -1,3 +1,5 @@
+后续导航修复已部署，最新 Worker 版本和现场检查见 [P04 导航修复](P04_NAVIGATION_FIX.md)。以下保留首次部署记录。
+
 # P04 邀请制版本部署记录
 
 2026-11-09，用户授权部署上线，并纠正正式域名为 [keyora.gooney.app](https://keyora.gooney.app)。当前已发布邀请制密码登录版本。超级管理员为 gooney.me@gmail.com，密码使用用户通过私密输入提供的值，没有写入源码、迁移或报告。
