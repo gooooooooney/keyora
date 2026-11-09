@@ -1,63 +1,58 @@
-# P04 本地实现与验证
+# P04 邀请制密码登录验证
 
-目标是让受邀邮箱登录，并能撤销所有设备会话。当前已实现本地代码，完整 P04 验收尚未通过。真实发信、远程 D1 认证验证、真实 Turnstile 和区域性能预算仍待完成，不能将本地测试称为线上认证可用。
+2026-11-09 用户调整需求。管理员按邮箱创建账户并生成初始密码，用户使用密码登录并自行改密。本轮替换前一版邮件验证码方案，无邮件服务和 Turnstile 依赖。
 
-基线为已合并 P03 的 `ea46da9`。原工作区停在 P02，执行前已 fetch 并快进到最新 main。P03 功能补全已合并，硬件性能按此前用户决定留待真机验证，本轮没有将其标为完成。
+## 当前结果
+
+本地超级管理员 gooney.me@gmail.com 已通过私密输入完成初始化。独立脚本使用实际本地数据库验证了该账号的登录、superadmin 权限、密码库锁定和退出。报告不包含密码或 cookie。没有初始化或部署远程管理员。
+
+- `pnpm check` 通过。
+- Workers/D1 集成测试 31 项通过，其中新的认证测试 10 项通过。
+- 单元测试 23 项和协议向量 4 项通过。
+- Chromium 与 WebKit 页面测试各两项通过。覆盖错误密码、管理员邀请与一次性初始密码显示、刷新锁定、改密、退出，以及普通用户不显示管理操作。
+- P04 构建通过。
+
+集成测试运行真实 Better Auth、Workers 测试运行时和本地 D1，未替代密码校验或数据库。它们验证普通用户越权拒绝、角色注入拒绝、禁用邀请、公开注册关闭、初始密码保护存储、重复邀请不重置密码、创建失败整批回滚、当前密码校验、旧密码失效、其他设备会话撤销、Origin 与限流。
+
+页面测试替代账户 HTTP 响应，只证明页面行为，不作为远程端到端认证证据。截图和录屏使用虚构账号与虚构密码，不包含用户提供的初始密码。
+
+最新证据位于 [evidence/p04-password](evidence/p04-password/)。此前 `evidence/p04` 的 OTP 日志和截图属于历史方案，不用于当前密码登录验收。
 
 ## 设计和执行
 
-沿用 React 页面、Hono 请求边界和 D1。P02 内存登录和 P03 测试签名会话保持独立。比较直接开放 Better Auth handler 与应用限制端点两种方案后，选择端点白名单，避免意外开放密码注册、验证码预检或修改邮箱。
+选择继续使用 Better Auth 的密码与会话能力，应用负责权限、原子创建和端点边界。未采用管理员插件的完整管理端点，避免引入本轮不需要的角色修改、模拟登录和账户删除能力。
 
-Model the Domain 促成明确的前端账户状态和独立的邀请、凭据、账户、会话表。Type System Discipline 促成从 Zod schema 解析账户响应和验证码请求。Prove It Works 促成在真实 Workers 模拟运行时和本地 D1 中验证并发消费、刷新与撤销。
+Model the Domain 促成 superadmin/member 角色表与唯一超级管理员约束。Migrate Callers Then Delete Legacy APIs 促成同时删除邮件 OTP 接口、Turnstile 组件和邮件 binding。Prove It Works 促成对实际本地超级管理员和真实 Workers/D1 行为的验证。
 
 吞吐检查如下。
 
-- Blocking first steps。先核对 P03、锁定认证库版本、验证 D1 adapter 与 OTP 实现。
-- Independent workstreams。接口、页面与验收材料可以按文件划分，但由一个执行者顺序完成。
-- Shared mutable state。每个测试文件使用独立 Workers/D1 测试实例，文件内清理虚构状态。构建和页面检查顺序运行。
-- Smallest safe decomposition。一个执行者负责认证、页面和验证，避免 schema 与会话约定分叉。
+- Blocking first steps。先核对 Better Auth 的 credential schema、密码接口和会话行为。
+- Independent workstreams。账户、接口、页面和验证按文件划分，由一个执行者负责一致的协议。
+- Shared mutable state。数据库测试按文件隔离，文件内重建虚构状态。用户指定的本地管理员只通过不改密的独立脚本检查。
+- Smallest safe decomposition。一位执行者完成耦合的认证替换，注释检查交给同模型新代理。
 
-默认 Grok 与 Claude provider 不可用。没有换 provider，没有声称完成并行设计、多模型审查或独立安全审查。代码复核由当前执行者完成，同模型的独立注释检查未发现注释或 suppressions。新增产品代码没有解释性注释、lint 或 TypeScript suppression。
+默认 Grok 与 Claude provider 不可用，未执行并行设计或跨模型安全审查。独立注释检查未发现注释、suppression 或需要删除的内容，不将其称为安全审查。
 
-## 可重跑命令
+## 重跑
 
 ```sh
-pnpm install --frozen-lockfile
 pnpm check
 pnpm test:unit
 pnpm test:integration
 pnpm test:vectors
 pnpm build:p04
 pnpm test:e2e:auth
-pnpm build
-pnpm test:e2e
 ```
 
-Workers 集成测试使用真实 Better Auth 与本地 D1，只替代外部邮件投递和 Turnstile HTTP 响应。覆盖受邀登录、Secure/HttpOnly/Strict cookie、刷新锁定、两个设备会话撤销、并发一次性消费、保护存储、错误次数上限、过期、非受邀接口调用、库内邀请检查、邀请撤销、Origin、无效 Turnstile、429 和邮件失败脱敏。
+本地真实管理员检查需要私密密码文件，入口见 [认证协议](AUTH_PROTOCOL.md)。初始密码不进入测试 fixture、迁移、源码或提交。
 
-浏览器测试运行正式页面，替代认证 HTTP 和 Turnstile script。它证明错误提示、重试、刷新锁定和退出交互，不证明浏览器到真实邮件服务的端到端认证。截图与录屏也属于此范围。正式客户端构建与演示入口隔离由既有构建边界检查验证。
+## 剩余门槛
 
-## 剩余验收
+- 远程 P04 数据库、管理员初始化、HTTPS 登录和部署尚未执行。
+- 区域认证 API 性能预算和远程 D1 故障场景尚未验证，不用模拟器结果替代。
+- 用户仍需审阅新的截图和录屏。PR 不自动合并。
+- 独立安全审查仍是使用真实密码库数据前的门槛。P04 登录只进入锁定状态。
 
-- 用户已确认发件地址 login@gooney.app，并写入 P04 配置。本账户的发信域名与收件投递尚未验证。
-- 尚未创建远程 P04 数据库、Turnstile widget 或部署 Worker。
-- 尚未在远程 D1 上复跑认证并发消费与两设备撤销。
-- 尚未测量排除邮件传输后的区域验证 API 预算，不提供模拟器速度作为替代。
-- 界面截图需要用户审阅，合并与部署均未执行。
-- 独立安全审查仍属于真实数据开放前的门槛。
+[管理员邀请截图](evidence/p04-password/review/webkit-invitation.png)与[改密截图](evidence/p04-password/review/chromium-locked.png)展示当前页面。[录屏](evidence/p04-password/review/flow.mp4)在错误登录、邀请成功和改密成功三个检查点各停留十秒供审阅。
 
-## 本地结果
-
-- `pnpm install --frozen-lockfile` 通过，未启用新的安装脚本。
-- `pnpm check` 通过。
-- 单元测试 23 项、集成测试 28 项、固定向量 4 项通过。
-- P03 补充验收 13 项通过。
-- P04 页面测试 Chromium 与 WebKit 各一项通过，外部认证 HTTP 由测试替代。
-- 原有三种浏览器回归 92 项通过，既有 WebKit 剪贴板用例一项跳过。首次单 worker 执行被环境终止，保留中断日志，重跑使用三个 worker。
-- 本地迁移 0001、0002 成功。P04 与 demo 构建及真实构建边界检查通过。
-
-原始日志位于 [evidence/p04](evidence/p04/)。[登录截图](evidence/p04/review/chromium-login.png)、[失败截图](evidence/p04/review/chromium-error.png)与[锁定截图](evidence/p04/review/webkit-locked.png)用于检查正式页面交互，不作为真实邮件投递证据。
-
-[交互录屏](evidence/p04/review/flow.mp4)展示错误验证码、成功锁定和退出。录制时在三个检查点各停留十秒供阅读，页面认证 HTTP 和 Turnstile 均由测试替代，不代表真实邮件投递。可使用 `KEYORA_P04_REVIEW_RECORDING=1 pnpm test:e2e:auth --project=chromium` 重录。
-
-产品代码提交为 `3e24670`。证据提交只增加文档、截图、录屏和日志。录屏长度为 32.4 秒。
+一次录制期间误并行改写了 dist，刷新时加载了另一种构建，录制失败。原始记录保存在 recording-interrupted-build.log。随后改为构建、启动、录制顺序执行，不能把该失败归因于账户认证。页面认证 HTTP 仍由测试替代，真实本地管理员验证单独记录。

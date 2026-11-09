@@ -17,13 +17,5 @@
       "database_name": "keyora-p04-local",
       "migrations_dir": "migrations"
     }
-  ],
-  "send_email": [
-    {
-      "name": "EMAIL"
-    }
-  ],
-  "vars": {
-    "AUTH_FROM": "login@gooney.app"
-  }
+  ]
 }

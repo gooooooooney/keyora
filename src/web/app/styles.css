@@ -1300,3 +1300,18 @@ kbd,
 .auth-page.production-auth {
   min-height: 100svh;
 }
+.account-section {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.account-section h2 {
+  font-size: 16px;
+  margin-bottom: 18px;
+}
+.invitation-result {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  line-height: 1.8;
+}

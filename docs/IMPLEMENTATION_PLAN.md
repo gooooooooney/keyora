@@ -236,65 +236,21 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] 审查意见已处理，独立安全评审状态单列，不能由 AI 自验替代。
 - [ ] 按 autopilot-stack 交回用户决定合并，不自动部署或启用真实数据。
 
-## 接入白名单认证与可撤销会话 (P04)
+## 接入邀请制密码认证与可撤销会话 (P04)
 
-**Depends on.** P03. 对应 PRD 阶段 B。
+**Depends on.** P03。2026-11-09 用户将邮件 OTP 改为管理员创建账户与密码登录，取代此前 P04 邮件投递与 Turnstile 验收要求。
 
-本地代码已实现，远程与完整验收尚未完成。详见 [P04 验证记录](P04_VERIFICATION.md)。
-
-**Files.**
-
-- [x] 创建或修改 `src/worker/auth/**、src/worker/db/**、migrations/**`。证据为实际 diff。
-- [x] 创建或修改 `src/adapters/http/auth/**、src/web/features/auth/**`。证据为实际 diff。
-- [x] 创建或修改 `tests/integration/auth/**、tests/e2e/auth/**、docs/AUTH_PROTOCOL.md`。证据为实际 diff。
-
-**Build.**
-
-- [ ] 核验并锁定 Better Auth 在 Workers 和 D1 的兼容版本，配置 Email OTP 与 CF 发信。
-- [ ] 发送、注册、登录入口强制邀请资格。保护存储 OTP，限制重发与验证次数，并验证并发一次性消费。
-- [ ] 实现 HttpOnly 会话、CSRF 与 Origin 检查，以及从主库验证撤销状态。
-- [ ] 验证邮件投递与失败提示，禁止把凭据写入日志或 URL。
-- [ ] 退出全部设备后下一个请求被拒绝。记录未来原生客户端会话接入约束。
-
-**You see.**
-
-- [ ] 受邀邮箱可登录并停在密码库锁定状态。非受邀邮箱和直接绕过页面的请求不能创建账户。 保存运行记录与实际 head SHA。
-
-**Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
-
-- [ ] 执行 `pnpm check && pnpm test:auth && pnpm build:p04 && pnpm test:e2e:auth`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
-
-**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
-
-- [ ] Lane 1. Regression lane against trunk. 对比 trunk 演示登录与 head 真实登录终态，明确二者能力不同。Save `artifacts/P04/lane-1/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 2. 受邀邮箱收到并使用验证码。Save `artifacts/P04/lane-2/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 3. 非受邀邮箱直接调用接口仍被拒绝。Save `artifacts/P04/lane-3/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 4. 错误、过期、已消费验证码均不能登录。Save `artifacts/P04/lane-4/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 5. 两个并发请求不能重复消费同一验证码。Save `artifacts/P04/lane-5/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 6. 超过失败次数后必须重新请求验证码。Save `artifacts/P04/lane-6/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 7. 跨站变更请求和无效 Turnstile token 被拒绝。Save `artifacts/P04/lane-7/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 8. 刷新保留账户会话但密码库保持锁定。Save `artifacts/P04/lane-8/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 9. 退出所有设备后第二个浏览器的下一请求失败。Save `artifacts/P04/lane-9/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 10. 邮件失败、429 和日志检查均无秘密泄漏。Save `artifacts/P04/lane-10/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-
-**Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
-
-- [ ] Metric. 排除邮件传输后的验证码验证 API 耗时。
-- [ ] Probe. 相同测试区域交替运行共有健康接口，head 另外采集 OTP 验证请求，记录 Cloudflare trace 与样本。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。
-- [ ] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
-- [ ] Rule. 提议预算为 验证 API 五次样本中位数不超过 1 秒；邮件投递单独记录，不用 Worker 耗时替代投递时间。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。
-
-**Review gate.** The operator reviews before merge.
-
-- [ ] 将关键 screenshot 放入 `artifacts/P04/review/`，由 operator 在聊天中审阅。
-- [ ] 录制 30 至 60 秒 video 到 `artifacts/P04/review/flow.mp4`，展示成功和至少一个失败场景。
-- [ ] 等待用户审阅交互变更后再合并。
-
-**Merge.**
-
-- [ ] 实际 head SHA 的单元、现场场景、性能证据与未完成事项均可审阅。
-- [ ] 审查意见已处理，独立安全评审状态单列，不能由 AI 自验替代。
-- [ ] 按 autopilot-stack 交回用户决定合并，不自动部署或启用真实数据。
+- [x] 锁定 Better Auth，启用 email/password，关闭公开注册与 OTP，移除邮件 binding 和 Turnstile。
+- [x] 超级管理员填写邮箱生成普通账户和初始密码，使用 D1 batch 原子提交身份、凭据、邀请与权限。
+- [x] 初始管理员通过受控私密文件初始化，源码和迁移不含密码。
+- [x] 用户通过当前密码修改自己的登录密码，旧密码失效，其他设备会话撤销。
+- [x] 验证普通用户不能邀请或提权，重复邀请不覆盖密码，失败整批回滚。
+- [x] 验证 Secure/HttpOnly 会话、精确 Origin、CSRF、服务端限流和账户撤销。
+- [x] 登录后密码库保持锁定，刷新保留账户会话，页面密码不持久化。
+- [x] Workers/D1 集成、Chromium/WebKit 页面和实际本地管理员验证通过，见 [P04 验证记录](P04_VERIFICATION.md)。
+- [ ] 归档并审阅当前版本截图和录屏。
+- [ ] 远程 P04 管理员、真实 HTTPS 登录、D1 并发与认证 API 区域性能验收。
+- [ ] 用户审阅后再合并。远程迁移和部署需要另行授权。
 
 ## 接入真实密文密码库与多设备同步 (P05)
 

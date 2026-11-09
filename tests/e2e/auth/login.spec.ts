@@ -1,63 +1,58 @@
 import { expect, test } from "@playwright/test";
 
-test("account login stays locked, refresh persists and logout clears the UI", async ({
+test("superadmin invites a member, changes their password and keeps the vault locked", async ({
   page,
 }, testInfo) => {
-  const reviewRecording = process.env.KEYORA_P04_REVIEW_RECORDING === "1";
-  if (reviewRecording) testInfo.setTimeout(60_000);
-  const holdForReview = async () => {
-    if (reviewRecording) await page.waitForTimeout(10_000);
+  const recording = process.env.KEYORA_P04_REVIEW_RECORDING === "1";
+  if (recording) testInfo.setTimeout(60_000);
+  const hold = async () => {
+    if (recording) await page.waitForTimeout(10_000);
   };
   let authenticated = false;
-  let rejected = true;
-  await page.route(
-    "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
-    (route) =>
-      route.fulfill({
-        contentType: "application/javascript",
-        body: `window.turnstile={render(el,options){setTimeout(()=>options.callback('fictional-token'),0);return 'widget'},remove(){}}`,
-      }),
-  );
+  let changed = false;
   await page.route("**/api/v1/auth/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
-    if (path.endsWith("config"))
-      return route.fulfill({ json: { siteKey: "fictional-site-key" } });
     if (path.endsWith("get-session"))
       return route.fulfill({
         json: authenticated
-          ? { user: { email: "invited@example.com" }, vault: "locked" }
+          ? {
+              user: { email: "admin@example.com", role: "superadmin" },
+              vault: "locked",
+            }
           : null,
       });
-    if (path.endsWith("sign-in/email-otp")) {
-      if (rejected) {
-        rejected = false;
+    if (path.endsWith("sign-in/email")) {
+      const body = route.request().postDataJSON();
+      if (body.password !== "fictional-password")
         return route.fulfill({
-          status: 400,
-          json: { error: { code: "AUTH_400" } },
+          status: 401,
+          json: { error: { code: "AUTH_401" } },
         });
-      }
       authenticated = true;
     }
+    if (path.endsWith("admin/invite"))
+      return route.fulfill({
+        status: 201,
+        json: {
+          email: "member@example.com",
+          initialPassword: "fictional-generated-password",
+        },
+      });
+    if (path.endsWith("change-password")) changed = true;
     if (path.endsWith("revoke-sessions")) authenticated = false;
     return route.fulfill({ json: { success: true } });
   });
   await page.goto("/");
-  await page.getByLabel("邮箱", { exact: true }).fill("invited@example.com");
-  await expect(page.getByRole("button", { name: "发送验证码" })).toBeEnabled();
-  await page.screenshot({
-    path: `artifacts/P04/review/${testInfo.project.name}-login.png`,
-  });
-  await holdForReview();
-  await page.getByRole("button", { name: "发送验证码" }).click();
-  await page.getByLabel("邮箱验证码").fill("000000");
-  await page.getByRole("button", { name: "验证并登录" }).click();
-  await expect(page.getByRole("alert")).toContainText("检查验证码");
+  await page.getByLabel("邮箱", { exact: true }).fill("admin@example.com");
+  await page.getByLabel("登录密码", { exact: true }).fill("wrong-password");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await expect(page.getByRole("alert")).toContainText("检查密码");
   await page.screenshot({
     path: `artifacts/P04/review/${testInfo.project.name}-error.png`,
   });
-  await holdForReview();
-  await page.getByLabel("邮箱验证码").fill("123456");
-  await page.getByRole("button", { name: "验证并登录" }).click();
+  await hold();
+  await page.getByLabel("登录密码", { exact: true }).fill("fictional-password");
+  await page.getByRole("button", { name: "登录", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "密码库已锁定" }),
   ).toBeVisible();
@@ -65,10 +60,32 @@ test("account login stays locked, refresh persists and logout clears the UI", as
   await expect(
     page.getByRole("heading", { name: "密码库已锁定" }),
   ).toBeVisible();
+  await page.getByLabel("受邀用户邮箱").fill("member@example.com");
+  await page.getByRole("button", { name: "生成账户和初始密码" }).click();
+  await expect(page.getByLabel("初始密码", { exact: true })).toHaveValue(
+    "fictional-generated-password",
+  );
+  await page.screenshot({
+    path: `artifacts/P04/review/${testInfo.project.name}-invitation.png`,
+    fullPage: true,
+  });
+  await hold();
+  await page.getByRole("button", { name: "关闭初始密码" }).click();
+  await expect(page.getByLabel("初始密码", { exact: true })).toHaveCount(0);
+  await page.getByLabel("当前登录密码").fill("fictional-password");
+  await page
+    .getByLabel("新登录密码", { exact: true })
+    .fill("fictional-updated-password");
+  await page.getByLabel("确认新登录密码").fill("fictional-updated-password");
+  await page.getByRole("button", { name: "更新登录密码" }).click();
+  await expect(page.getByRole("status")).toContainText("登录密码已更新");
+  expect(changed).toBe(true);
+  await expect(page.getByLabel("当前登录密码")).toHaveValue("");
   await page.screenshot({
     path: `artifacts/P04/review/${testInfo.project.name}-locked.png`,
+    fullPage: true,
   });
-  await holdForReview();
+  await hold();
   expect(
     await page.evaluate(() => ({
       local: { ...localStorage },
@@ -79,4 +96,29 @@ test("account login stays locked, refresh persists and logout clears the UI", as
   await expect(
     page.getByRole("heading", { name: "登录 Keyora" }),
   ).toBeVisible();
+});
+
+test("members can change passwords and cannot see administrator controls", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/auth/get-session", (route) =>
+    route.fulfill({
+      json: {
+        user: { email: "member@example.com", role: "member" },
+        vault: "locked",
+      },
+    }),
+  );
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "修改登录密码" }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "邀请用户" })).toHaveCount(0);
+  await page.getByLabel("当前登录密码").fill("fictional-password");
+  await page
+    .getByLabel("新登录密码", { exact: true })
+    .fill("fictional-new-password");
+  await page.getByLabel("确认新登录密码").fill("different-password");
+  await page.getByRole("button", { name: "更新登录密码" }).click();
+  await expect(page.getByRole("alert")).toContainText("两次输入的新密码不一致");
 });

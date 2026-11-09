@@ -1,0 +1,93 @@
+$ playwright test --config playwright.p04.config.ts --project=chromium
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:296899) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:297002) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/auth/login.spec.ts:3:1 › superadmin invites a member, changes their password and keeps the vault locked (16.8s)
+(node:297150) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  2 [chromium] › tests/e2e/auth/login.spec.ts:101:1 › members can change passwords and cannot see administrator controls (5.5s)
+
+
+  1) [chromium] › tests/e2e/auth/login.spec.ts:3:1 › superadmin invites a member, changes their password and keeps the vault locked
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: '密码库已锁定' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: '密码库已锁定' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: '密码库已锁定' })
+
+
+      60 |   await expect(
+      61 |     page.getByRole("heading", { name: "密码库已锁定" }),
+    > 62 |   ).toBeVisible();
+         |     ^
+      63 |   await page.getByLabel("受邀用户邮箱").fill("member@example.com");
+      64 |   await page.getByRole("button", { name: "生成账户和初始密码" }).click();
+      65 |   await expect(page.getByLabel("初始密码", { exact: true })).toHaveValue(
+        at /root/.t3/projects/keyora/tests/e2e/auth/login.spec.ts:62:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [chromium] › tests/e2e/auth/login.spec.ts:101:1 › members can change passwords and cannot see administrator controls
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: '修改登录密码' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: '修改登录密码' }) with timeout 5000ms
+      - waiting for getByRole('heading', { name: '修改登录密码' })
+
+
+      113 |   await expect(
+      114 |     page.getByRole("heading", { name: "修改登录密码" }),
+    > 115 |   ).toBeVisible();
+          |     ^
+      116 |   await expect(page.getByRole("heading", { name: "邀请用户" })).toHaveCount(0);
+      117 |   await page.getByLabel("当前登录密码").fill("fictional-password");
+      118 |   await page
+        at /root/.t3/projects/keyora/tests/e2e/auth/login.spec.ts:115:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/login-members-can-change-p-b7231--see-administrator-controls-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/login-members-can-change-p-b7231--see-administrator-controls-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/login-members-can-change-p-b7231--see-administrator-controls-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/login-members-can-change-p-b7231--see-administrator-controls-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests/e2e/auth/login.spec.ts:3:1 › superadmin invites a member, changes their password and keeps the vault locked
+    [chromium] › tests/e2e/auth/login.spec.ts:101:1 › members can change passwords and cannot see administrator controls
+[ELIFECYCLE] Command failed with exit code 1.
