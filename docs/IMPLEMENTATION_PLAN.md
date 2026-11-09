@@ -3,7 +3,7 @@
 按 React、Vite、Hono、Workers 和 D1 实现受邀个人密码库。
 先让用户在虚构数据中完成全部操作，再证明真实认证、加密、同步和恢复，最后进入安全评审与受邀内测。
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
-方案制定阶段只交付文档。用户已授权实施 P01、P02 和 P03，进度见 [P01 验收记录](P01_VERIFICATION.md)、[P02 验收记录](P02_VERIFICATION.md) 和 [P03 本地实现记录](P03_VERIFICATION.md)。P04 及后续仍为计划。
+方案制定阶段只交付文档。用户已授权实施 P01、P02 和 P03，进度见 [P01 验收记录](P01_VERIFICATION.md)、[P02 验收记录](P02_VERIFICATION.md) 和 [P03 本地实现记录](P03_VERIFICATION.md)。P04 已开始本地实现，进展和未完成的远程门槛见 [P04 验证记录](P04_VERIFICATION.md)。P05 及后续仍为计划。
 P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 有本地实现，但物理设备、隔离远程 D1、live、perf 和独立评审门槛尚未通过。
 
 后续用户已授权独立远程 D1 与 `kryora.gooney.app` 测试部署，五项线上浏览器检查已通过。用户随后提交的 iPhone Safari 报告也记录五项通过和单次派生与封装 151 ms，证据见 [P03 手机测试环境](P03_DEPLOYMENT.md)。完整设备性能、剩余场景与独立审查门槛尚未通过，P03 整体验收仍未完成。
@@ -240,11 +240,13 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Depends on.** P03. 对应 PRD 阶段 B。
 
+本地代码已实现，远程与完整验收尚未完成。详见 [P04 验证记录](P04_VERIFICATION.md)。
+
 **Files.**
 
-- [ ] 创建或修改 `src/worker/auth/**、src/worker/db/**、migrations/**`。证据为实际 diff。
-- [ ] 创建或修改 `src/adapters/http/auth/**、src/web/features/auth/**`。证据为实际 diff。
-- [ ] 创建或修改 `tests/integration/auth/**、tests/e2e/auth/**、docs/AUTH_PROTOCOL.md`。证据为实际 diff。
+- [x] 创建或修改 `src/worker/auth/**、src/worker/db/**、migrations/**`。证据为实际 diff。
+- [x] 创建或修改 `src/adapters/http/auth/**、src/web/features/auth/**`。证据为实际 diff。
+- [x] 创建或修改 `tests/integration/auth/**、tests/e2e/auth/**、docs/AUTH_PROTOCOL.md`。证据为实际 diff。
 
 **Build.**
 
@@ -260,7 +262,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] 执行 `pnpm check && pnpm test:integration -- auth && pnpm test:e2e -- auth`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
+- [ ] 执行 `pnpm check && pnpm test:auth && pnpm build:p04 && pnpm test:e2e:auth`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
 
