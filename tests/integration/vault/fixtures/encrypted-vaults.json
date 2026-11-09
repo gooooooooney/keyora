@@ -1,0 +1,87 @@
+{
+  "masterPassword": "fictional-p05-master-secret-marker",
+  "recoveryPassword": "fictional-p05-recovery-secret-marker",
+  "vaultKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "command": {
+    "requestId": "e47ba2bd-28bb-4de7-b51f-9556a74e52a5",
+    "vaultId": "3fdf4c1e-0380-4b84-9f5f-a96e18fce9c6",
+    "generationId": "c16608ea-8bda-4157-8d06-80ebfd97b3e5",
+    "masterEnvelope": {
+      "version": 1,
+      "cipher": "AES-256-GCM",
+      "nonce": "h69vh0pL8xo2cxhA",
+      "ciphertext": "ThBxH6TSaNOqf3QcZaXjjSS6GT4zKs131eDTDuC7ITaZe2MrxkqHpwQ-mju-pRuM",
+      "purpose": "master",
+      "vaultId": "3fdf4c1e-0380-4b84-9f5f-a96e18fce9c6",
+      "keyRevision": 1,
+      "kdf": {
+        "algorithm": "Argon2id",
+        "version": 19,
+        "memoryKiB": 65536,
+        "iterations": 3,
+        "parallelism": 4,
+        "outputBytes": 32
+      },
+      "salt": "3G2YaLkLNfzwwHyIPswvOQ"
+    },
+    "recoveryEnvelope": {
+      "version": 1,
+      "cipher": "AES-256-GCM",
+      "nonce": "8BjKjetkdf6Q8SR4",
+      "ciphertext": "9DXNQisgxRT6OAyD47X8JbrCEk_-7An_F4iJmtToRQaUfQVJoKSS4oCpJ1AW5YGJ",
+      "purpose": "recovery",
+      "vaultId": "3fdf4c1e-0380-4b84-9f5f-a96e18fce9c6",
+      "keyRevision": 1,
+      "kdf": {
+        "algorithm": "Argon2id",
+        "version": 19,
+        "memoryKiB": 65536,
+        "iterations": 3,
+        "parallelism": 4,
+        "outputBytes": 32
+      },
+      "salt": "7WJuqm0myS62u8g0XoWxuQ"
+    }
+  },
+  "otherCommand": {
+    "requestId": "5f7b65ae-fb3d-4a54-ab0f-2aee4ef7bdb1",
+    "vaultId": "a09526e6-2653-4fca-8017-f2b089e5c9a2",
+    "generationId": "ef0543dc-b258-4a5b-ae22-709d60daa921",
+    "masterEnvelope": {
+      "version": 1,
+      "cipher": "AES-256-GCM",
+      "nonce": "WLJTK-_TcKEpRiK9",
+      "ciphertext": "ofHQ6Jdzlsi16erOdUDjHM9HRJ1Jjz0-rrd0LJ_6lZ4C3ycvzYqMNv8sNEwjmqJA",
+      "purpose": "master",
+      "vaultId": "a09526e6-2653-4fca-8017-f2b089e5c9a2",
+      "keyRevision": 1,
+      "kdf": {
+        "algorithm": "Argon2id",
+        "version": 19,
+        "memoryKiB": 65536,
+        "iterations": 3,
+        "parallelism": 4,
+        "outputBytes": 32
+      },
+      "salt": "EI3N3bdN0KALo1Py_442qQ"
+    },
+    "recoveryEnvelope": {
+      "version": 1,
+      "cipher": "AES-256-GCM",
+      "nonce": "uylEDdPqX0R27bbk",
+      "ciphertext": "BAHGW78cbCNCTQT9zGoGtMVbfV9YBd-QXTrY883QaluTJlvjYyrho3xWQncJfLZE",
+      "purpose": "recovery",
+      "vaultId": "a09526e6-2653-4fca-8017-f2b089e5c9a2",
+      "keyRevision": 1,
+      "kdf": {
+        "algorithm": "Argon2id",
+        "version": 19,
+        "memoryKiB": 65536,
+        "iterations": 3,
+        "parallelism": 4,
+        "outputBytes": 32
+      },
+      "salt": "ZnIwcUzKEZs1L7yfbGOafg"
+    }
+  }
+}

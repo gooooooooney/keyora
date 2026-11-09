@@ -2,18 +2,7 @@ import { z } from "zod";
 import {
   encryptedObjectSchema,
   generationIdSchema,
-  vaultIdSchema,
 } from "../core/crypto/protocol";
-
-export const p03SnapshotSchema = z
-  .object({
-    vaultId: vaultIdSchema,
-    generationId: generationIdSchema,
-    vaultRevision: z.number().int().nonnegative(),
-    keyRevision: z.number().int().positive(),
-    objects: z.array(encryptedObjectSchema),
-  })
-  .strict();
 
 export const p03RestoreSchema = z
   .object({

@@ -1,6 +1,25 @@
 # Sync protocol v1
 
-This is the local P03 D1 repository contract. It is not wired to production authentication or a deployed Worker. The local Miniflare integration suite is not evidence of remote D1 behavior.
+This describes the P03 D1 repository and the first P05 authenticated HTTP unit. P05 now connects the repository to real account sessions in the local application. The new API and envelope migration have not been deployed or verified on remote D1. Earlier isolated P03 remote evidence does not prove this new HTTP boundary. See [P05 verification](P05_VERIFICATION.md) for executed checks and limits.
+
+## Authenticated vault API
+
+The server derives the account ID from an uncached Better Auth session, active invitation and stored role. A superadmin has no additional access to another user's vault. The P03 diagnostic cookie and Bearer token cannot authenticate these endpoints.
+
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | `/api/v1/vault` | A complete encrypted snapshot with both key envelopes, or null if no vault exists. |
+| POST | `/api/v1/vault` | Atomically create the account vault and save a stable creation receipt. |
+| POST | `/api/v1/vault/mutations` | Submit the existing conditional encrypted-object mutation. |
+| GET | `/api/v1/vault/requests/:requestId` | The account's saved creation or object result, or 404 when no receipt exists. |
+
+Initialization accepts requestId, vaultId, generationId, masterEnvelope and recoveryEnvelope. Both envelopes bind the supplied vault ID and initial key revision 1, with their respective master and recovery purposes. The wrapped key ciphertext encodes 48 bytes as canonical unpadded Base64url. No plaintext passwords, recovery keys or client-supplied account IDs are accepted. The server cannot prove the two envelopes contain the same key or inspect encrypted business semantics.
+
+One D1 batch inserts the receipt, current generation, account-unique vault and envelope row. Unique constraints and transaction rollback prevent partial or duplicate creation. Same-command retries return the original creation result even after subsequent object writes. Different commands or operations sharing the same account/request ID conflict.
+
+Complete reads batch the existing snapshot query and the envelope query in one transaction. An existing vault with missing, malformed or mismatched envelopes is an integrity failure, not null. Unsupported, malformed or misidentified stored receipt results also fail closed. Restore HTTP and its result shape are deferred to P06.
+
+POST requests require the exact configured Origin and reject cross-site Fetch Metadata. Initialization bodies are limited to 16 KiB, mutation bodies to 256 KiB. Responses are no-store and do not include raw storage errors. A 404 receipt lookup is not proof that an in-flight request will never commit; retry an uncertain request with the original ID and payload.
 
 ## Object mutation
 
@@ -22,4 +41,4 @@ A chunk contains at most 100 objects. Each object binds seven SQL parameters. In
 
 ## Credentials and evidence boundary
 
-One-time credential consumption and failure increments use conditional SQL updates. This implementation supplies local D1 behavior only. Remote D1 transaction semantics, deployment configuration, authentication integration, and live concurrency remain unverified and block production use.
+One-time credential consumption and failure increments use conditional SQL updates. The credential probes are separate from P04 account authentication. The P05 unit supplies local authenticated API evidence only. Its deployed configuration, remote D1 concurrency, quotas and performance remain unverified. Real-data use also requires the deferred KDF profile and P07 security review.
