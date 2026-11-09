@@ -41,3 +41,13 @@ Claude 与 Grok provider 被禁用，用户已允许未参与修改的 Codex 子
 本轮单行测试修复不改变函数边界，无需重做架构探索。一个执行者修改测试与文档，独立审阅使用隔离 checkout，避免共享构建目录。Origin CLI 不存在，使用 GitHub CLI 管理 PR。T3 原生 PR watch 负责 CI 等待，不运行额外轮询器。
 
 Fix Root Causes 促成将运行器初始化与请求断言分开，而非增加超时。Sequence Work into Verifiable Units 促成先收尾并合并 P04，再开始 P05。Prove It Works 促成保留原断言、实际 D1 与浏览器验证。决策记录位于 [decisions.tsv](evidence/p04-closeout/decisions.tsv)。
+
+## 已确认的交付结果
+
+修复提交 `bab301a8ee2a2dfe534e20a7eece096571a02f1d` 的 [GitHub CI](https://github.com/gooooooooney/keyora/actions/runs/42571611806)通过。独立 Codex 执行者在隔离 checkout 对该精确提交给出 [PASS+NOTES](https://github.com/gooooooooney/keyora/pull/5#issuecomment-6733635672)，没有阻塞发现。
+
+除重跑静态检查、31 项 Workers/D1 集成和 12 项页面测试外，独立执行者额外使用虚构账户，在真实本地 HTTPS 与 D1 上串行完成 Chromium、WebKit 的登录、邀请、改密、旧密码拒绝、设备撤销、权限限制和浏览器存储检查，没有替代 HTTP。还执行主线基线，确认此前正式认证接口返回 404。详见 [独立审阅记录](evidence/p04-closeout/independent-verdict.md)与 [真实浏览器输出](evidence/p04-closeout/independent-real-browser.log)。首次补充浏览器尝试因构建未带虚构 binding 返回 503，修正测试配置后完整重跑通过，未修改产品实现。
+
+以该已验证 head 执行 squash merge。随后读取 [实际 PR 状态](evidence/p04-closeout/merged-pr.json)，确认 PR #5 于 `2026-11-09T06:18:25Z` 合入 `main`，合并提交为 `69ebecf3f2da55d47082f9e8a50c543c58290f3b`。P05 从该主线建立独立分支，不修改已合并 PR。
+
+这是用户明确接受的同模型独立执行，不是跨模型审查或独立安全评审。并发故障、区域性能、真机 KDF 参数与 P07 门槛仍保持未完成。

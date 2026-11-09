@@ -5,9 +5,9 @@
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 2026-11-09 当前进度。P01、P02 和 P03 功能补全已合入主线。P03 的专用 Worker 与线上 Chromium、WebKit 八组功能验证已通过，硬件性能由用户后续真机验证，最终 KDF 参数仍未冻结。最新范围以 [P03 功能补全](P03_FUNCTIONAL_COMPLETION.md) 为准，历史验收结论不代表后续实现仍然缺失。
 
-P04 已实现管理员邀请、密码登录、改密、会话撤销和独立账户导航，并部署至 `https://keyora.gooney.app`。最新线上九组结果见 [P04 导航修复](P04_NAVIGATION_FIX.md)。[PR #5](https://github.com/gooooooooney/keyora/pull/5) 正在收尾 CI 与独立审阅，尚未合并。当前状态统一记录在 [P04 验证记录](P04_VERIFICATION.md)。
+P04 已实现管理员邀请、密码登录、改密、会话撤销和独立账户导航，并部署至 `https://keyora.gooney.app`。最新线上九组结果见 [P04 导航修复](P04_NAVIGATION_FIX.md)。[PR #5](https://github.com/gooooooooney/keyora/pull/5) 已通过当前提交的 CI 和独立 Codex 执行审阅，并于 2026-11-09 合并至主线，合并提交为 `69ebecf`。当前状态统一记录在 [P04 验证记录](P04_VERIFICATION.md)。
 
-用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
+用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 已从该主线启动，先实现认证会话约束下的密文 API，客户端与 UI 随后接入。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
 
 ## How to read this
 
@@ -252,7 +252,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [x] 归档密码登录与导航修复的截图和录屏，见 P04 验证记录。用户已授权经独立审阅合并。
 - [x] 远程 P04 数据库、管理员初始化、真实 HTTPS 登录与九组线上功能检查通过，见 P04 导航修复。
 - [ ] 远程 D1 认证并发、故障注入与认证 API 区域性能验收。保持待验证，不用本地测试替代。
-- [ ] CI 通过，独立执行者审阅通过后合并 PR #5。当前仅修复测试初始化，不改变已部署应用。
+- [x] 当前 head 的 CI 通过，独立 Codex 执行者给出 PASS+NOTES，PR #5 已合并，详见 P04 收尾记录。收尾仅修复测试初始化，不改变已部署应用。
 
 用户此次授权先完成功能审阅与合并，再进入 P05 虚构数据开发。上述性能和远程压力验证保留为未完成项，不宣称 P04 全部性能验收通过。真实数据开放仍由 P07 单独把关。
 

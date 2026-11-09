@@ -1,0 +1,3 @@
+ts	phase	decision	why	evidence	result
+2026-11-09T08:05:06Z	frame	从已合并 P04 主线启动 P05 首个认证密文 API 单元	先证明真实账户隔离与原子建库，再接客户端解锁和 UI	docs/P04_CLOSEOUT.md	open
+2026-11-09T08:09:37Z	design	选用单事务完整快照和共享请求回执命名空间	两个独立草案均复用 P03，选择调用方不必协调版本的较小公开接口	docs/P05_API_DESIGN.md	设计选定，未执行异模型交叉裁判
