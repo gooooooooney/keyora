@@ -1,6 +1,7 @@
 import { Hono } from "hono";
+import type { AuthEnvironment } from "./auth/service";
 
-const app = new Hono();
+const app = new Hono<{ Bindings: AuthEnvironment }>();
 
 app.use("*", async (context, next) => {
   context.header("Cache-Control", "no-store");
@@ -11,6 +12,10 @@ app.use("*", async (context, next) => {
 app.get("/api/health", (context) =>
   context.json({ status: "ok", service: "keyora" }),
 );
+app.all("/api/v1/auth/*", async (context) => {
+  const { authRoutes } = await import("./auth/routes");
+  return authRoutes.fetch(context.req.raw, context.env);
+});
 app.notFound((context) =>
   context.json({ error: { code: "NOT_FOUND", message: "接口不存在" } }, 404),
 );
