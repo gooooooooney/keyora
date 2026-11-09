@@ -48,7 +48,7 @@ test("superadmin invites a member, changes their password and keeps the vault lo
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("检查密码");
   await page.screenshot({
-    path: `artifacts/P04/review/${testInfo.project.name}-error.png`,
+    path: `artifacts/P04-navigation/${testInfo.project.name}-error.png`,
   });
   await hold();
   await page.getByLabel("登录密码", { exact: true }).fill("fictional-password");
@@ -60,18 +60,20 @@ test("superadmin invites a member, changes their password and keeps the vault lo
   await expect(
     page.getByRole("heading", { name: "密码库已锁定" }),
   ).toBeVisible();
+  await page.getByRole("link", { name: "用户管理" }).click();
   await page.getByLabel("受邀用户邮箱").fill("member@example.com");
   await page.getByRole("button", { name: "生成账户和初始密码" }).click();
   await expect(page.getByLabel("初始密码", { exact: true })).toHaveValue(
     "fictional-generated-password",
   );
   await page.screenshot({
-    path: `artifacts/P04/review/${testInfo.project.name}-invitation.png`,
+    path: `artifacts/P04-navigation/${testInfo.project.name}-invitation.png`,
     fullPage: true,
   });
   await hold();
   await page.getByRole("button", { name: "关闭初始密码" }).click();
   await expect(page.getByLabel("初始密码", { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: "账户安全" }).click();
   await page.getByLabel("当前登录密码").fill("fictional-password");
   await page
     .getByLabel("新登录密码", { exact: true })
@@ -82,7 +84,7 @@ test("superadmin invites a member, changes their password and keeps the vault lo
   expect(changed).toBe(true);
   await expect(page.getByLabel("当前登录密码")).toHaveValue("");
   await page.screenshot({
-    path: `artifacts/P04/review/${testInfo.project.name}-locked.png`,
+    path: `artifacts/P04-navigation/${testInfo.project.name}-locked.png`,
     fullPage: true,
   });
   await hold();
@@ -109,7 +111,7 @@ test("members can change passwords and cannot see administrator controls", async
       },
     }),
   );
-  await page.goto("/");
+  await page.goto("/account/security");
   await expect(
     page.getByRole("heading", { name: "修改登录密码" }),
   ).toBeVisible();
@@ -119,6 +121,8 @@ test("members can change passwords and cannot see administrator controls", async
     .getByLabel("新登录密码", { exact: true })
     .fill("fictional-new-password");
   await page.getByLabel("确认新登录密码").fill("different-password");
-  await page.getByRole("button", { name: "更新登录密码" }).click();
+  await expect(
+    page.getByRole("button", { name: "更新登录密码" }),
+  ).toBeDisabled();
   await expect(page.getByRole("alert")).toContainText("两次输入的新密码不一致");
 });

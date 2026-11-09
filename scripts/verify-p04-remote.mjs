@@ -10,7 +10,8 @@ const email = "gooney.me@gmail.com";
 const passwordFile = process.argv[2];
 if (!passwordFile)
   throw new Error("Provide a private administrator password file.");
-const directory = "docs/evidence/p04-deployment";
+const directory =
+  process.env.KEYORA_P04_EVIDENCE_DIR ?? "docs/evidence/p04-deployment";
 const checks = [];
 let browser;
 let proxy;
@@ -148,16 +149,58 @@ try {
   await page.getByLabel("登录密码", { exact: true }).fill(password);
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await page.getByRole("heading", { name: "密码库已锁定" }).waitFor();
+  assert.equal(await page.getByLabel("当前登录密码").count(), 0);
+  await page.screenshot({
+    path: `${directory}/vault-home.png`,
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "账户安全" }).click();
+  await page.getByLabel("当前登录密码").fill("fictional-current-password");
+  await page
+    .getByLabel("新登录密码", { exact: true })
+    .fill("fictional-new-password");
+  await page.getByLabel("确认新登录密码").fill("different-password");
+  await page.getByRole("alert").waitFor();
+  assert.equal(
+    await page.getByLabel("确认新登录密码").getAttribute("aria-invalid"),
+    "true",
+  );
+  assert.equal(
+    await page.getByRole("button", { name: "更新登录密码" }).isDisabled(),
+    true,
+  );
+  await page.screenshot({
+    path: `${directory}/account-security.png`,
+    fullPage: true,
+  });
+  await page.getByRole("link", { name: "用户管理" }).click();
   await page.getByRole("heading", { name: "邀请用户" }).waitFor();
   await page.screenshot({
     path: `${directory}/administrator.png`,
     fullPage: true,
   });
   await page.reload();
+  await page.getByRole("heading", { name: "用户管理" }).waitFor();
+  await page.getByRole("link", { name: "密码库", exact: true }).click();
   await page.getByRole("heading", { name: "密码库已锁定" }).waitFor();
   await page.getByRole("button", { name: "退出此设备" }).click();
   await page.getByRole("heading", { name: "登录 Keyora" }).waitFor();
-  passed("real browser login, administrator UI, refresh and logout");
+  passed(
+    "real browser shared landing, account security, inline mismatch and administrator navigation",
+  );
+  await page.getByLabel("邮箱", { exact: true }).fill(fixtureEmail);
+  await page.getByLabel("登录密码", { exact: true }).fill(newPassword);
+  await page.getByRole("button", { name: "登录", exact: true }).click();
+  await page.getByRole("heading", { name: "密码库已锁定" }).waitFor();
+  assert.equal(await page.getByLabel("当前登录密码").count(), 0);
+  assert.equal(await page.getByRole("link", { name: "用户管理" }).count(), 0);
+  await page.getByRole("link", { name: "账户安全" }).click();
+  await page.getByRole("heading", { name: "账户安全" }).waitFor();
+  await page.getByRole("button", { name: "退出此设备" }).click();
+  await page.getByRole("heading", { name: "登录 Keyora" }).waitFor();
+  passed(
+    "real member browser shares vault and security pages without administrator controls",
+  );
   assert.equal((await request("/revoke-sessions", {}, rootCookie)).status, 200);
   assert.equal(
     await (await request("/get-session", undefined, rootCookie)).json(),
