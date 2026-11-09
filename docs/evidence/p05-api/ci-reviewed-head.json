@@ -1,0 +1,1 @@
+{"headRefOid":"00eeefd2f68c410729afca4796d69d6f62b82be9","state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-11-09T08:30:05Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/gooooooooney/keyora/actions/runs/42585721274/job/129054946801","name":"verify","startedAt":"2026-11-09T08:24:34Z","status":"COMPLETED","workflowName":"CI"}]}

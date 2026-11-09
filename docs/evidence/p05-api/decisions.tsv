@@ -3,3 +3,4 @@ ts	phase	decision	why	evidence	result
 2026-11-09T08:09:37Z	design	选用单事务完整快照和共享请求回执命名空间	两个独立草案均复用 P03，选择调用方不必协调版本的较小公开接口	docs/P05_API_DESIGN.md	设计选定，未执行异模型交叉裁判
 2026-11-09T08:18:50Z	test-boundary	用 Node 生成并验证初始封装，Workers 保留真实 AES-GCM 读写	workerd 不允许 hash-wasm 动态编译，客户端 KDF 不应移到服务器，不能放宽运行时限制	docs/P05_API_DESIGN.md	已调整验收运行边界，待重跑
 2026-11-09T08:21:45Z	verify	55 项集成、24 项单元、4 项向量、13 项 P03 验收及 12 项页面回归通过	查看原始输出并确认真实认证和 D1、Node KDF 与 Workers AES-GCM 验证边界	docs/P05_VERIFICATION.md	本地通过，独立功能审阅和 CI 待完成
+2026-11-09T08:32:26Z	review	独立 Codex 对 00eeefd 给出 PASS+NOTES，源码 CI SUCCESS	核对原始日志、额外 HTTPS 探针和 GitHub 精确 head，保留并行负载下超时及未改代码的串行通过	docs/evidence/p05-api/independent-verdict.md	首个后端单元通过，完整 P05 与真实数据门槛仍未完成

@@ -1,0 +1,3 @@
+PASS executed origin/main baseline vault 404 versus head 401. Base/head authenticated and anonymous public session contracts match.
+PASS extra stored envelope vault-ID mismatch and misidentified creation receipt fail closed over HTTPS.
+PASS real HTTPS transport with Node app adapter and local workerd D1. Real cookie login, unchanged P04 session response, root/subtree mounts, body caps, Fetch Metadata, ciphertext persistence/decryption, stable receipt and absent receipt.

@@ -66,7 +66,15 @@ pnpm test:integration
 
 ## 审阅与交付状态
 
-当前单元已完成作者执行和本地回归，独立功能审阅和推送后 CI 另行记录。未获这两项结果前，不称为完整验证。独立注释检查已覆盖最终 15 个源码、迁移与测试文件，包括 fixture 生成器与 Node 测试。删除数为 0，没有 suppression、MUST KILL 或 REVIEW 保留项。这不代替正确性审阅。
+源码提交 `00eeefd2f68c410729afca4796d69d6f62b82be9` 的 [CI](https://github.com/gooooooooney/keyora/actions/runs/42585721274)已通过，未参与设计和实现的 Codex 执行者给出 [PASS+NOTES](https://github.com/gooooooooney/keyora/pull/6#issuecomment-6735631677)，没有阻塞发现。独立执行者复跑静态检查、55 项集成、24 项单元、4 项向量、13 项 P03 验收、12 项页面回归及构建边界，并比较基线与当前公开会话合同。详见 [完整审阅记录](evidence/p05-api/independent-verdict.md)和 [CI 原始状态](evidence/p05-api/ci-reviewed-head.json)。
+
+[额外 HTTPS 探针](evidence/p05-api/independent-https.log)通过 Node HTTPS adapter 驱动实际应用与隔离本地 workerd D1，覆盖真实 Cookie 认证、根路径与子路径、正文限制、Fetch Metadata、密文持久化及解密、写入后建库回执不变、缺失回执、封装 vaultId 错配和回执身份错配。它是传输层补充证据，不冒充部署后的 Workers 或浏览器解锁流程。
+
+独立审阅第一次单元测试在同时运行其他测试和构建的负载下超过 5 秒，见 [原始超时](evidence/p05-api/independent-unit-contention.log)。相同代码串行重跑 24 项通过，见 [串行结果](evidence/p05-api/independent-unit-serial.log)。原始 CI 也通过，因此未扩大超时、降低 KDF 成本或修改已验证实现。四次 Argon2id 解封装集中在一条测试中，仍是高竞争负载下的测试预算风险。若 CI 重现，再按独立封装场景拆分测试。
+
+补充 HTTPS 脚本第一次因自定义 DNS 回调的地址格式失败，修正探针并使用新的隔离 D1 路径后通过。这是探针配置错误，未修改产品实现。审阅者核对过决策行与当前工作区会话记录，没有发现未证实的通过声明。
+
+审阅后的补充仅归档文档和证据，不改变源码、测试、迁移或构建配置。最新 head 的 CI 状态以 [PR #6](https://github.com/gooooooooney/keyora/pull/6) 为准。PR 保持打开，不自动合并。独立注释检查已覆盖最终 15 个源码、迁移与测试文件，包括 fixture 生成器与 Node 测试。删除数为 0，没有 suppression、MUST KILL 或 REVIEW 保留项。这不代替正确性审阅。
 
 本单元不改变页面交互，因此没有新的产品界面录屏。没有部署、执行远程迁移或访问实际管理员凭据。
 
