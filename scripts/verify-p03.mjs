@@ -36,7 +36,6 @@ const commands = [
     ? [
         { name: "boundaries", args: ["test:boundaries"] },
         { name: "build-production", args: ["build:production"] },
-        { name: "build-p03", args: ["build:p03"] },
       ]
     : []),
   { name: "build", args: ["build"] },
@@ -48,7 +47,36 @@ const commands = [
     name: "acceptance-backup",
     args: ["exec", "vitest", "run", "--config", "vitest.p03-backup.config.ts"],
   },
-  ...(complete ? [{ name: "e2e", args: ["test:e2e", "--workers=2"] }] : []),
+  ...(complete
+    ? [
+        { name: "e2e", args: ["test:e2e", "--workers=2"] },
+        { name: "build-p03", args: ["build:p03"] },
+        {
+          name: "migrate-p03",
+          args: [
+            "exec",
+            "wrangler",
+            "d1",
+            "migrations",
+            "apply",
+            "KEYORA_DB",
+            "--local",
+            "--config",
+            "wrangler.p03.jsonc",
+          ],
+        },
+        {
+          name: "p03-browser",
+          args: [
+            "exec",
+            "playwright",
+            "test",
+            "--config",
+            "playwright.p03.config.ts",
+          ],
+        },
+      ]
+    : []),
 ];
 const report = {
   startedAt: new Date().toISOString(),

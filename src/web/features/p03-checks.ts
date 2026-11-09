@@ -13,18 +13,7 @@ import {
   wrapVaultKey,
 } from "../../core/crypto/vault";
 
-export type P03Check = {
-  name: string;
-  status: "running" | "passed" | "failed";
-  detail: string;
-};
-export type P03Report = {
-  capturedAt: string;
-  userAgent: string;
-  origin: string;
-  checks: P03Check[];
-  keyEnvelopeMs: number | null;
-};
+import type { P03Check, P03Report } from "./p03-messages";
 
 class P03HttpError extends Error {
   constructor(
@@ -76,6 +65,19 @@ async function mustReject(operation: () => Promise<unknown>) {
   ensure(rejected, "无效输入意外通过了校验");
 }
 
+async function mustConflict(operation: () => Promise<unknown>) {
+  try {
+    await operation();
+  } catch (error) {
+    ensure(
+      error instanceof P03HttpError && error.status === 409,
+      "预期版本冲突，实际发生其他错误",
+    );
+    return;
+  }
+  throw new Error("应拒绝的提交意外成功");
+}
+
 export async function runP03Checks(
   token: string,
   onChange: (checks: P03Check[]) => void,
@@ -86,13 +88,11 @@ export async function runP03Checks(
     origin: location.origin,
     checks: [],
     keyEnvelopeMs: null,
+    execution: "dedicated-worker",
   };
   const check = async (name: string, operation: () => Promise<string>) => {
     report.checks.push({ name, status: "running", detail: "正在测试" });
     onChange([...report.checks]);
-    await new Promise<void>((resolve) =>
-      requestAnimationFrame(() => resolve()),
-    );
     const index = report.checks.length - 1;
     try {
       report.checks[index] = {
@@ -134,6 +134,48 @@ export async function runP03Checks(
     );
     return `Argon2id 64 MiB；单次派生与封装 ${report.keyEnvelopeMs} ms。正确口令解锁，错误口令拒绝。`;
   });
+  await check("恢复密钥与密文认证", async () => {
+    const snapshot = p03SnapshotSchema.parse(
+      await p03Request(token, "session", {}),
+    );
+    const recovery = "fictional-recovery-key-not-email";
+    const envelope = await wrapVaultKey({
+      passphrase: recovery,
+      vaultKey,
+      vaultId: snapshot.vaultId,
+      keyRevision: 1,
+      purpose: "recovery",
+    });
+    ensure(
+      (await unwrapVaultKey(recovery, envelope)).every(
+        (byte, index) => byte === vaultKey[index],
+      ),
+      "恢复密钥不一致",
+    );
+    await mustReject(() =>
+      unwrapVaultKey("fictional@example.invalid", envelope),
+    );
+    await mustReject(() =>
+      unwrapVaultKey(recovery, { ...envelope, keyRevision: 2 }),
+    );
+    const object = await encryptObject({
+      vaultKey,
+      vaultId: snapshot.vaultId,
+      generationId: snapshot.generationId,
+      objectId: objectIdSchema.parse("authentication-fixture"),
+      kind: "record",
+      revision: 1,
+      plaintext: encodeUtf8("fictional"),
+    });
+    await mustReject(() => decryptObject(vaultKey, { ...object, revision: 2 }));
+    await mustReject(() =>
+      decryptObject(vaultKey, {
+        ...object,
+        ciphertext: "AAAAAAAAAAAAAAAAAAAAAA",
+      }),
+    );
+    return "恢复密钥可解锁；邮箱、密钥版本、对象身份和密文篡改均不能通过认证。";
+  });
   await check("加密备份与恢复", async () => {
     const data = {
       records: [
@@ -158,7 +200,15 @@ export async function runP03Checks(
         JSON.stringify(data),
       "备份恢复结果不一致",
     );
-    return "加密导出与解密恢复一致，明文未发送到服务器。";
+    await mustReject(() =>
+      importEncryptedBackup(backup, "wrong-fictional-password"),
+    );
+    const changed = JSON.parse(backup);
+    changed.nonce = "AAAAAAAAAAAAAAAA";
+    await mustReject(() =>
+      importEncryptedBackup(JSON.stringify(changed), passphrase),
+    );
+    return "加密导出与恢复一致，错误口令和篡改备份被拒绝，明文未发送到服务器。";
   });
   await check("远程数据库写入与读取", async () => {
     const snapshot = p03SnapshotSchema.parse(
@@ -187,8 +237,18 @@ export async function runP03Checks(
         JSON.stringify(first),
       "同一请求重试结果不一致",
     );
+    await mustConflict(() =>
+      p03Request(token, "mutations", {
+        ...command,
+        object: { ...object, ciphertext: "AAAAAAAAAAAAAAAAAAAAAA" },
+      }),
+    );
     const current = p03SnapshotSchema.parse(
       await p03Request(token, "snapshot"),
+    );
+    ensure(
+      current.vaultRevision === snapshot.vaultRevision + 1,
+      "幂等或摘要冲突错误增加版本",
     );
     const saved = current.objects.find(
       (item) => item.objectId === object.objectId,
@@ -283,6 +343,12 @@ export async function runP03Checks(
         JSON.stringify(first),
       "分块重试结果不一致",
     );
+    ensure(
+      JSON.stringify(
+        p03SnapshotSchema.parse(await p03Request(token, "snapshot")),
+      ) === JSON.stringify(current),
+      "暂存上传改变了当前快照",
+    );
     await p03Request(token, `${path}/freeze`, {});
     const command = {
       requestId: crypto.randomUUID(),
@@ -308,7 +374,128 @@ export async function runP03Checks(
           "fictional-restore-99",
       "恢复后的密文无法解密",
     );
-    return "100 条密文已上传、冻结并切换为新代次，重试结果一致。";
+    const retired = await encryptObject({
+      vaultKey,
+      vaultId: current.vaultId,
+      generationId: current.generationId,
+      objectId: objectIdSchema.parse(crypto.randomUUID()),
+      kind: "record",
+      revision: 1,
+      plaintext: encodeUtf8("retired-fictional"),
+    });
+    await mustConflict(() =>
+      p03Request(token, "mutations", {
+        requestId: crypto.randomUUID(),
+        expectedVaultRevision: after.vaultRevision,
+        expectedKeyRevision: after.keyRevision,
+        expectedObjectRevision: null,
+        object: retired,
+      }),
+    );
+    ensure(
+      JSON.stringify(await p03Request(token, "snapshot")) ===
+        JSON.stringify(after),
+      "旧代次拒写后快照变化",
+    );
+    return "100 条密文恢复与重试通过，暂存时旧快照不变，切换后旧代次拒写。";
+  });
+  await check("冻结后并发编辑拒绝恢复", async () => {
+    const before = p03SnapshotSchema.parse(await p03Request(token, "snapshot"));
+    const restore = p03RestoreSchema.parse(
+      await p03Request(token, "restores", {}),
+    );
+    const path = `restores/${restore.generationId}`;
+    await p03Request(token, `${path}/freeze`, {});
+    const object = await encryptObject({
+      vaultKey,
+      vaultId: before.vaultId,
+      generationId: before.generationId,
+      objectId: objectIdSchema.parse(crypto.randomUUID()),
+      kind: "record",
+      revision: 1,
+      plaintext: encodeUtf8("concurrent-fictional"),
+    });
+    await p03Request(token, "mutations", {
+      requestId: crypto.randomUUID(),
+      expectedVaultRevision: before.vaultRevision,
+      expectedKeyRevision: before.keyRevision,
+      expectedObjectRevision: null,
+      object,
+    });
+    const edited = await p03Request(token, "snapshot");
+    await mustConflict(() =>
+      p03Request(token, `${path}/commit`, {
+        requestId: crypto.randomUUID(),
+        expectedVaultRevision: restore.expectedVaultRevision,
+        expectedKeyRevision: restore.expectedKeyRevision,
+      }),
+    );
+    ensure(
+      JSON.stringify(await p03Request(token, "snapshot")) ===
+        JSON.stringify(edited),
+      "失败恢复改变了已编辑快照",
+    );
+    return "冻结后的新编辑被保留，过期恢复提交返回 409，快照不变。";
+  });
+  await check("分组上传失败完整回滚", async () => {
+    const current = p03SnapshotSchema.parse(
+      await p03Request(token, "snapshot"),
+    );
+    const restore = p03RestoreSchema.parse(
+      await p03Request(token, "restores", {}),
+    );
+    const path = `restores/${restore.generationId}`;
+    const makeObject = (id: string) =>
+      encryptObject({
+        vaultKey,
+        vaultId: current.vaultId,
+        generationId: restore.generationId,
+        objectId: objectIdSchema.parse(id),
+        kind: "record",
+        revision: 1,
+        plaintext: encodeUtf8(`fictional-${id}`),
+      });
+    await p03Request(token, `${path}/chunks`, {
+      chunkId: "seed",
+      expectedStagingRevision: 0,
+      objects: [await makeObject("existing")],
+    });
+    const objects = await Promise.all(
+      Array.from({ length: 100 }, (_, index) =>
+        makeObject(index === 99 ? "existing" : `rollback-${index}`),
+      ),
+    );
+    let failed = false;
+    try {
+      await p03Request(token, `${path}/chunks`, {
+        chunkId: "rollback",
+        expectedStagingRevision: 1,
+        objects,
+      });
+    } catch (error) {
+      ensure(
+        error instanceof P03HttpError && error.status === 500,
+        "故障注入没有返回数据库失败",
+      );
+      failed = true;
+    }
+    ensure(failed, "应失败的重复对象插入意外成功");
+    ensure(
+      JSON.stringify(await p03Request(token, "snapshot")) ===
+        JSON.stringify(current),
+      "上传失败改变当前快照",
+    );
+    objects[99] = await makeObject("rollback-99");
+    await p03Request(token, `${path}/chunks`, {
+      chunkId: "rollback",
+      expectedStagingRevision: 1,
+      objects,
+    });
+    const frozen = z
+      .object({ objectCount: z.number() })
+      .parse(await p03Request(token, `${path}/freeze`, {}));
+    ensure(frozen.objectCount === 101, "失败分组、版本或回执未完整回滚");
+    return "最后一组插入失败后，原分块 ID 和版本可重试，101 条对象完整冻结，当前快照不变。";
   });
   return report;
 }

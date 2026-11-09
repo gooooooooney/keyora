@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
@@ -18,6 +20,7 @@ export default defineConfig(({ mode }) => {
       }),
       clientBoundaryGuard({ demo: mode === "demo" }),
     ],
+    worker: { plugins: () => [clientBoundaryGuard({ demo: mode === "demo" })] },
     resolve: {
       alias: {
         "#app-entry": fileURLToPath(
@@ -30,6 +33,21 @@ export default defineConfig(({ mode }) => {
     },
     build: { sourcemap: false },
     server: { port: 5173, strictPort: true },
-    preview: { port: 4173, strictPort: true },
+    preview: {
+      port: 4173,
+      strictPort: true,
+      ...(process.env.KEYORA_P03_TLS_DIR
+        ? {
+            https: {
+              key: readFileSync(
+                join(process.env.KEYORA_P03_TLS_DIR, "key.pem"),
+              ),
+              cert: readFileSync(
+                join(process.env.KEYORA_P03_TLS_DIR, "cert.pem"),
+              ),
+            },
+          }
+        : {}),
+    },
   };
 });

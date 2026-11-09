@@ -1,6 +1,6 @@
 import { Check, KeyRound, LoaderCircle, X } from "lucide-react";
-import { useEffect, useState } from "react";
-import type { P03Check, P03Report } from "../features/p03-checks";
+import { useEffect, useRef, useState } from "react";
+import type { P03Check, P03Report } from "../features/p03-messages";
 import "./p03.css";
 
 function initialToken() {
@@ -9,6 +9,8 @@ function initialToken() {
 }
 
 export function App() {
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => () => controller.current?.abort(), []);
   const [token, setToken] = useState(initialToken);
   const [checks, setChecks] = useState<P03Check[]>([]);
   const [running, setRunning] = useState(false);
@@ -34,10 +36,19 @@ export function App() {
     setError("");
     setReport(null);
     setChecks([]);
+    const current = new AbortController();
+    controller.current = current;
     try {
-      const { runP03Checks } = await import("../features/p03-checks");
-      setReport(await runP03Checks(token.trim(), setChecks));
+      const { runP03Worker } = await import("../features/p03-runner");
+      setReport(await runP03Worker(token.trim(), setChecks, current.signal));
     } catch (error) {
+      setChecks((previous) =>
+        previous.map((check) =>
+          check.status === "running"
+            ? { ...check, status: "failed", detail: "测试已停止，可重新运行。" }
+            : check,
+        ),
+      );
       setError(
         error instanceof Error ? error.message : "无法开始测试，请刷新后重试",
       );
@@ -113,6 +124,15 @@ export function App() {
               下载设备测试报告
             </button>
           ) : null}
+          {running ? (
+            <button
+              className="button secondary"
+              type="button"
+              onClick={() => controller.current?.abort()}
+            >
+              取消测试
+            </button>
+          ) : null}
         </div>
         {!token.trim() ? (
           <p className="p03-note">
@@ -171,10 +191,13 @@ export function App() {
         ) : (
           <ul className="p03-preview">
             <li>正确口令解锁，错误口令拒绝</li>
-            <li>加密备份导出与恢复</li>
+            <li>恢复密钥解锁与篡改拒绝</li>
+            <li>加密备份导出与恢复，错误口令和损坏备份拒绝</li>
             <li>远程密文写入、读取与请求重试</li>
             <li>同一旧版本的并发冲突处理</li>
-            <li>100 条密文分块上传与代次切换</li>
+            <li>100 条恢复、暂存隔离与旧代次拒写</li>
+            <li>冻结后并发编辑使恢复提交失败</li>
+            <li>分组上传失败完整回滚并可重试</li>
           </ul>
         )}
         {error ? (

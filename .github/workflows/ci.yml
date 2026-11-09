@@ -33,6 +33,12 @@ jobs:
       - run: pnpm build
       - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:e2e
+      - name: Configure fictional P03 browser credentials
+        run: |
+          printf '%s\n' 'P03_ACCESS_TOKEN=ci-fictional-p03-access-token-not-a-real-secret' 'P03_SESSION_SECRET=ci-fictional-p03-session-signing-not-a-real-secret' > .dev.vars
+      - run: pnpm build:p03
+      - run: pnpm exec wrangler d1 migrations apply KEYORA_DB --local --config wrangler.p03.jsonc
+      - run: pnpm exec playwright test --config playwright.p03.config.ts
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
