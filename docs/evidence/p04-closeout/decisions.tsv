@@ -1,0 +1,6 @@
+ts	phase	decision	why	evidence	result
+2026-11-09T06:10:59Z	frame	先收尾 P04，再从主线启动 P05	按可验证单元推进，用户已授权审阅后合并	https://github.com/gooooooooney/keyora/pull/5	open
+2026-11-09T06:10:59Z	diagnostic	将首次认证依赖加载与请求执行分开诊断	首条 CI 测试超时，后续认证测试正常，需要区分运行器初始化与产品行为	docs/evidence/p04-closeout/auth-diagnostic.log	定位到延迟模块初始化
+2026-11-09T06:10:59Z	fix	在 beforeAll 加载认证服务，不增加测试超时	测试运行器编译属于 fixture 初始化，保留真实密码与 D1 行为断言	tests/integration/auth/auth.test.ts	定向收紧预算复现先失败后通过
+2026-11-09T06:10:59Z	review	使用独立 Codex 执行审阅	默认 Claude 和 Grok provider 被禁用，用户已明确批准替换独立审阅模型	docs/P04_VERIFICATION.md	open
+2026-11-09T06:11:53Z	verify	修复后静态检查、31 项集成与 12 项页面测试通过	在实际 Workers/D1 和两个浏览器引擎验证，构建和页面测试串行	docs/evidence/p04-closeout/browser.log	本地通过，CI 与独立功能审阅待完成

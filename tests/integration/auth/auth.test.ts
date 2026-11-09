@@ -41,6 +41,7 @@ async function login(address = email, password = rootPassword) {
   return response.headers.get("set-cookie")?.split(";")[0] ?? "";
 }
 beforeAll(async () => {
+  await import("../../../src/worker/auth/service");
   for (const sql of `${migration}\n${passwordMigration}`
     .split(";")
     .map((s) => s.trim())

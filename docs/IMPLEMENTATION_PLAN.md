@@ -3,16 +3,17 @@
 按 React、Vite、Hono、Workers 和 D1 实现受邀个人密码库。
 先让用户在虚构数据中完成全部操作，再证明真实认证、加密、同步和恢复，最后进入安全评审与受邀内测。
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
-方案制定阶段只交付文档。用户已授权实施 P01、P02 和 P03，进度见 [P01 验收记录](P01_VERIFICATION.md)、[P02 验收记录](P02_VERIFICATION.md) 和 [P03 本地实现记录](P03_VERIFICATION.md)。P04 已开始本地实现，进展和未完成的远程门槛见 [P04 验证记录](P04_VERIFICATION.md)。P05 及后续仍为计划。
-P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 有本地实现，但物理设备、隔离远程 D1、live、perf 和独立评审门槛尚未通过。
+2026-11-09 当前进度。P01、P02 和 P03 功能补全已合入主线。P03 的专用 Worker 与线上 Chromium、WebKit 八组功能验证已通过，硬件性能由用户后续真机验证，最终 KDF 参数仍未冻结。最新范围以 [P03 功能补全](P03_FUNCTIONAL_COMPLETION.md) 为准，历史验收结论不代表后续实现仍然缺失。
 
-后续用户已授权独立远程 D1 与 `kryora.gooney.app` 测试部署，五项线上浏览器检查已通过。用户随后提交的 iPhone Safari 报告也记录五项通过和单次派生与封装 151 ms，证据见 [P03 手机测试环境](P03_DEPLOYMENT.md)。完整设备性能、剩余场景与独立审查门槛尚未通过，P03 整体验收仍未完成。
+P04 已实现管理员邀请、密码登录、改密、会话撤销和独立账户导航，并部署至 `https://keyora.gooney.app`。最新线上九组结果见 [P04 导航修复](P04_NAVIGATION_FIX.md)。[PR #5](https://github.com/gooooooooney/keyora/pull/5) 正在收尾 CI 与独立审阅，尚未合并。当前状态统一记录在 [P04 验证记录](P04_VERIFICATION.md)。
+
+用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
 
 ## How to read this
 
 One box is one unit of work. Every box names the evidence. Check a box only when its evidence exists.
 
-P01 与 P02 按 autopilot-stack 完成实现和交付。2026-11-07 用户已授权审查并合并这两个 PR。后续阶段仍需另行授权，没有执行远程部署。
+P01 与 P02 按 autopilot-stack 完成实现和交付。P03 已合并，P04 已按用户授权部署。当前合并与开发授权以上述最新进度为准。
 
 Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -248,9 +249,12 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [x] 验证 Secure/HttpOnly 会话、精确 Origin、CSRF、服务端限流和账户撤销。
 - [x] 登录后密码库保持锁定，刷新保留账户会话，页面密码不持久化。
 - [x] Workers/D1 集成、Chromium/WebKit 页面和实际本地管理员验证通过，见 [P04 验证记录](P04_VERIFICATION.md)。
-- [ ] 归档并审阅当前版本截图和录屏。
-- [ ] 远程 P04 管理员、真实 HTTPS 登录、D1 并发与认证 API 区域性能验收。
-- [ ] 用户审阅后再合并。远程迁移和部署需要另行授权。
+- [x] 归档密码登录与导航修复的截图和录屏，见 P04 验证记录。用户已授权经独立审阅合并。
+- [x] 远程 P04 数据库、管理员初始化、真实 HTTPS 登录与九组线上功能检查通过，见 P04 导航修复。
+- [ ] 远程 D1 认证并发、故障注入与认证 API 区域性能验收。保持待验证，不用本地测试替代。
+- [ ] CI 通过，独立执行者审阅通过后合并 PR #5。当前仅修复测试初始化，不改变已部署应用。
+
+用户此次授权先完成功能审阅与合并，再进入 P05 虚构数据开发。上述性能和远程压力验证保留为未完成项，不宣称 P04 全部性能验收通过。真实数据开放仍由 P07 单独把关。
 
 ## 接入真实密文密码库与多设备同步 (P05)
 
@@ -467,9 +471,9 @@ scope=single_connection_local_sqlite; excludes_D1_runtime_concurrency_crypto_and
 ## Appendix C. Risks
 
 - P03 的本地 SQLite 探针覆盖有限。D1 条件提交与幂等事务未被证明，验证失败就停止同步接入。
-- P03 的 Argon2id 参数与浏览器实现未冻结。真实 Safari 和目标设备验证通过后才确定预算。
-- P04 的 Better Auth 在目标 Workers 与 D1 环境尚未实测。未通过前不自写认证替代品，不静默更换技术栈。
-- P04 的 CF 发信存在账户、域名和套餐条件。技术验证失败时报告事实，由后续方案调整解决，不暗中接外部邮件商。
+- P03 的 Argon2id 参数未冻结。专用 Worker 和浏览器功能已实现，目标设备性能由用户后续验证，不能把候选参数写成最终安全配置。
+- P04 的 Better Auth 已通过目标 Workers 与远程 D1 功能检查。认证并发、故障注入和区域性能仍待验证。
+- P04 按更新后的需求使用管理员创建账户与密码登录，不再依赖 CF 发信或 Turnstile。
 - P06 的服务端无法校验加密字段语义。业务完整性由客户端负责，服务端执行归属、摘要、配额与提交状态检查。
 - P07 的独立安全评审、数据删除时限、备份与故障恢复目标尚无预算和实测结果，均阻断真实数据开放。
 - 当前缺少项目控制技能，未来通过 Playwright 驱动 Web，通过 Workers 集成探针驱动 API。P01 建立可重跑命令，P03 以后补充隔离远程验证。

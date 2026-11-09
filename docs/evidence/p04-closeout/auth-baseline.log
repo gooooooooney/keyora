@@ -1,0 +1,20 @@
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+Using secrets defined in .dev.vars
+ ✓ tests/integration/auth/auth.test.ts > logs in without email services, exposes no token and keeps the vault locked 3211ms
+ ✓ tests/integration/auth/auth.test.ts > lets the superadmin provision a member who can log in, but cannot invite or elevate privileges 412ms
+ ✓ tests/integration/auth/auth.test.ts > changes only the caller password, rejects the old password and revokes other devices 880ms
+ ✓ tests/integration/auth/auth.test.ts > rejects public registration, OTP and uninvited or incorrect credentials 185ms
+ ✓ tests/integration/auth/auth.test.ts > rejects a disabled invitation and immediately invalidates its existing session 259ms
+ ✓ tests/integration/auth/auth.test.ts > rejects cross-site requests and throttles password guesses 947ms
+ ✓ tests/integration/auth/auth.test.ts > revokes every existing session and rejects subsequent protected requests 232ms
+ ✓ tests/integration/auth/auth.test.ts > does not overwrite an existing user's password during a duplicate invitation 477ms
+ ✓ tests/integration/auth/auth.test.ts > rolls back every provisioning row when the last write fails 327ms
+ ✓ tests/integration/auth/auth.test.ts > cannot bootstrap a second administrator or provision after the authorizing session is revoked 187ms
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  06:08:10
+   Duration  10.06s (tests 84%, transform 11%, import 4%)
+
