@@ -1,0 +1,30 @@
+{
+  "protocolVersion": 1,
+  "argon2id": {
+    "version": 19,
+    "passwordHex": "0101010101010101010101010101010101010101010101010101010101010101",
+    "saltHex": "02020202020202020202020202020202",
+    "memoryKiB": 32,
+    "iterations": 3,
+    "parallelism": 4,
+    "outputBytes": 32,
+    "outputHex": "03aab965c12001c9d7d0d2de33192c0494b684bb148196d73c1df1acaf6d0c2e",
+    "reference": "libargon2 0.1, argon2id_hash_raw"
+  },
+  "aes256Gcm": {
+    "keyHex": "0000000000000000000000000000000000000000000000000000000000000000",
+    "nonceHex": "000000000000000000000000",
+    "associatedDataHex": "",
+    "plaintextHex": "",
+    "ciphertextAndTagHex": "530f8afbc74536b9a963b4f1c4cb738b",
+    "reference": "NIST SP 800-38D, test case 14"
+  },
+  "objectAad": {
+    "vaultId": "7d39b319-20a5-4e3d-bdee-57b6a3f24365",
+    "generationId": "b82a9464-b17d-423f-885b-aeb6bca7772e",
+    "objectId": "fixture-record",
+    "kind": "record",
+    "revision": 1,
+    "utf8Hex": "5b226b65796f72612d6f626a656374222c312c2237643339623331392d323061352d346533642d626465652d353762366133663234333635222c2262383261393436342d623137642d343233662d383835622d616562366263613737373265222c22666978747572652d7265636f7264222c227265636f7264222c315d"
+  }
+}

@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+
+ Test Files  2 passed (2)
+      Tests  3 passed (3)
+   Start at  02:42:26
+   Duration  4.10s (tests 93%, import 6%, transform 1%)
+
