@@ -4,10 +4,10 @@
 
  Test Files  4 passed (4)
       Tests  4 passed (4)
-   Start at  03:58:03
-   Duration  3.08s (tests 88%, import 9%, transform 2%, worker 1%)
+   Start at  02:48:38
+   Duration  3.58s (tests 89%, import 9%, transform 1%, worker 1%)
 
-    Isolate  4 workers spawned · ~137ms startup each (spawn + environment, per file)
-             at least ~410ms faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  4 workers spawned · ~152ms startup each (spawn + environment, per file)
+             at least ~457ms faster with isolate: false — reuses workers across files instead of one per file
 
 $ vitest run --config vitest.vectors.config.ts

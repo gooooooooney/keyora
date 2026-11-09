@@ -1,0 +1,49 @@
+{
+  "capturedAt": "2026-11-09T02:53:15.762Z",
+  "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+  "origin": "https://kryora.gooney.app",
+  "execution": "dedicated-worker",
+  "checks": [
+    {
+      "name": "手机加密与解锁",
+      "status": "passed",
+      "detail": "Argon2id 64 MiB；单次派生与封装 393 ms。正确口令解锁，错误口令拒绝。"
+    },
+    {
+      "name": "恢复密钥与密文认证",
+      "status": "passed",
+      "detail": "恢复密钥可解锁；邮箱、密钥版本、对象身份和密文篡改均不能通过认证。"
+    },
+    {
+      "name": "加密备份与恢复",
+      "status": "passed",
+      "detail": "加密导出与恢复一致，错误口令和篡改备份被拒绝，明文未发送到服务器。"
+    },
+    {
+      "name": "远程数据库写入与读取",
+      "status": "passed",
+      "detail": "已在 Cloudflare D1 写入并读回密文，库版本 1，重复请求没有重复提交。"
+    },
+    {
+      "name": "过期版本与并发冲突",
+      "status": "passed",
+      "detail": "同一旧版本的两个并发请求，仅一个成功，库版本只增加一次。"
+    },
+    {
+      "name": "100 条记录分块恢复",
+      "status": "passed",
+      "detail": "100 条密文恢复与重试通过，暂存时旧快照不变，切换后旧代次拒写。"
+    },
+    {
+      "name": "冻结后并发编辑拒绝恢复",
+      "status": "passed",
+      "detail": "冻结后的新编辑被保留，过期恢复提交返回 409，快照不变。"
+    },
+    {
+      "name": "分组上传失败完整回滚",
+      "status": "passed",
+      "detail": "最后一组插入失败后，原分块 ID 和版本可重试，101 条对象完整冻结，当前快照不变。"
+    }
+  ],
+  "keyEnvelopeMs": 393
+}

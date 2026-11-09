@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 async function token() {
@@ -16,6 +16,7 @@ test.beforeEach(async ({ page }) => {
 
 test("runs crypto and D1 checks in a real Worker and downloads the report", async ({
   page,
+  browserName,
 }) => {
   const workerEvent = page.waitForEvent("worker");
   await page.getByRole("button", { name: "开始真实环境测试" }).click();
@@ -38,6 +39,17 @@ test("runs crypto and D1 checks in a real Worker and downloads the report", asyn
     ),
   ).toBe(true);
   expect(JSON.stringify(report)).not.toContain(await token());
+  if (process.env.KEYORA_P03_BASE_URL) {
+    await writeFile(
+      `docs/evidence/p03-worker/remote-${browserName}.json`,
+      `${JSON.stringify(report, null, 2)}\n`,
+    );
+    await page.getByText("测试访问码", { exact: true }).click();
+    await page.screenshot({
+      path: `docs/evidence/p03-worker/remote-${browserName}.png`,
+      fullPage: true,
+    });
+  }
 });
 
 test("cancels an active Worker and can start a fresh run", async ({ page }) => {

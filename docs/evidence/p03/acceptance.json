@@ -1,7 +1,7 @@
 {
-  "startedAt": "2026-11-08T03:57:47.760Z",
-  "head": "224360a32216f3af62c341d56ccf8e6a2721099e",
-  "sourceSha256": "d833891248e36d5a19b639aad392ff6ac2ebba1439130fcde317f2773a6a2008",
+  "startedAt": "2026-11-09T02:48:17.885Z",
+  "head": "8d9a6fa3970ff2f9053e4f17bfec0eca6916b82a",
+  "sourceSha256": "5c731966f2d23ab2ea24af1a0a8136a518d5c2b15225a12d13dd90ecac1bb303",
   "sourceFiles": [
     "migrations/0001_p03.sql",
     "src/adapters/demo/backup.ts",
@@ -28,6 +28,9 @@
     "src/web/features/device.tsx",
     "src/web/features/editor.tsx",
     "src/web/features/p03-checks.ts",
+    "src/web/features/p03-messages.ts",
+    "src/web/features/p03-runner.ts",
+    "src/web/features/p03.worker.ts",
     "src/web/features/settings.tsx",
     "src/web/features/shared.tsx",
     "src/web/features/workspace.tsx",
@@ -101,15 +104,6 @@
     {
       "command": [
         "pnpm",
-        "build:p03"
-      ],
-      "exitCode": 0,
-      "signal": null,
-      "log": "docs/evidence/p03/build-p03.log"
-    },
-    {
-      "command": [
-        "pnpm",
         "build"
       ],
       "exitCode": 0,
@@ -151,6 +145,45 @@
       "exitCode": 0,
       "signal": null,
       "log": "docs/evidence/p03/e2e.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "build:p03"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/build-p03.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "wrangler",
+        "d1",
+        "migrations",
+        "apply",
+        "KEYORA_DB",
+        "--local",
+        "--config",
+        "wrangler.p03.jsonc"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/migrate-p03.log"
+    },
+    {
+      "command": [
+        "pnpm",
+        "exec",
+        "playwright",
+        "test",
+        "--config",
+        "playwright.p03.config.ts"
+      ],
+      "exitCode": 0,
+      "signal": null,
+      "log": "docs/evidence/p03/p03-browser.log"
     }
   ]
 }

@@ -1,0 +1,11 @@
+
+Running 2 tests using 1 worker
+
+(node:277592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/p03-browser/worker.spec.ts:17:1 › runs crypto and D1 checks in a real Worker and downloads the report (8.9s)
+(node:277689) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  2 [webkit] › tests/p03-browser/worker.spec.ts:17:1 › runs crypto and D1 checks in a real Worker and downloads the report (11.0s)
+
+  2 passed (22.4s)

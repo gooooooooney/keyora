@@ -5,6 +5,6 @@ Using secrets defined in .dev.vars
 
  Test Files  1 passed (1)
       Tests  10 passed (10)
-   Start at  03:58:14
-   Duration  3.00s (transform 47%, tests 34%, import 17%, worker 2%)
+   Start at  02:48:50
+   Duration  4.61s (tests 46%, transform 40%, import 14%, worker 1%)
 

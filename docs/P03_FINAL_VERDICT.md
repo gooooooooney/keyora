@@ -1,5 +1,7 @@
 # P03 验收复核
 
+2026-11-09 更新。用户将硬件性能测试移出本轮，由用户后续真机验证。Worker 与功能场景的最新补全记录见 [P03 功能补全](P03_FUNCTIONAL_COMPLETION.md)。下文保留前次验收的历史范围和结果。
+
 目标是判断当前 P03 是否达到原计划的完整验收条件。结论为 **NOT VERIFIED**。核心加密协议、备份和数据库一致性在本轮测试中通过，但浏览器 KDF 的 Worker 隔离尚未实现，设备性能与参数预算尚未定稿。
 
 本轮没有修改或重新部署产品运行代码。被测产品源码摘要仍为 `d833891248e36d5a19b639aad392ff6ac2ebba1439130fcde317f2773a6a2008`，与已部署测试环境记录一致。新增内容是验收探针、固定向量、回归测试、CI 测试同步修复和证据。
@@ -18,7 +20,7 @@
 | 真实远程一次性凭据 SQL 原子能力 | 3 项通过 | [remote-credentials.json](evidence/p03-final/remote-credentials.json) |
 | 设备实测 | 用户提供的 iPhone 17 Pro Max Safari 报告中五项通过，单次派生与封装 151 ms | [原始报告](evidence/p03-remote/iphone-report.json)、[设备信息](evidence/p03-final/iphone-device.json) |
 
-本地非浏览器测试共 61 项通过。全量验证入口通过后，补充了密钥版本变化与全部暂存批次边界测试，最新 21 项集成测试另存为 `integration-final.log`。全量入口执行了 Biome、TypeScript、依赖边界、实际构建的导入边界、production、P03、demo 构建及 E2E。完整命令和退出码见 [acceptance.json](evidence/p03/acceptance.json)。补充测试之后重新运行 Biome、TypeScript 和依赖边界检查也通过，见 [check-final.log](evidence/p03-final/check-final.log)。
+本地非浏览器测试共 61 项通过。全量验证入口通过后，补充了密钥版本变化与全部暂存批次边界测试，最新 21 项集成测试另存为 `integration-final.log`。全量入口执行了 Biome、TypeScript、依赖边界、实际构建的导入边界、production、P03、demo 构建及 E2E。完整命令和退出码见 [acceptance.json](evidence/p03-final/acceptance-before-worker.json)。补充测试之后重新运行 Biome、TypeScript 和依赖边界检查也通过，见 [check-final.log](evidence/p03-final/check-final.log)。
 
 独立向量由系统 libargon2 和 Python cryptography 的 HKDF-SHA256、AESGCM 实现生成，再交给产品的 hash-wasm 和 Web Crypto 代码解密验证。固定输入覆盖 master、recovery、对象和备份，不用产品自己的加密结果作为期望值。Node 和浏览器同时检查错误恢复口令、密钥版本替换、对象 AAD 修改、密文位翻转、备份 nonce 修改的拒绝。此验证不是独立安全审查，也没有宣称已验证未来原生 iOS 客户端。
 

@@ -7,11 +7,11 @@ Using secrets defined in .dev.vars
 Using secrets defined in .dev.vars
 
  Test Files  4 passed (4)
-      Tests  19 passed (19)
-   Start at  03:57:55
-   Duration  7.03s (transform 43%, tests 33%, import 22%, worker 2%)
+      Tests  21 passed (21)
+   Start at  02:48:27
+   Duration  10.48s (tests 50%, transform 33%, import 15%, worker 2%)
 
-    Isolate  4 workers spawned · ~852ms startup each (spawn + environment, per file)
-             at least ~2.56s faster with isolate: false — reuses workers across files instead of one per file
+    Isolate  4 workers spawned · ~996ms startup each (spawn + environment, per file)
+             at least ~2.99s faster with isolate: false — reuses workers across files instead of one per file
 
 $ vitest run --config vitest.integration.config.ts

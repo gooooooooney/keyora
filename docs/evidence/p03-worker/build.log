@@ -1,0 +1,32 @@
+$ vite build --mode p03
+vite v8.3.6 building keyora_p03_test environment for p03...
+transforming...
+✓ 135 modules transformed.
+rendering chunks...
+Using secrets defined in .dev.vars
+computing gzip size...
+dist/keyora_p03_test/.dev.vars              0.14 kB
+dist/keyora_p03_test/.vite/manifest.json    0.15 kB │ gzip:  0.11 kB
+dist/keyora_p03_test/wrangler.json          1.67 kB │ gzip:  0.86 kB
+dist/keyora_p03_test/index.js             267.23 kB │ gzip: 62.12 kB
+
+✓ built in 284ms
+vite v8.3.6 building client environment for p03...
+transforming...
+✓ 2153 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.assetsignore                                   0.02 kB
+dist/client/index.html                                      0.59 kB │ gzip:  0.42 kB
+dist/client/assets/geist-latin-400-normal-B40WzpMT.woff2   12.95 kB
+dist/client/assets/geist-latin-500-normal-CTWBw9NS.woff2   13.29 kB
+dist/client/assets/geist-latin-600-normal-CSETrqM2.woff2   13.37 kB
+dist/client/assets/geist-latin-400-normal-akEymXtG.woff    16.76 kB
+dist/client/assets/geist-latin-500-normal-BDXIbFrL.woff    17.10 kB
+dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
+dist/client/assets/p03.worker-BKni_N5R.js                 137.60 kB
+dist/client/assets/index-CHlQ53OA.css                      21.27 kB │ gzip:  4.97 kB
+dist/client/assets/p03-runner-72AaNrrc.js                  88.13 kB │ gzip: 25.43 kB
+dist/client/assets/index-Bbx61hw6.js                      230.04 kB │ gzip: 73.23 kB
+
+✓ built in 1.14s

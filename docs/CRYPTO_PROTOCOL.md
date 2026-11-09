@@ -23,3 +23,7 @@ Machine-readable inputs are in `tests/vectors/crypto-v1.json`; runnable checks a
 Complete protocol fixtures are in `tests/vectors/protocol-v1.json`. Run `python3 scripts/generate-p03-vectors.py` to regenerate them with system libargon2 and Python cryptography HKDF-SHA256 and AESGCM. The generator does not call product encryption code. It covers master and recovery envelopes, an encrypted object, and an encrypted backup with Unicode input. Fixed salts and nonces are for these fixtures only.
 
 Run `pnpm test:vectors` for Node verification. Run `pnpm build` followed by `pnpm test:e2e tests/e2e/p03/protocol-vectors.spec.ts` for Chromium and WebKit verification. The tests decrypt independent expected outputs and reject modified passwords, key revisions, AAD, ciphertext, and backup nonces. See [P03 acceptance evidence](P03_FINAL_VERDICT.md) for results and limits.
+
+## Browser execution
+
+The P03 diagnostic page runs its complete crypto and database checks in a dedicated browser Worker. The page receives validated progress and report messages, not vault keys. Cancellation, timeout, and completion terminate the Worker. This is the diagnostic entry point, not the future authenticated vault integration. Hardware measurements and final KDF profile selection remain deferred to the user.

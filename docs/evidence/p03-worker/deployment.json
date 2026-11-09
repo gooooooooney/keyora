@@ -1,0 +1,14 @@
+{
+  "capturedAt": "2026-11-09T02:53:25.488126+00:00",
+  "origin": "https://kryora.gooney.app",
+  "worker": "keyora-p03-test",
+  "version": "407559d6-7dc5-4bbc-89d7-e57d655a0a2e",
+  "sourceSha256": "5c731966f2d23ab2ea24af1a0a8136a518d5c2b15225a12d13dd90ecac1bb303",
+  "health": {
+    "status": "ok",
+    "mode": "p03-test",
+    "database": "connected"
+  },
+  "healthClient": "curl with TLS verification enabled",
+  "hardwareTesting": "Deferred by user"
+}
