@@ -1,0 +1,39 @@
+$ vite build --mode production
+vite v8.3.6 building keyora environment for production...
+transforming...
+✓ 763 modules transformed.
+rendering chunks...
+Using secrets defined in .dev.vars
+computing gzip size...
+dist/keyora/.dev.vars                                            0.14 kB
+dist/keyora/wrangler.json                                        1.39 kB │ gzip:   0.71 kB
+dist/keyora/.vite/manifest.json                                  5.44 kB │ gzip:   0.74 kB
+dist/keyora/assets/kysely-adapter-BZlM4_Mi.js                    0.08 kB │ gzip:   0.09 kB
+dist/keyora/index.js                                             0.89 kB │ gzip:   0.55 kB
+dist/keyora/assets/bun-sqlite-dialect-DN2jcl8c-BszQf0OV.js       3.21 kB │ gzip:   1.14 kB
+dist/keyora/assets/node-sqlite-dialect-yvJonYaY.js               3.21 kB │ gzip:   1.13 kB
+dist/keyora/assets/d1-sqlite-dialect-BgJMzZQp-D0UGCj6W.js        5.32 kB │ gzip:   1.80 kB
+dist/keyora/assets/dist-CNf6lAAc.js                             14.91 kB │ gzip:   4.15 kB
+dist/keyora/assets/dist-BOULJcOt.js                             57.68 kB │ gzip:  15.81 kB
+dist/keyora/assets/routes-CzcOwziI.js                          187.84 kB │ gzip:  42.33 kB
+dist/keyora/assets/sqlite-introspector-_wy6Ac6e-q5VNTytz.js    285.00 kB │ gzip:  47.64 kB
+dist/keyora/assets/service-DuwiReek.js                       1,305.09 kB │ gzip: 286.48 kB
+
+✓ built in 992ms
+vite v8.3.6 building client environment for production...
+transforming...
+✓ 2151 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.assetsignore                                   0.02 kB
+dist/client/index.html                                      0.59 kB │ gzip:  0.41 kB
+dist/client/assets/geist-latin-400-normal-B40WzpMT.woff2   12.95 kB
+dist/client/assets/geist-latin-500-normal-CTWBw9NS.woff2   13.29 kB
+dist/client/assets/geist-latin-600-normal-CSETrqM2.woff2   13.37 kB
+dist/client/assets/geist-latin-400-normal-akEymXtG.woff    16.76 kB
+dist/client/assets/geist-latin-500-normal-BDXIbFrL.woff    17.10 kB
+dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
+dist/client/assets/index-CpqG6Gie.css                      19.42 kB │ gzip:  4.51 kB
+dist/client/assets/index-CYzurFaK.js                      308.77 kB │ gzip: 94.99 kB
+
+✓ built in 1.07s

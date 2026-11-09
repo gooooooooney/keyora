@@ -1,0 +1,42 @@
+$ vite build --mode p04
+vite v8.3.6 building keyora_p04_test environment for p04...
+transforming...
+✓ 757 modules transformed.
+rendering chunks...
+Using secrets defined in .dev.vars
+computing gzip size...
+dist/keyora_p04_test/.dev.vars                                            0.26 kB
+dist/keyora_p04_test/wrangler.json                                        1.51 kB │ gzip:   0.76 kB
+dist/keyora_p04_test/.vite/manifest.json                                  6.03 kB │ gzip:   0.84 kB
+dist/keyora_p04_test/assets/kysely-adapter-DnKhK2sW.js                    0.08 kB │ gzip:   0.09 kB
+dist/keyora_p04_test/index.js                                             0.89 kB │ gzip:   0.55 kB
+dist/keyora_p04_test/assets/password-B4KULRxl.js                          1.57 kB │ gzip:   0.82 kB
+dist/keyora_p04_test/assets/provision-gxCYyS9J.js                         2.07 kB │ gzip:   0.91 kB
+dist/keyora_p04_test/assets/bun-sqlite-dialect-DN2jcl8c-BqKSxf4u.js       3.21 kB │ gzip:   1.14 kB
+dist/keyora_p04_test/assets/node-sqlite-dialect-DM4vpLfk.js               3.21 kB │ gzip:   1.13 kB
+dist/keyora_p04_test/assets/d1-sqlite-dialect-BgJMzZQp-C73CKwTq.js        5.32 kB │ gzip:   1.80 kB
+dist/keyora_p04_test/assets/routes-DQeFcTuF.js                            9.58 kB │ gzip:   3.65 kB
+dist/keyora_p04_test/assets/dist-DStpF24z.js                             14.91 kB │ gzip:   4.15 kB
+dist/keyora_p04_test/assets/dist-BOULJcOt.js                             57.68 kB │ gzip:  15.81 kB
+dist/keyora_p04_test/assets/schemas-BFYIGz5W.js                         182.65 kB │ gzip:  40.26 kB
+dist/keyora_p04_test/assets/sqlite-introspector-_wy6Ac6e-q5VNTytz.js    285.00 kB │ gzip:  47.64 kB
+dist/keyora_p04_test/assets/service-DSPkXm6y.js                       1,262.90 kB │ gzip: 277.96 kB
+
+✓ built in 530ms
+vite v8.3.6 building client environment for p04...
+transforming...
+✓ 2151 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.assetsignore                                   0.02 kB
+dist/client/index.html                                      0.59 kB │ gzip:  0.41 kB
+dist/client/assets/geist-latin-400-normal-B40WzpMT.woff2   12.95 kB
+dist/client/assets/geist-latin-500-normal-CTWBw9NS.woff2   13.29 kB
+dist/client/assets/geist-latin-600-normal-CSETrqM2.woff2   13.37 kB
+dist/client/assets/geist-latin-400-normal-akEymXtG.woff    16.76 kB
+dist/client/assets/geist-latin-500-normal-BDXIbFrL.woff    17.10 kB
+dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
+dist/client/assets/index-Co7Cr0Op.css                      19.64 kB │ gzip:  4.55 kB
+dist/client/assets/index-C3G9ztd2.js                      310.40 kB │ gzip: 95.24 kB
+
+✓ built in 544ms

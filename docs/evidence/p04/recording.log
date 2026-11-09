@@ -1,0 +1,12 @@
+$ playwright test --config playwright.p04.config.ts --project=chromium
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:292473) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:292503) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/auth/login.spec.ts:3:1 › account login stays locked, refresh persists and logout clears the UI (31.9s)
+
+  1 passed (35.3s)

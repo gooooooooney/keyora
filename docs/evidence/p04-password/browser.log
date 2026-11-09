@@ -1,0 +1,17 @@
+$ playwright test --config playwright.p04.config.ts
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:295513) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:295542) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/auth/login.spec.ts:3:1 › superadmin invites a member, changes their password and keeps the vault locked (2.3s)
+  ✓  2 [chromium] › tests/e2e/auth/login.spec.ts:101:1 › members can change passwords and cannot see administrator controls (607ms)
+(node:295690) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [webkit] › tests/e2e/auth/login.spec.ts:3:1 › superadmin invites a member, changes their password and keeps the vault locked (3.3s)
+  ✓  4 [webkit] › tests/e2e/auth/login.spec.ts:101:1 › members can change passwords and cannot see administrator controls (1.1s)
+
+  4 passed (11.6s)

@@ -1,0 +1,5 @@
+ts	phase	decision	why	evidence	result
+2026-11-09T06:00:59.745610+00:00	reproduce	浏览器复现导航缺失与确认框错误缺失	用户截图显示改密和邀请堆叠	docs/evidence/p04-navigation/before.log	失败复现先于修复提交
+2026-11-09T06:00:59.745610+00:00	design	共用首页，账户安全与用户管理分路由	管理员额外权限不能替代普通账户入口	src/web/app/production-app.tsx	两类账号均通过页面检查
+2026-11-09T06:00:59.745610+00:00	feedback	确认框关联错误并阻止不一致请求	整页共享错误出现在邀请表单底部	tests/e2e/auth/navigation.spec.ts	两浏览器共12项检查通过
+2026-11-09T06:00:59.745610+00:00	verify	改用用户更新后的私密凭据	用户已自行改密，不能重置或沿用旧密码	docs/evidence/p04-navigation/remote/verification.json	九组真实线上检查通过

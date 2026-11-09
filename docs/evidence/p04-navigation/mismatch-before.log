@@ -1,0 +1,52 @@
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:307349) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:307383) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/auth/navigation.spec.ts:30:1 › password mismatch is beside confirmation and sends no password change request (5.9s)
+
+
+  1) [chromium] › tests/e2e/auth/navigation.spec.ts:30:1 › password mismatch is beside confirmation and sends no password change request
+
+    Error: expect(locator).toHaveAttribute(expected) failed
+
+    Locator:  getByLabel('确认新登录密码')
+    Expected: "true"
+    Received: ""
+    Timeout:  5000ms
+
+    Call log:
+      - Expect "toHaveAttribute" getByLabel('确认新登录密码') with timeout 5000ms
+      - waiting for getByLabel('确认新登录密码')
+        14 × locator resolved to <input required="" minlength="12" maxlength="128" type="password" value="different-password" autocomplete="new-password"/>
+           - unexpected value "null"
+
+
+      51 |   const confirmation = page.getByLabel("确认新登录密码");
+      52 |   await confirmation.fill("different-password");
+    > 53 |   await expect(confirmation).toHaveAttribute("aria-invalid", "true");
+         |                              ^
+      54 |   await expect(page.getByRole("alert")).toContainText("两次输入的新密码不一致");
+      55 |   const helpId = await confirmation.getAttribute("aria-describedby");
+      56 |   expect(helpId).toBeTruthy();
+        at /root/.t3/projects/keyora/tests/e2e/auth/navigation.spec.ts:53:30
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/navigation-password-mismat-6a788--no-password-change-request-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/navigation-password-mismat-6a788--no-password-change-request-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/navigation-password-mismat-6a788--no-password-change-request-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/navigation-password-mismat-6a788--no-password-change-request-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests/e2e/auth/navigation.spec.ts:30:1 › password mismatch is beside confirmation and sends no password change request

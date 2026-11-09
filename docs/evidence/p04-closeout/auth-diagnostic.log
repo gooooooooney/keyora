@@ -1,0 +1,30 @@
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+Using secrets defined in .dev.vars
+stdout | tests/integration/auth/auth.test.ts > diagnoses cold authentication module loading
+DIAGNOSTIC routes import 17
+
+stdout | tests/integration/auth/auth.test.ts > diagnoses cold authentication module loading
+DIAGNOSTIC service import 3238
+
+stdout | tests/integration/auth/auth.test.ts > diagnoses cold authentication module loading
+DIAGNOSTIC real login 157
+
+ ✓ tests/integration/auth/auth.test.ts > diagnoses cold authentication module loading 3449ms
+ ✓ tests/integration/auth/auth.test.ts > logs in without email services, exposes no token and keeps the vault locked 174ms
+ ✓ tests/integration/auth/auth.test.ts > lets the superadmin provision a member who can log in, but cannot invite or elevate privileges 392ms
+ ✓ tests/integration/auth/auth.test.ts > changes only the caller password, rejects the old password and revokes other devices 794ms
+ ✓ tests/integration/auth/auth.test.ts > rejects public registration, OTP and uninvited or incorrect credentials 236ms
+ ✓ tests/integration/auth/auth.test.ts > rejects a disabled invitation and immediately invalidates its existing session 337ms
+ ✓ tests/integration/auth/auth.test.ts > rejects cross-site requests and throttles password guesses 1222ms
+ ✓ tests/integration/auth/auth.test.ts > revokes every existing session and rejects subsequent protected requests 325ms
+ ✓ tests/integration/auth/auth.test.ts > does not overwrite an existing user's password during a duplicate invitation 560ms
+ ✓ tests/integration/auth/auth.test.ts > rolls back every provisioning row when the last write fails 382ms
+ ✓ tests/integration/auth/auth.test.ts > cannot bootstrap a second administrator or provision after the authorizing session is revoked 254ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  06:08:51
+   Duration  11.68s (tests 83%, transform 13%, import 4%)
+

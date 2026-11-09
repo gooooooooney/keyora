@@ -1,0 +1,38 @@
+{
+  "base": "https://keyora.gooney.app",
+  "checkedAt": "2026-11-09T04:46:49.850Z",
+  "checks": [
+    {
+      "name": "HTTPS health",
+      "status": "passed"
+    },
+    {
+      "name": "administrator role, secure cookie and locked vault",
+      "status": "passed"
+    },
+    {
+      "name": "cross-site invitation rejected",
+      "status": "passed"
+    },
+    {
+      "name": "remote D1 invitation, member login and privilege rejection",
+      "status": "passed"
+    },
+    {
+      "name": "password change, old password rejection and device revocation",
+      "status": "passed"
+    },
+    {
+      "name": "real browser login, administrator UI, refresh and logout",
+      "status": "passed"
+    },
+    {
+      "name": "administrator session revocation",
+      "status": "passed"
+    },
+    {
+      "name": "verification fixture disabled without deleting accounts",
+      "status": "passed"
+    }
+  ]
+}

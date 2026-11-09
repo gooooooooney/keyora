@@ -3,16 +3,17 @@
 按 React、Vite、Hono、Workers 和 D1 实现受邀个人密码库。
 先让用户在虚构数据中完成全部操作，再证明真实认证、加密、同步和恢复，最后进入安全评审与受邀内测。
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
-方案制定阶段只交付文档。用户已授权实施 P01、P02 和 P03，进度见 [P01 验收记录](P01_VERIFICATION.md)、[P02 验收记录](P02_VERIFICATION.md) 和 [P03 本地实现记录](P03_VERIFICATION.md)。P04 及后续仍为计划。
-P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 有本地实现，但物理设备、隔离远程 D1、live、perf 和独立评审门槛尚未通过。
+2026-11-09 当前进度。P01、P02 和 P03 功能补全已合入主线。P03 的专用 Worker 与线上 Chromium、WebKit 八组功能验证已通过，硬件性能由用户后续真机验证，最终 KDF 参数仍未冻结。最新范围以 [P03 功能补全](P03_FUNCTIONAL_COMPLETION.md) 为准，历史验收结论不代表后续实现仍然缺失。
 
-后续用户已授权独立远程 D1 与 `kryora.gooney.app` 测试部署，五项线上浏览器检查已通过。用户随后提交的 iPhone Safari 报告也记录五项通过和单次派生与封装 151 ms，证据见 [P03 手机测试环境](P03_DEPLOYMENT.md)。完整设备性能、剩余场景与独立审查门槛尚未通过，P03 整体验收仍未完成。
+P04 已实现管理员邀请、密码登录、改密、会话撤销和独立账户导航，并部署至 `https://keyora.gooney.app`。最新线上九组结果见 [P04 导航修复](P04_NAVIGATION_FIX.md)。[PR #5](https://github.com/gooooooooney/keyora/pull/5) 正在收尾 CI 与独立审阅，尚未合并。当前状态统一记录在 [P04 验证记录](P04_VERIFICATION.md)。
+
+用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
 
 ## How to read this
 
 One box is one unit of work. Every box names the evidence. Check a box only when its evidence exists.
 
-P01 与 P02 按 autopilot-stack 完成实现和交付。2026-11-07 用户已授权审查并合并这两个 PR。后续阶段仍需另行授权，没有执行远程部署。
+P01 与 P02 按 autopilot-stack 完成实现和交付。P03 已合并，P04 已按用户授权部署。当前合并与开发授权以上述最新进度为准。
 
 Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
@@ -236,63 +237,24 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [ ] 审查意见已处理，独立安全评审状态单列，不能由 AI 自验替代。
 - [ ] 按 autopilot-stack 交回用户决定合并，不自动部署或启用真实数据。
 
-## 接入白名单认证与可撤销会话 (P04)
+## 接入邀请制密码认证与可撤销会话 (P04)
 
-**Depends on.** P03. 对应 PRD 阶段 B。
+**Depends on.** P03。2026-11-09 用户将邮件 OTP 改为管理员创建账户与密码登录，取代此前 P04 邮件投递与 Turnstile 验收要求。
 
-**Files.**
+- [x] 锁定 Better Auth，启用 email/password，关闭公开注册与 OTP，移除邮件 binding 和 Turnstile。
+- [x] 超级管理员填写邮箱生成普通账户和初始密码，使用 D1 batch 原子提交身份、凭据、邀请与权限。
+- [x] 初始管理员通过受控私密文件初始化，源码和迁移不含密码。
+- [x] 用户通过当前密码修改自己的登录密码，旧密码失效，其他设备会话撤销。
+- [x] 验证普通用户不能邀请或提权，重复邀请不覆盖密码，失败整批回滚。
+- [x] 验证 Secure/HttpOnly 会话、精确 Origin、CSRF、服务端限流和账户撤销。
+- [x] 登录后密码库保持锁定，刷新保留账户会话，页面密码不持久化。
+- [x] Workers/D1 集成、Chromium/WebKit 页面和实际本地管理员验证通过，见 [P04 验证记录](P04_VERIFICATION.md)。
+- [x] 归档密码登录与导航修复的截图和录屏，见 P04 验证记录。用户已授权经独立审阅合并。
+- [x] 远程 P04 数据库、管理员初始化、真实 HTTPS 登录与九组线上功能检查通过，见 P04 导航修复。
+- [ ] 远程 D1 认证并发、故障注入与认证 API 区域性能验收。保持待验证，不用本地测试替代。
+- [ ] CI 通过，独立执行者审阅通过后合并 PR #5。当前仅修复测试初始化，不改变已部署应用。
 
-- [ ] 创建或修改 `src/worker/auth/**、src/worker/db/**、migrations/**`。证据为实际 diff。
-- [ ] 创建或修改 `src/adapters/http/auth/**、src/web/features/auth/**`。证据为实际 diff。
-- [ ] 创建或修改 `tests/integration/auth/**、tests/e2e/auth/**、docs/AUTH_PROTOCOL.md`。证据为实际 diff。
-
-**Build.**
-
-- [ ] 核验并锁定 Better Auth 在 Workers 和 D1 的兼容版本，配置 Email OTP 与 CF 发信。
-- [ ] 发送、注册、登录入口强制邀请资格。保护存储 OTP，限制重发与验证次数，并验证并发一次性消费。
-- [ ] 实现 HttpOnly 会话、CSRF 与 Origin 检查，以及从主库验证撤销状态。
-- [ ] 验证邮件投递与失败提示，禁止把凭据写入日志或 URL。
-- [ ] 退出全部设备后下一个请求被拒绝。记录未来原生客户端会话接入约束。
-
-**You see.**
-
-- [ ] 受邀邮箱可登录并停在密码库锁定状态。非受邀邮箱和直接绕过页面的请求不能创建账户。 保存运行记录与实际 head SHA。
-
-**Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
-
-- [ ] 执行 `pnpm check && pnpm test:integration -- auth && pnpm test:e2e -- auth`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
-
-**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
-
-- [ ] Lane 1. Regression lane against trunk. 对比 trunk 演示登录与 head 真实登录终态，明确二者能力不同。Save `artifacts/P04/lane-1/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 2. 受邀邮箱收到并使用验证码。Save `artifacts/P04/lane-2/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 3. 非受邀邮箱直接调用接口仍被拒绝。Save `artifacts/P04/lane-3/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 4. 错误、过期、已消费验证码均不能登录。Save `artifacts/P04/lane-4/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 5. 两个并发请求不能重复消费同一验证码。Save `artifacts/P04/lane-5/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 6. 超过失败次数后必须重新请求验证码。Save `artifacts/P04/lane-6/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 7. 跨站变更请求和无效 Turnstile token 被拒绝。Save `artifacts/P04/lane-7/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 8. 刷新保留账户会话但密码库保持锁定。Save `artifacts/P04/lane-8/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 9. 退出所有设备后第二个浏览器的下一请求失败。Save `artifacts/P04/lane-9/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 10. 邮件失败、429 和日志检查均无秘密泄漏。Save `artifacts/P04/lane-10/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-
-**Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
-
-- [ ] Metric. 排除邮件传输后的验证码验证 API 耗时。
-- [ ] Probe. 相同测试区域交替运行共有健康接口，head 另外采集 OTP 验证请求，记录 Cloudflare trace 与样本。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。
-- [ ] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
-- [ ] Rule. 提议预算为 验证 API 五次样本中位数不超过 1 秒；邮件投递单独记录，不用 Worker 耗时替代投递时间。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。
-
-**Review gate.** The operator reviews before merge.
-
-- [ ] 将关键 screenshot 放入 `artifacts/P04/review/`，由 operator 在聊天中审阅。
-- [ ] 录制 30 至 60 秒 video 到 `artifacts/P04/review/flow.mp4`，展示成功和至少一个失败场景。
-- [ ] 等待用户审阅交互变更后再合并。
-
-**Merge.**
-
-- [ ] 实际 head SHA 的单元、现场场景、性能证据与未完成事项均可审阅。
-- [ ] 审查意见已处理，独立安全评审状态单列，不能由 AI 自验替代。
-- [ ] 按 autopilot-stack 交回用户决定合并，不自动部署或启用真实数据。
+用户此次授权先完成功能审阅与合并，再进入 P05 虚构数据开发。上述性能和远程压力验证保留为未完成项，不宣称 P04 全部性能验收通过。真实数据开放仍由 P07 单独把关。
 
 ## 接入真实密文密码库与多设备同步 (P05)
 
@@ -509,9 +471,9 @@ scope=single_connection_local_sqlite; excludes_D1_runtime_concurrency_crypto_and
 ## Appendix C. Risks
 
 - P03 的本地 SQLite 探针覆盖有限。D1 条件提交与幂等事务未被证明，验证失败就停止同步接入。
-- P03 的 Argon2id 参数与浏览器实现未冻结。真实 Safari 和目标设备验证通过后才确定预算。
-- P04 的 Better Auth 在目标 Workers 与 D1 环境尚未实测。未通过前不自写认证替代品，不静默更换技术栈。
-- P04 的 CF 发信存在账户、域名和套餐条件。技术验证失败时报告事实，由后续方案调整解决，不暗中接外部邮件商。
+- P03 的 Argon2id 参数未冻结。专用 Worker 和浏览器功能已实现，目标设备性能由用户后续验证，不能把候选参数写成最终安全配置。
+- P04 的 Better Auth 已通过目标 Workers 与远程 D1 功能检查。认证并发、故障注入和区域性能仍待验证。
+- P04 按更新后的需求使用管理员创建账户与密码登录，不再依赖 CF 发信或 Turnstile。
 - P06 的服务端无法校验加密字段语义。业务完整性由客户端负责，服务端执行归属、摘要、配额与提交状态检查。
 - P07 的独立安全评审、数据删除时限、备份与故障恢复目标尚无预算和实测结果，均阻断真实数据开放。
 - 当前缺少项目控制技能，未来通过 Playwright 驱动 Web，通过 Workers 集成探针驱动 API。P01 建立可重跑命令，P03 以后补充隔离远程验证。

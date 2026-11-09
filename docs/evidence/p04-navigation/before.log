@@ -1,0 +1,53 @@
+[WebServer] $ vite preview --host 0.0.0.0[WebServer]
+[WebServer] (node:307117) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 4 tests using 1 worker
+
+(node:307183) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘  1 [chromium] › tests/e2e/auth/navigation.spec.ts:4:3 › member opens the shared vault without a password change prompt (6.4s)
+Testing stopped early after 1 maximum allowed failures.
+
+
+  1) [chromium] › tests/e2e/auth/navigation.spec.ts:4:3 › member opens the shared vault without a password change prompt
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('navigation', { name: '主导航' })
+    Expected: visible
+    Timeout: 5000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('navigation', { name: '主导航' }) with timeout 5000ms
+      - waiting for getByRole('navigation', { name: '主导航' })
+
+
+      13 |     await expect(
+      14 |       page.getByRole("navigation", { name: "主导航" }),
+    > 15 |     ).toBeVisible();
+         |       ^
+      16 |     await expect(
+      17 |       page.getByRole("heading", { name: "密码库已锁定" }),
+      18 |     ).toBeVisible();
+        at /root/.t3/projects/keyora/tests/e2e/auth/navigation.spec.ts:15:7
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/navigation-member-opens-th-c75d5-ut-a-password-change-prompt-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/navigation-member-opens-th-c75d5-ut-a-password-change-prompt-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/navigation-member-opens-th-c75d5-ut-a-password-change-prompt-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/navigation-member-opens-th-c75d5-ut-a-password-change-prompt-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [chromium] › tests/e2e/auth/navigation.spec.ts:4:3 › member opens the shared vault without a password change prompt
+  3 did not run
+  1 error was not a part of any test, see above for details

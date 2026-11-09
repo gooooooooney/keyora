@@ -39,6 +39,8 @@ jobs:
       - run: pnpm build:p03
       - run: pnpm exec wrangler d1 migrations apply KEYORA_DB --local --config wrangler.p03.jsonc
       - run: pnpm exec playwright test --config playwright.p03.config.ts
+      - run: pnpm build:p04
+      - run: pnpm test:e2e:auth
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

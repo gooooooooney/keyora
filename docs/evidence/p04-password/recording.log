@@ -1,0 +1,13 @@
+$ playwright test --config playwright.p04.config.ts --project=chromium
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:297411) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:297440) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/auth/login.spec.ts:3:1 › superadmin invites a member, changes their password and keeps the vault locked (32.6s)
+  ✓  2 [chromium] › tests/e2e/auth/login.spec.ts:101:1 › members can change passwords and cannot see administrator controls (687ms)
+
+  2 passed (37.2s)

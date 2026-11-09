@@ -22,10 +22,18 @@
     "test:vectors": "vitest run --config vitest.vectors.config.ts",
     "test:p03:acceptance": "vitest run --config vitest.p03-d1.config.ts && vitest run --config vitest.p03-backup.config.ts",
     "test:e2e": "playwright test",
-    "test:boundaries": "node scripts/test-build-boundaries.mjs"
+    "test:boundaries": "node scripts/test-build-boundaries.mjs",
+    "dev:p04": "vite --mode p04 --host 0.0.0.0",
+    "build:p04": "vite build --mode p04",
+    "test:auth": "vitest run --config vitest.integration.config.ts tests/integration/auth",
+    "test:e2e:auth": "playwright test --config playwright.p04.config.ts",
+    "build:p04:deploy": "KEYORA_P04_DEPLOY=1 vite build --mode p04",
+    "deploy:p04": "pnpm build:p04:deploy && wrangler deploy --config dist/keyora_p04/wrangler.json"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",
+    "better-auth": "1.7.18",
+    "drizzle-orm": "0.45.4",
     "hash-wasm": "4.13.0",
     "hono": "4.13.16",
     "lucide-react": "1.69.0",

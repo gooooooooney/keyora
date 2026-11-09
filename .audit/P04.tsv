@@ -1,0 +1,7 @@
+ts	phase	decision	why	evidence	result
+2026-11-09T03:23:22.418422+00:00	baseline	fetch 并快进到已合并 P03 的主干	当前工作区仍是 P02	git ea46da9 与 docs/P03_FUNCTIONAL_COMPLETION.md	基于已合并功能继续 P04
+2026-11-09T03:23:22.418422+00:00	design	限制认证端点并隔离演示身份	完整库 handler 会开放本轮不需要的入口	src/worker/auth/routes.ts	只开放登录和会话操作
+2026-11-09T03:23:22.418422+00:00	mail	捕获库吞掉的邮件投递失败并作废验证码	不能把发送失败返回为成功	tests/integration/auth/auth.test.ts	邮件失败返回脱敏 503
+2026-11-09T03:23:22.418422+00:00	verification	将认证实现延迟到受支持的认证请求	完整回归暴露原有接口首次请求超时	src/worker/index.ts 和 docs/evidence/p04/integration.log	28 项集成测试通过
+2026-11-09T03:23:22.418422+00:00	ui	复用现有 field 样式并使用完整屏高	截图显示标签与输入框挤在一行	src/web/app/production-app.tsx	重新构建并检查两种浏览器
+2026-11-09T03:28:23.791180+00:00	sender	配置用户确认的 login@gooney.app	发件地址已获得用户确认，部署仍单独确认	wrangler.p04.jsonc	仅修改本地配置

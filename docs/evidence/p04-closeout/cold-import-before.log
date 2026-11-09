@@ -1,0 +1,38 @@
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+Using secrets defined in .dev.vars
+ × tests/integration/auth/auth.test.ts > logs in without email services, exposes no token and keeps the vault locked 1044ms
+   → Test timed out in 1000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ↓ tests/integration/auth/auth.test.ts > lets the superadmin provision a member who can log in, but cannot invite or elevate privileges
+ ↓ tests/integration/auth/auth.test.ts > changes only the caller password, rejects the old password and revokes other devices
+ ↓ tests/integration/auth/auth.test.ts > rejects public registration, OTP and uninvited or incorrect credentials
+ ↓ tests/integration/auth/auth.test.ts > rejects a disabled invitation and immediately invalidates its existing session
+ ↓ tests/integration/auth/auth.test.ts > rejects cross-site requests and throttles password guesses
+ ↓ tests/integration/auth/auth.test.ts > revokes every existing session and rejects subsequent protected requests
+ ↓ tests/integration/auth/auth.test.ts > does not overwrite an existing user's password during a duplicate invitation
+ ↓ tests/integration/auth/auth.test.ts > rolls back every provisioning row when the last write fails
+ ↓ tests/integration/auth/auth.test.ts > cannot bootstrap a second administrator or provision after the authorizing session is revoked
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/auth/auth.test.ts > logs in without email services, exposes no token and keeps the vault locked
+Error: Test timed out in 1000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ tests/integration/auth/auth.test.ts:73:1
+     71| });
+     72| afterEach(() => vi.restoreAllMocks());
+     73| it("logs in without email services, exposes no token and keeps the vau…
+       | ^
+     74|   const network = vi
+     75|     .spyOn(globalThis, "fetch")
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 9 skipped (10)
+   Start at  06:09:20
+   Duration  4.40s (tests 44%, transform 40%, import 15%, worker 1%)
+
