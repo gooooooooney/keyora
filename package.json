@@ -26,7 +26,9 @@
     "dev:p04": "vite --mode p04 --host 0.0.0.0",
     "build:p04": "vite build --mode p04",
     "test:auth": "vitest run --config vitest.integration.config.ts tests/integration/auth",
-    "test:e2e:auth": "playwright test --config playwright.p04.config.ts"
+    "test:e2e:auth": "playwright test --config playwright.p04.config.ts",
+    "build:p04:deploy": "KEYORA_P04_DEPLOY=1 vite build --mode p04",
+    "deploy:p04": "pnpm build:p04:deploy && wrangler deploy --config dist/keyora_p04/wrangler.json"
   },
   "dependencies": {
     "@fontsource/geist": "5.3.0",

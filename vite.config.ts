@@ -23,7 +23,9 @@ export default defineConfig(({ mode }) => {
       cloudflare({
         configPath:
           mode === "p04"
-            ? "wrangler.p04.jsonc"
+            ? process.env.KEYORA_P04_DEPLOY === "1"
+              ? "wrangler.p04.deploy.jsonc"
+              : "wrangler.p04.jsonc"
             : mode === "p03"
               ? "wrangler.p03.jsonc"
               : "wrangler.jsonc",

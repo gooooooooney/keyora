@@ -3,10 +3,10 @@ import { getPlatformProxy } from "wrangler";
 import { emailSchema } from "../src/contracts/auth.ts";
 import { provisionAccount } from "../src/worker/auth/provision.ts";
 
-const [emailInput, passwordFile] = process.argv.slice(2);
-if (!emailInput || !passwordFile) {
+const [emailInput, passwordFile, target = "local"] = process.argv.slice(2);
+if (!emailInput || !passwordFile || !["local", "remote"].includes(target)) {
   console.error(
-    "Usage: node scripts/bootstrap-p04.mjs <email> <private-password-file>",
+    "Usage: node scripts/bootstrap-p04.mjs <email> <private-password-file> [local|remote]",
   );
   process.exit(1);
 }
@@ -17,8 +17,10 @@ try {
   if (password.length < 7 || password.length > 128)
     throw new Error("Invalid input");
   proxy = await getPlatformProxy({
-    configPath: "wrangler.p04.jsonc",
-    persist: { path: ".wrangler/state/v3" },
+    configPath:
+      target === "remote" ? "wrangler.p04.deploy.jsonc" : "wrangler.p04.jsonc",
+    remoteBindings: target === "remote",
+    persist: target === "remote" ? false : { path: ".wrangler/state/v3" },
   });
   const db = proxy.env.KEYORA_DB;
   const existing = await db
@@ -36,7 +38,7 @@ try {
       authority: { kind: "bootstrap" },
     });
     console.log(
-      "Local superadmin created. No password was printed or stored in project files.",
+      `${target} superadmin created. No password was printed or stored in project files.`,
     );
   }
 } catch {

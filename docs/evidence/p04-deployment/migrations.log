@@ -1,0 +1,54 @@
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Resource location: remote
+
+Migrations to be applied:
+┌───────────────────────┐
+│ name                  │
+├───────────────────────┤
+│ 0001_p03.sql          │
+├───────────────────────┤
+│ 0002_p04.sql          │
+├───────────────────────┤
+│ 0003_p04_password.sql │
+└───────────────────────┘
+? About to apply 3 migration(s)
+Your database may not be available to serve requests during the migration, continue?
+🤖 Using fallback value in non-interactive context: yes
+🌀 Executing on remote database KEYORA_DB (2aab3514-c97d-4e10-bc4b-c9b4eb9a6d3e):
+🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+🚣 Executed 9 commands in 2.22ms
+┌───────────────────────┬────────┐
+│ name                  │ status │
+├───────────────────────┼────────┤
+│ 0001_p03.sql          │ ✅     │
+├───────────────────────┼────────┤
+│ 0002_p04.sql          │ 🕒️    │
+├───────────────────────┼────────┤
+│ 0003_p04_password.sql │ 🕒️    │
+└───────────────────────┴────────┘
+🌀 Executing on remote database KEYORA_DB (2aab3514-c97d-4e10-bc4b-c9b4eb9a6d3e):
+🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+🚣 Executed 10 commands in 1.63ms
+┌───────────────────────┬────────┐
+│ name                  │ status │
+├───────────────────────┼────────┤
+│ 0001_p03.sql          │ ✅     │
+├───────────────────────┼────────┤
+│ 0002_p04.sql          │ ✅     │
+├───────────────────────┼────────┤
+│ 0003_p04_password.sql │ 🕒️    │
+└───────────────────────┴────────┘
+🌀 Executing on remote database KEYORA_DB (2aab3514-c97d-4e10-bc4b-c9b4eb9a6d3e):
+🌀 To execute on your local development database, remove the --remote flag from your wrangler command.
+🚣 Executed 4 commands in 1.08ms
+┌───────────────────────┬────────┐
+│ name                  │ status │
+├───────────────────────┼────────┤
+│ 0001_p03.sql          │ ✅     │
+├───────────────────────┼────────┤
+│ 0002_p04.sql          │ ✅     │
+├───────────────────────┼────────┤
+│ 0003_p04_password.sql │ ✅     │
+└───────────────────────┴────────┘

@@ -1,0 +1,63 @@
+
+ ⛅️ wrangler 4.158.0
+────────────────────
+Attaching additional modules:
+┌─────────────────────────────────────────────────┬──────┬─────────────┐
+│ Name                                            │ Type │ Size        │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/bun-sqlite-dialect-DN2jcl8c-BqKSxf4u.js  │ esm  │ 3.14 KiB    │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/d1-sqlite-dialect-BgJMzZQp-C73CKwTq.js   │ esm  │ 5.20 KiB    │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/dist-BOULJcOt.js                         │ esm  │ 56.33 KiB   │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/dist-DStpF24z.js                         │ esm  │ 14.57 KiB   │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/kysely-adapter-DnKhK2sW.js               │ esm  │ 0.08 KiB    │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/node-sqlite-dialect-DM4vpLfk.js          │ esm  │ 3.14 KiB    │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/password-B4KULRxl.js                     │ esm  │ 1.54 KiB    │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/provision-gxCYyS9J.js                    │ esm  │ 2.03 KiB    │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/routes-DQeFcTuF.js                       │ esm  │ 9.36 KiB    │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/schemas-BFYIGz5W.js                      │ esm  │ 178.37 KiB  │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/service-DSPkXm6y.js                      │ esm  │ 1233.31 KiB │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ assets/sqlite-introspector-_wy6Ac6e-q5VNTytz.js │ esm  │ 278.32 KiB  │
+├─────────────────────────────────────────────────┼──────┼─────────────┤
+│ Total (12 modules)                              │      │ 1785.40 KiB │
+└─────────────────────────────────────────────────┴──────┴─────────────┘
+🌀 Building list of assets...
+✨ Read 13 files from the assets directory /root/.t3/projects/keyora/dist/client
+🌀 Starting asset upload...
+🌀 Found 10 new or modified static assets to upload. Proceeding with upload...
++ /index.html
++ /assets/geist-latin-500-normal-CTWBw9NS.woff2
++ /assets/geist-latin-500-normal-BDXIbFrL.woff
++ /assets/index-C3G9ztd2.js
++ /licenses/Geist-OFL.txt
++ /assets/geist-latin-600-normal-CSETrqM2.woff2
++ /assets/geist-latin-600-normal-DsPlZH-9.woff
++ /assets/geist-latin-400-normal-B40WzpMT.woff2
++ /assets/geist-latin-400-normal-akEymXtG.woff
++ /assets/index-Co7Cr0Op.css
+Uploaded 3 of 10 assets
+Uploaded 6 of 10 assets
+Uploaded 10 of 10 assets
+✨ Success! Uploaded 10 files (1.19 sec)
+
+Total Upload: 1786.27 KiB / gzip: 381.60 KiB
+Worker Startup Time: 2 ms
+Your Worker has access to the following bindings:
+Binding                                            Resource
+env.KEYORA_DB (keyora-p04)                         D1 Database
+env.AUTH_ORIGIN ("https://keyora.gooney.app")      Environment Variable
+
+Uploaded keyora-p04 (4.82 sec)
+Deployed keyora-p04 triggers (1.18 sec)
+  keyora.gooney.app (custom domain)
+Current Version ID: 550f68fd-10a1-48d2-81e7-ed129be8980b

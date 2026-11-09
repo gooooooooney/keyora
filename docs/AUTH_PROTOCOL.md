@@ -55,11 +55,11 @@ node scripts/bootstrap-p04.mjs <email> <private-password-file>
 node scripts/verify-p04-local-admin.mjs <email> <private-password-file>
 ```
 
-初始化脚本仅连接本地 `.wrangler/state/v3`，不操作远程数据库。验证脚本检查实际本地管理员登录、角色、锁定状态和退出，凭据不进入报告。
+初始化脚本默认连接本地 `.wrangler/state/v3`。用户已授权线上部署，显式追加 `remote` 时使用 wrangler.p04.deploy.jsonc 中的远程 D1 binding，不重置已有管理员。验证脚本检查实际本地管理员登录、角色、锁定状态和退出，凭据不进入报告。
 
 本地 `.dev.vars` 设置 AUTH_SECRET 和 AUTH_ORIGIN。AUTH_SECRET 至少 32 字符，AUTH_ORIGIN 必须匹配访问地址。当前本地 origin 为 `https://localhost:4173`。使用 HTTPS 预览或开发环境，不能为了 HTTP 调试关闭 Secure cookie。P03 已有本地凭据保持原样，不能复用为认证签名密钥。
 
-`pnpm build:p04` 和 `pnpm dev:p04` 使用独立的 wrangler.p04.jsonc。该配置没有远程数据库 ID，没有邮件 binding。远程初始化、迁移和部署另行授权，不能把本地管理员存在描述成线上已创建。
+`pnpm build:p04` 和 `pnpm dev:p04` 使用独立的 wrangler.p04.jsonc。该配置没有远程数据库 ID，没有邮件 binding。用户在 2026-11-09 已授权远程初始化、迁移和部署，当前正式环境使用 wrangler.p04.deploy.jsonc，真实结果见 [P04 部署记录](P04_DEPLOYMENT.md)。
 
 未来原生客户端的设备凭据交付、安全存储和撤销需要另行定义，目前仅支持同源 Web cookie。
 

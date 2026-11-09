@@ -1,0 +1,44 @@
+{
+  "url": "https://keyora.gooney.app",
+  "worker": "keyora-p04",
+  "version": "550f68fd-10a1-48d2-81e7-ed129be8980b",
+  "applicationRevision": "c14f883b187c96e47d5eb418665483eb725664fe",
+  "database": "keyora-p04",
+  "databaseId": "2aab3514-c97d-4e10-bc4b-c9b4eb9a6d3e",
+  "verifiedAt": "2026-11-09T04:46:49.850Z",
+  "previousP03": "https://kryora.gooney.app",
+  "checks": [
+    {
+      "name": "HTTPS health",
+      "status": "passed"
+    },
+    {
+      "name": "administrator role, secure cookie and locked vault",
+      "status": "passed"
+    },
+    {
+      "name": "cross-site invitation rejected",
+      "status": "passed"
+    },
+    {
+      "name": "remote D1 invitation, member login and privilege rejection",
+      "status": "passed"
+    },
+    {
+      "name": "password change, old password rejection and device revocation",
+      "status": "passed"
+    },
+    {
+      "name": "real browser login, administrator UI, refresh and logout",
+      "status": "passed"
+    },
+    {
+      "name": "administrator session revocation",
+      "status": "passed"
+    },
+    {
+      "name": "verification fixture disabled without deleting accounts",
+      "status": "passed"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+ts	phase	decision	why	evidence	result
+2026-11-09T04:48:20.764841+00:00	domain	按用户纠正使用 keyora.gooney.app	旧拼写为 P03 独立验收页	wrangler.p04.deploy.jsonc	新旧域名均按预期响应
+2026-11-09T04:48:20.764841+00:00	data	独立 P04 D1 并执行可重复初始化	保留 P03 数据且不重置管理员密码	docs/evidence/p04-deployment/bootstrap-repeat.log	远程管理员初始化和重复检查通过
+2026-11-09T04:48:20.764841+00:00	verify	真实 HTTPS API 和浏览器检查	不能用本地通过代表部署可用	docs/evidence/p04-deployment/verification.json	八组检查通过，虚构测试账户已停用
