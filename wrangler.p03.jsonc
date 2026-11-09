@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keyora-p03-test",
+  "account_id": "04dfe491b9650c47964c00e1cdc9b11e",
+  "main": "src/worker/p03.ts",
+  "compatibility_date": "2026-11-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "routes": [{ "pattern": "kryora.gooney.app", "custom_domain": true }],
+  "d1_databases": [
+    {
+      "binding": "KEYORA_DB",
+      "database_name": "keyora-p03-test",
+      "database_id": "94ca99f8-2dd4-47d9-b23d-2f4df505c56e",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  }
+}

@@ -6,6 +6,8 @@
 方案制定阶段只交付文档。用户已授权实施 P01、P02 和 P03，进度见 [P01 验收记录](P01_VERIFICATION.md)、[P02 验收记录](P02_VERIFICATION.md) 和 [P03 本地实现记录](P03_VERIFICATION.md)。P04 及后续仍为计划。
 P01 对应 [PR #1](https://github.com/gooooooooney/keyora/pull/1)，P02 对应 [PR #2](https://github.com/gooooooooney/keyora/pull/2)。P03 有本地实现，但物理设备、隔离远程 D1、live、perf 和独立评审门槛尚未通过。
 
+后续用户已授权独立远程 D1 与 `kryora.gooney.app` 测试部署，五项线上浏览器检查已通过。用户随后提交的 iPhone Safari 报告也记录五项通过和单次派生与封装 151 ms，证据见 [P03 手机测试环境](P03_DEPLOYMENT.md)。完整设备性能、剩余场景与独立审查门槛尚未通过，P03 整体验收仍未完成。
+
 ## How to read this
 
 One box is one unit of work. Every box names the evidence. Check a box only when its evidence exists.
@@ -177,9 +179,11 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ## 验证加密协议与 D1 提交不变量 (P03)
 
+2026-11-09 范围调整。按用户要求，本轮完成 P03 功能与 Worker，硬件性能与真机验证留给用户后续执行。最新状态见 [P03 功能补全](P03_FUNCTIONAL_COMPLETION.md)，原性能清单保留待测。
+
 **Depends on.** P02. 对应 PRD 阶段 B。
 
-2026-11-08 初次验收发现的对象版本、账户间回执隔离、上传参数上限、暂存创建重试和备份大小检查缺陷已修复，十三项本地验收及补充回归用例通过。P03 整体验收仍未通过，证据和后续门槛见 [P03 验收记录](P03_ACCEPTANCE.md)。
+2026-11-08 初次验收发现的对象版本、账户间回执隔离、上传参数上限、暂存创建重试和备份大小检查缺陷已修复，十三项本地验收及补充回归用例通过。P03 整体验收仍未通过，最新复核补齐独立完整协议向量、远程 D1 探针和本地全部批次边界测试。2026-11-09 已补齐 Worker 与线上功能场景，设备性能预算按用户要求留待真机验证，详见 [P03 功能补全](P03_FUNCTIONAL_COMPLETION.md)。
 
 **Files.**
 
@@ -191,14 +195,14 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 - [ ] 先确认 B 阶段环境、费用与目标浏览器，继续只用虚构数据。
 - [ ] 定稿编码、版本、KDF、nonce、附加认证数据和备份格式，建立跨平台测试向量。
-- [ ] 验证 D1 条件写、事务守卫、库版本、代次、requestId 和请求摘要共同提交。
-- [ ] 验证一致快照读取、暂存冻结、原子代次切换、失败不变与旧代次拒写。
+- [x] 验证 D1 条件写、事务守卫、库版本、代次、requestId 和请求摘要共同提交。
+- [x] 验证一致快照读取、暂存冻结、原子代次切换、失败不变与旧代次拒写。
 - [ ] 记录 KDF 和输入大小上限的设备结果。验证一次性凭据消费与错误次数限制所需的 D1 原子能力。
-- [x] 若任一不变量失败，停止真实能力接入，修正协议和提交设计后重跑。五个验收缺陷已修复并重跑本地验证。远程、设备和独立审查门槛保持未通过。
+- [x] 若任一不变量失败，停止真实能力接入，修正协议和提交设计后重跑。五个验收缺陷已修复并重跑本地验证。最新远程探针通过，设备性能和 KDF Worker 保持未完成。完整独立安全评审属于 P07。
 
 **You see.**
 
-- [ ] 协议测试向量可重现。并发旧版本至多一个成功，失败批次不增加库版本也不留下成功凭据。 保存运行记录与实际 head SHA。
+- [x] 协议测试向量可重现。并发旧版本至多一个成功，失败批次不增加库版本也不留下成功凭据。 保存运行记录与实际 head SHA。
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 

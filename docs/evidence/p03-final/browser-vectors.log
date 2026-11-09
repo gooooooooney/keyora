@@ -1,0 +1,17 @@
+[WebServer] $ [WebServer] vite preview --host 0.0.0.0
+[WebServer] (node:222271) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 2 workers
+
+(node:222300) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:222299) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  1 [chromium] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (3.8s)
+  ✓  2 [mobile-chromium] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (4.1s)
+(node:222467) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  3 [webkit] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (3.2s)
+
+  3 passed (11.2s)

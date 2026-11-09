@@ -1,0 +1,108 @@
+
+Running 10 tests using 1 worker
+
+  ✓   1 [chromium] › tests/p03-browser/worker.spec.ts:17:1 › runs crypto and D1 checks in a real Worker and downloads the report (6.9s)
+  ✓   2 [chromium] › tests/p03-browser/worker.spec.ts:43:1 › cancels an active Worker and can start a fresh run (7.2s)
+  ✓   3 [chromium] › tests/p03-browser/worker.spec.ts:56:1 › reports a Worker startup failure and allows retry (7.9s)
+  ✓   4 [chromium] › tests/p03-browser/worker.spec.ts:70:1 › times out an unresponsive Worker and restores the controls (546ms)
+  ✓   5 [chromium] › tests/p03-browser/worker.spec.ts:92:1 › rejects a malformed Worker report without offering a download (505ms)
+  ✘   6 [webkit] › tests/p03-browser/worker.spec.ts:17:1 › runs crypto and D1 checks in a real Worker and downloads the report (1.0m)
+  ✘   7 [webkit] › tests/p03-browser/worker.spec.ts:43:1 › cancels an active Worker and can start a fresh run (1.0m)
+  ✘   8 [webkit] › tests/p03-browser/worker.spec.ts:56:1 › reports a Worker startup failure and allows retry (10.5s)
+
+
+  1) [webkit] › tests/p03-browser/worker.spec.ts:17:1 › runs crypto and D1 checks in a real Worker and downloads the report 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: '这台设备的全部测试通过' })
+    Expected: visible
+    Timeout: 60000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: '这台设备的全部测试通过' }) with timeout 60000ms
+      - waiting for getByRole('heading', { name: '这台设备的全部测试通过' })
+
+
+      24 |   await expect(
+      25 |     page.getByRole("heading", { name: "这台设备的全部测试通过" }),
+    > 26 |   ).toBeVisible();
+         |     ^
+      27 |   await expect(page.locator('li[data-status="passed"]')).toHaveCount(8);
+      28 |   const downloadEvent = page.waitForEvent("download");
+      29 |   await page.getByRole("button", { name: "下载设备测试报告" }).click();
+        at /root/.t3/projects/keyora/tests/p03-browser/worker.spec.ts:26:5
+
+    Error Context: test-results/worker-runs-crypto-and-D1--c3f71-er-and-downloads-the-report-webkit/error-context.md
+
+  2) [webkit] › tests/p03-browser/worker.spec.ts:43:1 › cancels an active Worker and can start a fresh run 
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: '这台设备的全部测试通过' })
+    Expected: visible
+    Timeout: 60000ms
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: '这台设备的全部测试通过' }) with timeout 60000ms
+      - waiting for getByRole('heading', { name: '这台设备的全部测试通过' })
+
+
+      51 |   await expect(
+      52 |     page.getByRole("heading", { name: "这台设备的全部测试通过" }),
+    > 53 |   ).toBeVisible();
+         |     ^
+      54 | });
+      55 |
+      56 | test("reports a Worker startup failure and allows retry", async ({
+        at /root/.t3/projects/keyora/tests/p03-browser/worker.spec.ts:53:5
+
+    Error Context: test-results/worker-cancels-an-active-Worker-and-can-start-a-fresh-run-webkit/error-context.md
+
+  3) [webkit] › tests/p03-browser/worker.spec.ts:56:1 › reports a Worker startup failure and allows retry 
+
+    Test was interrupted.
+
+    Error: expect(locator).toBeVisible() failed
+
+    Locator: getByRole('heading', { name: '这台设备的全部测试通过' })
+    Expected: visible
+    Error: element(s) not found
+
+    Call log:
+      - Expect "toBeVisible" getByRole('heading', { name: '这台设备的全部测试通过' }) with timeout 60000ms
+      - waiting for getByRole('heading', { name: '这台设备的全部测试通过' })
+      - Test ended.
+
+
+      65 |   await expect(
+      66 |     page.getByRole("heading", { name: "这台设备的全部测试通过" }),
+    > 67 |   ).toBeVisible();
+         |     ^
+      68 | });
+      69 |
+      70 | test("times out an unresponsive Worker and restores the controls", async ({
+        at /root/.t3/projects/keyora/tests/p03-browser/worker.spec.ts:67:5
+
+    Error Context: test-results/worker-reports-a-Worker-startup-failure-and-allows-retry-webkit/error-context.md
+
+  2 failed
+    [webkit] › tests/p03-browser/worker.spec.ts:17:1 › runs crypto and D1 checks in a real Worker and downloads the report 
+    [webkit] › tests/p03-browser/worker.spec.ts:43:1 › cancels an active Worker and can start a fresh run 
+  1 interrupted
+    [webkit] › tests/p03-browser/worker.spec.ts:56:1 › reports a Worker startup failure and allows retry 
+  2 did not run
+  5 passed (2.7m)
+[WebServer] $ [WebServer] vite preview --host 0.0.0.0
+[WebServer] (node:271490) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+(node:271544) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:271690) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:271953) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:272142) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)

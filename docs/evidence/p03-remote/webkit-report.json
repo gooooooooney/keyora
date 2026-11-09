@@ -1,0 +1,33 @@
+{
+  "capturedAt": "2026-11-08T03:08:59.814Z",
+  "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+  "origin": "https://kryora.gooney.app",
+  "checks": [
+    {
+      "name": "手机加密与解锁",
+      "status": "passed",
+      "detail": "Argon2id 64 MiB；单次派生与封装 1374 ms。正确口令解锁，错误口令拒绝。"
+    },
+    {
+      "name": "加密备份与恢复",
+      "status": "passed",
+      "detail": "加密导出与解密恢复一致，明文未发送到服务器。"
+    },
+    {
+      "name": "远程数据库写入与读取",
+      "status": "passed",
+      "detail": "已在 Cloudflare D1 写入并读回密文，库版本 1，重复请求没有重复提交。"
+    },
+    {
+      "name": "过期版本与并发冲突",
+      "status": "passed",
+      "detail": "同一旧版本的两个并发请求，仅一个成功，库版本只增加一次。"
+    },
+    {
+      "name": "100 条记录分块恢复",
+      "status": "passed",
+      "detail": "100 条密文已上传、冻结并切换为新代次，重试结果一致。"
+    }
+  ],
+  "keyEnvelopeMs": 1374
+}

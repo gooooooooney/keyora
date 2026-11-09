@@ -1,4 +1,4 @@
-$ node scripts/test-build-boundaries.mjs
 PASS: actual browser build rejects a transitive Worker import.
 PASS: actual production build rejects a transitive demo import.
 PASS: the same demo import builds in demo mode.
+$ node scripts/test-build-boundaries.mjs

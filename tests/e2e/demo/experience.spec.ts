@@ -84,6 +84,7 @@ test("leaving a dirty editor requires confirmation", async ({ page }) => {
   await page.getByRole("button", { name: "取消", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "放弃未保存的修改？" });
   await dialog.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(dialog).not.toBeVisible();
   await expect(page.getByLabel(/^名称/)).toHaveValue("不能静默丢失的草稿");
   await page.getByRole("button", { name: "取消", exact: true }).click();
   await dialog.getByRole("button", { name: "放弃修改", exact: true }).click();

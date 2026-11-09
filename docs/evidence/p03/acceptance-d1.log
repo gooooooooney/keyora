@@ -1,9 +1,10 @@
 
  RUN  v5.1.0 /root/.t3/projects/keyora
 
+Using secrets defined in .dev.vars
 
  Test Files  1 passed (1)
       Tests  10 passed (10)
-   Start at  02:42:22
-   Duration  3.82s (transform 45%, tests 36%, import 17%, worker 2%)
+   Start at  02:48:50
+   Duration  4.61s (tests 46%, transform 40%, import 14%, worker 1%)
 

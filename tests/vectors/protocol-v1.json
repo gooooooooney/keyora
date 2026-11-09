@@ -1,0 +1,86 @@
+{
+  "reference": "Generated independently with libargon2 argon2id_hash_raw and Python cryptography HKDF-SHA256/AESGCM; deterministic test data only",
+  "passphrase": "fixture-口令",
+  "vaultKeyHex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "masterEnvelope": {
+    "version": 1,
+    "cipher": "AES-256-GCM",
+    "purpose": "master",
+    "vaultId": "7d39b319-20a5-4e3d-bdee-57b6a3f24365",
+    "keyRevision": 7,
+    "kdf": {
+      "algorithm": "Argon2id",
+      "version": 19,
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 4,
+      "outputBytes": 32
+    },
+    "salt": "AAECAwQFBgcICQoLDA0ODw",
+    "nonce": "AAECAwQFBgcICQoL",
+    "ciphertext": "aIoXMd5yfWOLPvx9hOi6RjEsJiSq2hGc0EOgw0RfmS_aY_aXg753q-vaFhk7LAi5"
+  },
+  "recoveryEnvelope": {
+    "version": 1,
+    "cipher": "AES-256-GCM",
+    "purpose": "recovery",
+    "vaultId": "7d39b319-20a5-4e3d-bdee-57b6a3f24365",
+    "keyRevision": 7,
+    "kdf": {
+      "algorithm": "Argon2id",
+      "version": 19,
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 4,
+      "outputBytes": 32
+    },
+    "salt": "EBESExQVFhcYGRobHB0eHw",
+    "nonce": "EBESExQVFhcYGRob",
+    "ciphertext": "R8o0-xgGBNYZSyegXFyjVnX0iHt1gfiQ2tDN50THKhj7Lke5LF3vyTxDTlvHUMKT"
+  },
+  "object": {
+    "version": 1,
+    "cipher": "AES-256-GCM",
+    "vaultId": "7d39b319-20a5-4e3d-bdee-57b6a3f24365",
+    "generationId": "b82a9464-b17d-423f-885b-aeb6bca7772e",
+    "objectId": "fixture-record",
+    "kind": "record",
+    "revision": 3,
+    "nonce": "ICEiIyQlJicoKSor",
+    "ciphertext": "OqM8lvIc8rmymft9JJdEEX75CSESH-OQnkKjPO4Ak3xL4S_Ezg"
+  },
+  "objectPlaintext": "虚构跨平台记录",
+  "backup": {
+    "format": "keyora-backup",
+    "version": 1,
+    "cipher": "AES-256-GCM",
+    "kdf": {
+      "algorithm": "Argon2id",
+      "version": 19,
+      "memoryKiB": 65536,
+      "iterations": 3,
+      "parallelism": 4,
+      "outputBytes": 32
+    },
+    "salt": "MDEyMzQ1Njc4OTo7PD0-Pw",
+    "nonce": "QEFCQ0RFRkdISUpL",
+    "ciphertext": "heZYwDxXNt-JHK8NiAkZaaV6itkaDB3GQmPBjQkFB1JC7Z13OtcWfnDJZabX8paVRQ6qJ2NTOVD74bqVRoZZqxtF3ZxX-xqWUSHAjsQiWDrse-LNr9MnlGjnkUMOjBqDPjm_0ENCY4d_V3XuXhmq7zX-U1nMHb50NGuxVvhbyviunt0KUhgVp7WEwvVtqzDhg0vjHnLZdDjoW0XlX5UPQ-hhZEVysD9OCM9T8jYo231z22x3_ip8bcszBwO8Iwv2DyZHy664zgrZA3nmSWhY1ZOgsRBhPdp0DKctXLzq_7e0HK1oomrrjnU95hAzdRwqRreefRCmq2s7v0GR7tH3MYC7n6e4vNm0AYulIRBpUZf6x_SLuePC14U"
+  },
+  "backupPlaintext": {
+    "records": [
+      {
+        "id": "fixture-record",
+        "name": "虚构备份",
+        "username": "fixture@example.invalid",
+        "password": "fictional-only",
+        "website": "https://example.invalid",
+        "notes": "固定测试输入",
+        "folderId": null,
+        "favorite": false,
+        "revision": 1,
+        "deletedAt": null
+      }
+    ],
+    "folders": []
+  }
+}

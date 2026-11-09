@@ -24,6 +24,7 @@ await build({
   write: false,
   outdir: "boundary-check",
   platform: "browser",
+  format: "esm",
   alias: { "#app-entry": "./src/web/app/production-app.tsx" },
   loader: { ".css": "empty" },
   plugins: [

@@ -1,0 +1,156 @@
+$ playwright test --workers=2
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:222731) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 93 tests using 2 workers
+
+(node:222847) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:222848) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [chromium] › tests/e2e/demo/experience.spec.ts:44:1 › offline saves retain the draft and succeed only after retry (3.6s)
+  ✓   1 [chromium] › tests/e2e/demo/experience.spec.ts:22:1 › creates, searches and edits multiple accounts for one site (4.3s)
+  ✓   3 [chromium] › tests/e2e/demo/experience.spec.ts:61:1 › conflicts show both versions and require an explicit choice (2.7s)
+  ✓   4 [chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (2.4s)
+  ✓   5 [chromium] › tests/e2e/demo/experience.spec.ts:96:1 › discarding a pending save leaves the stored record unchanged (3.2s)
+  ✓   6 [chromium] › tests/e2e/demo/experience.spec.ts:128:1 › favorites and trash support restore and confirmed permanent deletion (3.2s)
+  ✓   7 [chromium] › tests/e2e/demo/experience.spec.ts:152:1 › folder deletion keeps accounts and moves them to uncategorized (2.2s)
+  ✓   8 [chromium] › tests/e2e/demo/experience.spec.ts:174:1 › first-time setup requires email verification and recovery-key acknowledgement (3.3s)
+  ✓   9 [chromium] › tests/e2e/demo/experience.spec.ts:204:1 › forgotten master password recovery preserves the original vault (2.3s)
+  ✓  11 [chromium] › tests/e2e/demo/experience.spec.ts:274:1 › corrupt backups cannot replace the vault (2.1s)
+  ✓  12 [chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 切换 cancels its result (1.2s)
+  ✓  10 [chromium] › tests/e2e/demo/experience.spec.ts:227:1 › backup restoration validates first and keeps current data on write failure (4.8s)
+  ✓  13 [chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 忘记主密码？ cancels its result (1.2s)
+  ✓  15 [chromium] › tests/e2e/demo/experience.spec.ts:333:1 › idle timeout and other tabs both lock an unlocked vault (2.1s)
+  ✓  16 [chromium] › tests/e2e/demo/experience.spec.ts:353:1 › copy failure is explicit and dark theme persists without secret storage (1.4s)
+  ✓  17 [chromium] › tests/e2e/demo/experience.spec.ts:374:1 › CSV export reauthenticates and excludes the recycle bin (1.2s)
+  ✓  14 [chromium] › tests/e2e/demo/experience.spec.ts:315:1 › a delayed save cannot survive a lock and drafts are purged (5.7s)
+  ✓  19 [chromium] › tests/e2e/demo/experience.spec.ts:431:1 › account deletion reauthenticates, confirms and clears the demo (1.6s)
+  ✓  18 [chromium] › tests/e2e/demo/experience.spec.ts:396:1 › updates the master password and can rotate the recovery path (2.8s)
+  ✓  20 [chromium] › tests/e2e/demo/experience.spec.ts:448:1 › loading and rate-limit scenarios expose recoverable errors (2.1s)
+  ✓  21 [chromium] › tests/e2e/demo/experience.spec.ts:467:1 › copies the password through the browser clipboard (1.4s)
+  ✓  22 [chromium] › tests/e2e/demo/experience.spec.ts:485:1 › keyboard search and dark mobile layouts remain usable (1.8s)
+  ✓  23 [chromium] › tests/e2e/demo/experience.spec.ts:503:1 › the simulated second device reads saved records (2.5s)
+  ✓  25 [chromium] › tests/e2e/foundation.spec.ts:4:1 › shows the demo warning without horizontal overflow (829ms)
+  ✓  24 [chromium] › tests/e2e/demo/experience.spec.ts:519:1 › logout invalidates the account session in another demo tab (2.6s)
+  ✓  26 [chromium] › tests/e2e/foundation.spec.ts:18:1 › unlocks a deep route and clears shown secrets on refresh (1.6s)
+  ✓  27 [chromium] › tests/e2e/foundation.spec.ts:37:1 › resets changed example data and returns to the locked state (2.1s)
+  ✓  28 [chromium] › tests/e2e/foundation.spec.ts:48:1 › manual lock clears details and masks the password after re-unlock (1.5s)
+  ✓  29 [chromium] › tests/e2e/foundation.spec.ts:60:1 › API navigation is JSON, never the SPA fallback (399ms)
+  ✓  30 [chromium] › tests/e2e/foundation.spec.ts:67:1 › demo operations make no external requests (1.7s)
+(node:223609) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  31 [chromium] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (4.9s)
+(node:223725) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  33 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:44:1 › offline saves retain the draft and succeed only after retry (2.1s)
+  ✓  34 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:61:1 › conflicts show both versions and require an explicit choice (1.9s)
+  ✓  35 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (1.4s)
+  ✓  36 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:96:1 › discarding a pending save leaves the stored record unchanged (2.3s)
+  ✓  37 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:128:1 › favorites and trash support restore and confirmed permanent deletion (2.2s)
+  ✓  38 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:152:1 › folder deletion keeps accounts and moves them to uncategorized (1.2s)
+  ✓  39 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:174:1 › first-time setup requires email verification and recovery-key acknowledgement (2.2s)
+  ✓  40 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:204:1 › forgotten master password recovery preserves the original vault (1.5s)
+  ✓  41 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:227:1 › backup restoration validates first and keeps current data on write failure (2.8s)
+  ✓  42 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:274:1 › corrupt backups cannot replace the vault (1.1s)
+  ✓  43 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 切换 cancels its result (843ms)
+  ✓  44 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 忘记主密码？ cancels its result (784ms)
+  ✓  45 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:315:1 › a delayed save cannot survive a lock and drafts are purged (5.1s)
+  ✓  46 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:333:1 › idle timeout and other tabs both lock an unlocked vault (1.7s)
+  ✘  32 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:22:1 › creates, searches and edits multiple accounts for one site (30.3s)
+(node:224053) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  47 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:353:1 › copy failure is explicit and dark theme persists without secret storage (1.6s)
+  ✓  48 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:374:1 › CSV export reauthenticates and excludes the recycle bin (1.7s)
+  ✓  49 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:396:1 › updates the master password and can rotate the recovery path (2.2s)
+  ✓  50 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:431:1 › account deletion reauthenticates, confirms and clears the demo (1.4s)
+  ✓  52 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:467:1 › copies the password through the browser clipboard (1.1s)
+  ✓  51 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:448:1 › loading and rate-limit scenarios expose recoverable errors (1.9s)
+  ✓  53 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:485:1 › keyboard search and dark mobile layouts remain usable (1.2s)
+  ✓  54 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:503:1 › the simulated second device reads saved records (1.9s)
+  ✓  55 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:519:1 › logout invalidates the account session in another demo tab (2.0s)
+  ✓  56 [mobile-chromium] › tests/e2e/foundation.spec.ts:4:1 › shows the demo warning without horizontal overflow (835ms)
+  ✓  58 [mobile-chromium] › tests/e2e/foundation.spec.ts:18:1 › unlocks a deep route and clears shown secrets on refresh (1.5s)
+  ✓  57 [mobile-chromium] › tests/e2e/foundation.spec.ts:37:1 › resets changed example data and returns to the locked state (1.8s)
+  ✓  60 [mobile-chromium] › tests/e2e/foundation.spec.ts:60:1 › API navigation is JSON, never the SPA fallback (434ms)
+  ✓  59 [mobile-chromium] › tests/e2e/foundation.spec.ts:48:1 › manual lock clears details and masks the password after re-unlock (1.8s)
+  ✓  61 [mobile-chromium] › tests/e2e/foundation.spec.ts:67:1 › demo operations make no external requests (1.3s)
+(node:224305) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  62 [mobile-chromium] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (4.0s)
+(node:224394) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓  63 [webkit] › tests/e2e/demo/experience.spec.ts:22:1 › creates, searches and edits multiple accounts for one site (3.8s)
+  ✓  65 [webkit] › tests/e2e/demo/experience.spec.ts:61:1 › conflicts show both versions and require an explicit choice (3.1s)
+  ✓  64 [webkit] › tests/e2e/demo/experience.spec.ts:44:1 › offline saves retain the draft and succeed only after retry (3.4s)
+  ✓  66 [webkit] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (2.7s)
+  ✓  67 [webkit] › tests/e2e/demo/experience.spec.ts:96:1 › discarding a pending save leaves the stored record unchanged (4.1s)
+  ✓  68 [webkit] › tests/e2e/demo/experience.spec.ts:128:1 › favorites and trash support restore and confirmed permanent deletion (3.5s)
+  ✓  69 [webkit] › tests/e2e/demo/experience.spec.ts:152:1 › folder deletion keeps accounts and moves them to uncategorized (2.5s)
+  ✓  71 [webkit] › tests/e2e/demo/experience.spec.ts:204:1 › forgotten master password recovery preserves the original vault (2.8s)
+  ✓  70 [webkit] › tests/e2e/demo/experience.spec.ts:174:1 › first-time setup requires email verification and recovery-key acknowledgement (4.8s)
+  ✓  73 [webkit] › tests/e2e/demo/experience.spec.ts:274:1 › corrupt backups cannot replace the vault (2.4s)
+  ✓  74 [webkit] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 切换 cancels its result (1.8s)
+  ✓  72 [webkit] › tests/e2e/demo/experience.spec.ts:227:1 › backup restoration validates first and keeps current data on write failure (6.2s)
+  ✓  75 [webkit] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 忘记主密码？ cancels its result (1.9s)
+  ✓  77 [webkit] › tests/e2e/demo/experience.spec.ts:333:1 › idle timeout and other tabs both lock an unlocked vault (2.7s)
+  ✓  78 [webkit] › tests/e2e/demo/experience.spec.ts:353:1 › copy failure is explicit and dark theme persists without secret storage (1.8s)
+  ✓  76 [webkit] › tests/e2e/demo/experience.spec.ts:315:1 › a delayed save cannot survive a lock and drafts are purged (6.5s)
+  ✓  79 [webkit] › tests/e2e/demo/experience.spec.ts:374:1 › CSV export reauthenticates and excludes the recycle bin (2.6s)
+  ✓  80 [webkit] › tests/e2e/demo/experience.spec.ts:396:1 › updates the master password and can rotate the recovery path (3.5s)
+  ✓  81 [webkit] › tests/e2e/demo/experience.spec.ts:431:1 › account deletion reauthenticates, confirms and clears the demo (2.6s)
+  -  83 [webkit] › tests/e2e/demo/experience.spec.ts:467:1 › copies the password through the browser clipboard
+  ✓  82 [webkit] › tests/e2e/demo/experience.spec.ts:448:1 › loading and rate-limit scenarios expose recoverable errors (3.1s)
+  ✓  84 [webkit] › tests/e2e/demo/experience.spec.ts:485:1 › keyboard search and dark mobile layouts remain usable (1.9s)
+  ✓  85 [webkit] › tests/e2e/demo/experience.spec.ts:503:1 › the simulated second device reads saved records (3.0s)
+  ✓  86 [webkit] › tests/e2e/demo/experience.spec.ts:519:1 › logout invalidates the account session in another demo tab (3.6s)
+  ✓  87 [webkit] › tests/e2e/foundation.spec.ts:4:1 › shows the demo warning without horizontal overflow (1.4s)
+  ✓  88 [webkit] › tests/e2e/foundation.spec.ts:18:1 › unlocks a deep route and clears shown secrets on refresh (2.0s)
+  ✓  89 [webkit] › tests/e2e/foundation.spec.ts:37:1 › resets changed example data and returns to the locked state (3.0s)
+  ✓  91 [webkit] › tests/e2e/foundation.spec.ts:60:1 › API navigation is JSON, never the SPA fallback (1.2s)
+  ✓  90 [webkit] › tests/e2e/foundation.spec.ts:48:1 › manual lock clears details and masks the password after re-unlock (2.6s)
+  ✓  92 [webkit] › tests/e2e/foundation.spec.ts:67:1 › demo operations make no external requests (2.4s)
+  ✓  93 [webkit] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (4.3s)
+
+
+  1) [mobile-chromium] › tests/e2e/demo/experience.spec.ts:22:1 › creates, searches and edits multiple accounts for one site 
+
+    Test timeout of 30000ms exceeded.
+
+    Error: locator.click: Test timeout of 30000ms exceeded.
+    Call log:
+      - waiting for getByRole('button', { name: '解锁密码库', exact: true })
+
+
+       at helpers.ts:6
+
+      4 | export async function unlock(page: Page, route = "/vault") {
+      5 |   await page.goto(route);
+    > 6 |   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
+        |                                                                  ^
+      7 |   await expect(
+      8 |     page.getByRole("link", { name: "新增账号", exact: true }),
+      9 |   ).toBeVisible();
+        at unlock (/root/.t3/projects/keyora/tests/e2e/helpers.ts:6:66)
+        at /root/.t3/projects/keyora/tests/e2e/demo/experience.spec.ts:25:3
+
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    test-results/demo-experience-creates-se-5d7c8-tiple-accounts-for-one-site-mobile-chromium/test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/demo-experience-creates-se-5d7c8-tiple-accounts-for-one-site-mobile-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/demo-experience-creates-se-5d7c8-tiple-accounts-for-one-site-mobile-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/demo-experience-creates-se-5d7c8-tiple-accounts-for-one-site-mobile-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  1 failed
+    [mobile-chromium] › tests/e2e/demo/experience.spec.ts:22:1 › creates, searches and edits multiple accounts for one site 
+  1 skipped
+  91 passed (2.3m)
+[ELIFECYCLE] Command failed with exit code 1.

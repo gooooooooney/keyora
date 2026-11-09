@@ -1,0 +1,142 @@
+.p03-page {
+  width: min(100% - 40px, 720px);
+  margin-inline: auto;
+  padding-bottom: 48px;
+  font-size: 15px;
+}
+.p03-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 24px;
+  border-bottom: 1px solid var(--line);
+}
+.p03-header a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.p03-header > span,
+.p03-note,
+.p03-footer {
+  color: var(--muted);
+  font-size: 13px;
+}
+.p03-intro {
+  padding-block: 36px 24px;
+}
+.p03-intro h1 {
+  font-size: clamp(26px, 5vw, 34px);
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+.p03-intro p {
+  max-width: 60ch;
+  margin: 10px 0 0;
+}
+.p03-controls {
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--line);
+}
+.p03-controls details {
+  margin-bottom: 20px;
+}
+.p03-controls summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 13px;
+}
+.p03-controls label {
+  display: block;
+  margin-block: 14px 6px;
+  font-size: 13px;
+}
+.p03-controls input {
+  width: 100%;
+  padding: 10px 12px;
+  font-size: 16px;
+}
+.p03-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.p03-actions .button {
+  min-height: 44px;
+}
+.p03-controls .p03-note {
+  margin-top: 14px;
+  margin-bottom: 0;
+}
+.p03-preview {
+  padding-left: 20px;
+  color: var(--muted);
+}
+.p03-preview li {
+  padding-block: 5px;
+}
+.p03-results {
+  padding-block: 26px;
+}
+.p03-results h2 {
+  font-size: 17px;
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+.p03-results ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.p03-results ol li {
+  display: flex;
+  gap: 12px;
+  padding-block: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.p03-status {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+.p03-results h3 {
+  font-size: 15px;
+  font-weight: 500;
+  margin: 0 0 6px;
+}
+.p03-results li p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.p03-results [data-status="failed"] .p03-status {
+  color: var(--danger);
+}
+.p03-footer {
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.p03-spin {
+  animation: p03-spin 1s linear infinite;
+}
+@keyframes p03-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p03-spin {
+    animation: none;
+  }
+}
+@media (max-width: 480px) {
+  .p03-actions .button {
+    width: 100%;
+  }
+  .p03-intro {
+    padding-top: 28px;
+  }
+}
