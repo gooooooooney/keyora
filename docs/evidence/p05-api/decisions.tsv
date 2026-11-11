@@ -4,3 +4,6 @@ ts	phase	decision	why	evidence	result
 2026-11-09T08:18:50Z	test-boundary	用 Node 生成并验证初始封装，Workers 保留真实 AES-GCM 读写	workerd 不允许 hash-wasm 动态编译，客户端 KDF 不应移到服务器，不能放宽运行时限制	docs/P05_API_DESIGN.md	已调整验收运行边界，待重跑
 2026-11-09T08:21:45Z	verify	55 项集成、24 项单元、4 项向量、13 项 P03 验收及 12 项页面回归通过	查看原始输出并确认真实认证和 D1、Node KDF 与 Workers AES-GCM 验证边界	docs/P05_VERIFICATION.md	本地通过，独立功能审阅和 CI 待完成
 2026-11-09T08:32:26Z	review	独立 Codex 对 00eeefd 给出 PASS+NOTES，源码 CI SUCCESS	核对原始日志、额外 HTTPS 探针和 GitHub 精确 head，保留并行负载下超时及未改代码的串行通过	docs/evidence/p05-api/independent-verdict.md	首个后端单元通过，完整 P05 与真实数据门槛仍未完成
+2026-11-11T03:59:38Z	completion-frame	继续完成整个 P05 并判定能否合并，不自动合并或部署	用户已将目标从首个 API 单元扩展为 P05 剩余全部功能，不能沿用旧 API 审阅覆盖新代码	docs/IMPLEMENTATION_PLAN.md	基线 fc884908441d35b705689918a8e6987a270d8f6d，完整阶段未完成
+2026-11-11T04:11:37Z	completion-design	选任务级 Worker 和有界原子批量写，恢复原架构公开 GC 时间与 Cron	两份草案比较后集中同步所有权；原架构已接受时间元数据，不能擅自改成仅解锁时清理	docs/P05_COMPLETION_DESIGN.md	合同选定，待实际 SQL 与浏览器证明
+2026-11-11T09:07:16Z	completion-backend	批量操作、原子 GC 和兼容旧写入的容量边界已通过后端验证	修正竞态夹具及大容量测试观测方式，不加超时；验证全部1000条转移记录和 GC 回执身份	docs/evidence/p05-completion/backend/report.md	70集成+13验收通过；浏览器与全阶段验收待完成

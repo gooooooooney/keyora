@@ -6,8 +6,10 @@ import {
   generationIdSchema,
   type KeyEnvelope,
   keyEnvelopeSchema,
+  objectIdSchema,
   vaultIdSchema,
 } from "../core/crypto/protocol";
+import { RETENTION_MS } from "../core/domain/vault";
 
 const revisionSchema = z
   .number()
@@ -120,10 +122,133 @@ export const vaultCreatedSchema = z
   .strict();
 export type VaultCreated = z.infer<typeof vaultCreatedSchema>;
 
+export const VAULT_LIMITS = {
+  records: 5000,
+  folders: 200,
+  objectCiphertextBytes: 128 * 1024,
+  activeCiphertextBytes: 8 * 1024 * 1024,
+  batchBodyBytes: 16 * 1024 * 1024,
+  jsonChunkBytes: 1_000_000,
+} as const;
+
+const deletedAtSchema = z
+  .number()
+  .int()
+  .nonnegative()
+  .max(8_640_000_000_000_000 - RETENTION_MS);
+export const trashMetadataSchema = z
+  .object({
+    objectId: objectIdSchema,
+    deletedAt: deletedAtSchema,
+    purgeAt: z.number().int().nonnegative().max(8_640_000_000_000_000),
+  })
+  .strict()
+  .refine(
+    (metadata) => metadata.purgeAt === metadata.deletedAt + RETENTION_MS,
+    "Invalid trash deadline.",
+  );
+
+export const objectBatchChangeSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("put"),
+      expectedObjectRevision: revisionSchema.nullable(),
+      object: encryptedObjectSchema,
+      deletedAt: deletedAtSchema.nullable(),
+    })
+    .strict()
+    .superRefine((change, context) => {
+      if (change.object.revision !== (change.expectedObjectRevision ?? 0) + 1)
+        context.addIssue({
+          code: "custom",
+          path: ["object", "revision"],
+          message: "Object revision must advance by one.",
+        });
+      if (change.object.kind === "folder" && change.deletedAt !== null)
+        context.addIssue({
+          code: "custom",
+          path: ["deletedAt"],
+          message: "Folders cannot enter trash.",
+        });
+    }),
+  z
+    .object({
+      kind: z.literal("delete"),
+      objectId: objectIdSchema,
+      objectKind: z.enum(["record", "folder"]),
+      expectedObjectRevision: z
+        .number()
+        .int()
+        .positive()
+        .max(Number.MAX_SAFE_INTEGER),
+    })
+    .strict(),
+]);
+export type ObjectBatchChange = z.infer<typeof objectBatchChangeSchema>;
+
+export const objectBatchSchema = z
+  .object({
+    requestId: z.string().uuid(),
+    vaultId: vaultIdSchema,
+    generationId: generationIdSchema,
+    expectedVaultRevision: revisionSchema.max(Number.MAX_SAFE_INTEGER - 1),
+    expectedKeyRevision: z
+      .number()
+      .int()
+      .positive()
+      .max(Number.MAX_SAFE_INTEGER),
+    changes: z
+      .array(objectBatchChangeSchema)
+      .min(1)
+      .max(VAULT_LIMITS.records + VAULT_LIMITS.folders),
+  })
+  .strict()
+  .superRefine((command, context) => {
+    const ids = new Set<string>();
+    for (const [index, change] of command.changes.entries()) {
+      const id =
+        change.kind === "put" ? change.object.objectId : change.objectId;
+      if (ids.has(id))
+        context.addIssue({
+          code: "custom",
+          path: ["changes", index],
+          message: "Duplicate mutation target.",
+        });
+      ids.add(id);
+      if (
+        change.kind === "put" &&
+        (change.object.vaultId !== command.vaultId ||
+          change.object.generationId !== command.generationId)
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["changes", index, "object"],
+          message: "Object identity does not match the batch.",
+        });
+    }
+  });
+export type ObjectBatch = z.infer<typeof objectBatchSchema>;
+
+export const batchResultSchema = z
+  .object({
+    kind: z.literal("batch-committed"),
+    requestId: z.string().uuid(),
+    generationId: generationIdSchema,
+    vaultRevision: revisionSchema,
+    changedCount: z
+      .number()
+      .int()
+      .min(1)
+      .max(VAULT_LIMITS.records + VAULT_LIMITS.folders),
+  })
+  .strict();
+export type BatchResult = z.infer<typeof batchResultSchema>;
+
 export const accountVaultSchema = vaultSnapshotSchema
   .extend({
     masterEnvelope: masterEnvelopeSchema,
     recoveryEnvelope: recoveryEnvelopeSchema,
+    trash: z.array(trashMetadataSchema).max(VAULT_LIMITS.records).default([]),
   })
   .superRefine((vault, context) => {
     for (const field of ["masterEnvelope", "recoveryEnvelope"] as const) {
@@ -138,11 +263,28 @@ export const accountVaultSchema = vaultSnapshotSchema
           message: "Stored envelope identity does not match the vault.",
         });
     }
+    const objects = new Map(
+      vault.objects.map((object) => [object.objectId, object]),
+    );
+    const trashIds = new Set<string>();
+    for (const [index, metadata] of vault.trash.entries()) {
+      if (
+        trashIds.has(metadata.objectId) ||
+        objects.get(metadata.objectId)?.kind !== "record"
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["trash", index],
+          message: "Invalid trash object identity.",
+        });
+      trashIds.add(metadata.objectId);
+    }
   });
 export type AccountVault = z.infer<typeof accountVaultSchema>;
 
 export const committedRequestSchema = z.union([
   vaultCreatedSchema,
   mutationResultSchema,
+  batchResultSchema,
 ]);
 export type CommittedRequest = z.infer<typeof committedRequestSchema>;

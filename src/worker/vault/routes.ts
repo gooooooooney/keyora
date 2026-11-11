@@ -1,15 +1,21 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
-import { createVaultSchema, objectMutationSchema } from "../../contracts/vault";
+import {
+  createVaultSchema,
+  objectBatchSchema,
+  objectMutationSchema,
+  VAULT_LIMITS,
+} from "../../contracts/vault";
 import { type AuthEnvironment, createAuth } from "../auth/service";
 import { readAccountIdentity } from "../auth/session";
 import { createAccountVault, readCommittedRequest } from "../db/account-vault";
+import { commitObjectBatch } from "../db/batches";
 import {
-  commitObjectMutation,
-  RequestIdReuseError,
-  VaultConflictError,
-} from "../db/mutations";
+  commitProductionObjectMutation,
+  VaultCapacityError,
+} from "../db/capacity";
+import { RequestIdReuseError, VaultConflictError } from "../db/mutations";
 import { readAccountVault } from "../db/snapshot";
 
 export const vaultRoutes = new Hono<{ Bindings: AuthEnvironment }>();
@@ -26,18 +32,25 @@ vaultRoutes.use(
       c.json({ error: { code: "VAULT_413", message: "请求内容过大" } }, 413),
   }),
 );
-vaultRoutes.use(
-  "/api/v1/vault/*",
-  bodyLimit({
-    maxSize: 256 * 1024,
-    onError: (c) =>
-      c.json({ error: { code: "VAULT_413", message: "请求内容过大" } }, 413),
-  }),
-);
+vaultRoutes.use("/api/v1/vault/*", async (c, next) => {
+  const size =
+    new URL(c.req.url).pathname === "/api/v1/vault/batches"
+      ? VAULT_LIMITS.batchBodyBytes
+      : 256 * 1024;
+  return bodyLimit({
+    maxSize: size,
+    onError: (context) =>
+      context.json(
+        { error: { code: "VAULT_413", message: "请求内容过大" } },
+        413,
+      ),
+  })(c, next);
+});
 vaultRoutes.all("*", async (c) => {
   const path = new URL(c.req.url).pathname;
   const root = path === "/api/v1/vault";
   const mutation = path === "/api/v1/vault/mutations";
+  const batch = path === "/api/v1/vault/batches";
   const request = /^\/api\/v1\/vault\/requests\/([^/]+)$/.exec(path);
   const fail = (status: 400 | 401 | 403 | 404 | 409 | 503) =>
     c.json(
@@ -57,7 +70,7 @@ vaultRoutes.all("*", async (c) => {
   if (
     !(
       (root && (c.req.method === "GET" || c.req.method === "POST")) ||
-      (mutation && c.req.method === "POST") ||
+      ((mutation || batch) && c.req.method === "POST") ||
       (request && c.req.method === "GET")
     )
   )
@@ -113,16 +126,37 @@ vaultRoutes.all("*", async (c) => {
         201,
       );
     }
+    if (batch) {
+      const parsed = objectBatchSchema.safeParse(body);
+      if (!parsed.success) return fail(400);
+      return c.json(
+        await commitObjectBatch(
+          c.env.KEYORA_DB,
+          account.accountId,
+          parsed.data,
+        ),
+      );
+    }
     const parsed = objectMutationSchema.safeParse(body);
     if (!parsed.success) return fail(400);
     return c.json(
-      await commitObjectMutation(
+      await commitProductionObjectMutation(
         c.env.KEYORA_DB,
         account.accountId,
         parsed.data,
       ),
     );
   } catch (error) {
+    if (error instanceof VaultCapacityError)
+      return c.json(
+        {
+          error: {
+            code: "VAULT_CAPACITY",
+            message: "密码库达到容量上限，请减少记录或内容后重试",
+          },
+        },
+        413,
+      );
     if (
       error instanceof VaultConflictError ||
       error instanceof RequestIdReuseError

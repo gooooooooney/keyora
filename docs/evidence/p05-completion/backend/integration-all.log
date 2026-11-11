@@ -1,0 +1,19 @@
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+Using secrets defined in .dev.vars
+
+ Test Files  7 passed (7)
+      Tests  70 passed (70)
+   Start at  09:00:41
+   Duration  38.04s (tests 76%, transform 18%, import 5%, worker 1%)
+
+    Isolate  7 workers spawned · ~807ms startup each (spawn + environment, per file)
+             at least ~4.84s faster with isolate: false — reuses workers across files instead of one per file
+

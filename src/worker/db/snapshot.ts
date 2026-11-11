@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   type AccountVault,
   accountVaultSchema,
+  trashMetadataSchema,
   type VaultSnapshot,
 } from "../../contracts/vault";
 import {
@@ -78,11 +79,16 @@ export async function readAccountVault(
   db: D1Database,
   accountId: AccountId,
 ): Promise<AccountVault | null> {
-  const [snapshotResult, envelopeResult] = await db.batch([
+  const [snapshotResult, envelopeResult, trashResult] = await db.batch([
     snapshotStatement(db, accountId),
     db
       .prepare(
         "SELECT e.master_envelope AS masterEnvelope,e.recovery_envelope AS recoveryEnvelope FROM vaults v LEFT JOIN vault_key_envelopes e ON e.vault_id=v.vault_id WHERE v.account_id=?",
+      )
+      .bind(accountId),
+    db
+      .prepare(
+        "SELECT o.object_id AS objectId,o.deleted_at AS deletedAt,o.purge_at AS purgeAt FROM vaults v JOIN vault_objects o ON o.vault_id=v.vault_id AND o.generation_id=v.active_generation_id WHERE v.account_id=? AND (o.deleted_at IS NOT NULL OR o.purge_at IS NOT NULL) ORDER BY o.object_id",
       )
       .bind(accountId),
   ]);
@@ -96,5 +102,6 @@ export async function readAccountVault(
     ...snapshot,
     masterEnvelope: JSON.parse(envelopes.masterEnvelope),
     recoveryEnvelope: JSON.parse(envelopes.recoveryEnvelope),
+    trash: trashResult.results.map((row) => trashMetadataSchema.parse(row)),
   });
 }

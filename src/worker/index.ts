@@ -31,4 +31,13 @@ app.onError((_error, context) =>
   ),
 );
 
-export default app;
+export default Object.assign(app, {
+  async scheduled(
+    _controller: ScheduledController,
+    env: AuthEnvironment,
+    context: ExecutionContext,
+  ) {
+    const { purgeExpiredTrash } = await import("./db/purge");
+    context.waitUntil(purgeExpiredTrash(env.KEYORA_DB));
+  },
+});

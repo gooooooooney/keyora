@@ -5,6 +5,7 @@ import migration from "../../../migrations/0001_p03.sql?raw";
 import authMigration from "../../../migrations/0002_p04.sql?raw";
 import passwordMigration from "../../../migrations/0003_p04_password.sql?raw";
 import vaultMigration from "../../../migrations/0004_p05_vault.sql?raw";
+import syncMigration from "../../../migrations/0005_p05_sync.sql?raw";
 import {
   accountVaultSchema,
   type CreateVault,
@@ -148,6 +149,7 @@ beforeAll(async () => {
     authMigration,
     passwordMigration,
     vaultMigration,
+    syncMigration,
   ]
     .join("\n")
     .split(";")
@@ -237,6 +239,7 @@ it("creates a complete empty vault preserving the real encrypted master and reco
     masterEnvelope: command.masterEnvelope,
     recoveryEnvelope: command.recoveryEnvelope,
     objects: [],
+    trash: [],
   });
   const response = await request();
   expect(response.headers.get("cache-control")).toBe("no-store");
