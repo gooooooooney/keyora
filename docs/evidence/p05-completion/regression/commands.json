@@ -1,0 +1,176 @@
+[
+  {
+    "name": "check",
+    "command": [
+      "pnpm",
+      "check"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 5.86
+  },
+  {
+    "name": "unit",
+    "command": [
+      "pnpm",
+      "test:unit"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 9.71
+  },
+  {
+    "name": "integration",
+    "command": [
+      "pnpm",
+      "test:integration"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 50.9
+  },
+  {
+    "name": "vectors",
+    "command": [
+      "pnpm",
+      "test:vectors"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 3.8
+  },
+  {
+    "name": "p03-acceptance",
+    "command": [
+      "pnpm",
+      "test:p03:acceptance"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 11.52
+  },
+  {
+    "name": "boundaries",
+    "command": [
+      "pnpm",
+      "test:boundaries"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.54
+  },
+  {
+    "name": "production-build",
+    "command": [
+      "pnpm",
+      "build:production"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 3.92
+  },
+  {
+    "name": "p04-build",
+    "command": [
+      "pnpm",
+      "build:p04"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 2.96
+  },
+  {
+    "name": "auth-browser",
+    "command": [
+      "pnpm",
+      "test:e2e:auth"
+    ],
+    "exitCode": 1,
+    "elapsedSeconds": 26.78
+  },
+  {
+    "name": "auth-browser",
+    "command": [
+      "pnpm",
+      "test:e2e:auth"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 21.98
+  },
+  {
+    "name": "demo-build",
+    "command": [
+      "pnpm",
+      "build"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 3.03
+  },
+  {
+    "name": "demo-browser",
+    "command": [
+      "pnpm",
+      "test:e2e"
+    ],
+    "exitCode": 143,
+    "signal": "SIGTERM",
+    "completed": false,
+    "log": "../repros/demo-incomplete.log"
+  },
+  {
+    "name": "demo-chromium",
+    "command": [
+      "pnpm",
+      "exec",
+      "playwright",
+      "test",
+      "--project",
+      "chromium"
+    ],
+    "exitCode": 0,
+    "passed": 31,
+    "skipped": 0,
+    "log": "demo-chromium.log"
+  },
+  {
+    "name": "demo-mobile-chromium",
+    "command": [
+      "pnpm",
+      "exec",
+      "playwright",
+      "test",
+      "--project",
+      "mobile-chromium"
+    ],
+    "exitCode": 0,
+    "passed": 31,
+    "skipped": 0,
+    "log": "demo-mobile-chromium.log"
+  },
+  {
+    "name": "demo-webkit",
+    "command": [
+      "pnpm",
+      "exec",
+      "playwright",
+      "test",
+      "--project",
+      "webkit"
+    ],
+    "exitCode": 0,
+    "passed": 30,
+    "skipped": 1,
+    "log": "demo-webkit.log"
+  },
+  {
+    "name": "check-final",
+    "command": [
+      "pnpm",
+      "check"
+    ],
+    "exitCode": 0,
+    "log": "check-final.log"
+  },
+  {
+    "name": "auth-baseline",
+    "command": [
+      "node",
+      "scripts/p05-auth-baseline.mjs"
+    ],
+    "head": "1102904ab4fd229d68bdc45e814bcc472c48b35f",
+    "exitCode": 0,
+    "log": "../logs/auth-baseline.log"
+  }
+]

@@ -1,87 +1,97 @@
-# P05 认证密文 API 验证
+# P05 完整密码库验收
 
-P04 的 [PR #5](https://github.com/gooooooooney/keyora/pull/5)已合并，基线为 `69ebecf3f2da55d47082f9e8a50c543c58290f3b`。用户授权继续使用 Codex 设计、实现与独立审阅。当前只完成 P05 的首个后端 API 单元，尚未完成整个 P05。
+本轮目标是完成 P05 剩余功能，再检查 [PR #6](https://github.com/gooooooooney/keyora/pull/6) 是否能够合并。用户已授权 Codex 分担设计、实现和独立审阅。当前本地功能、完整回归、性能、主线登录对照与录屏均已完成；最终独立审阅和新提交的 CI 仍待收尾。用户审阅实际交互后才能合并。
 
-## 已实现的单元
+主线为已合并 P04 的 `69ebecf3f2da55d47082f9e8a50c543c58290f3b`。后端批量写和 GC 提交为 `6854928`，客户端提交为 `32f9e86`，验收脚本提交为 `1102904`。产品 `src` Git tree 为 `39500adb048f3292e1c6638255fe8a06c09de821`。此前 `00eeefd` 的独立 PASS+NOTES 仅覆盖首个 API 单元，不能覆盖本轮完整实现。历史记录保存在 [API 验收](P05_API_VERIFICATION.md)。
 
-正式账户会话现在约束建库、完整密文快照读取、条件对象提交和已提交请求查询。会话、邀请与权限校验由 P04 和 P05 共用，公开账户响应不变。管理员没有其他用户密码库的额外权限，P03 测试 Cookie 和 Bearer 不提供正式接口权限。
+## 已实现的行为
 
-新增迁移只创建密钥封装表。建库在一个 D1 batch 中保存回执、当前代次、账户唯一库及两份封装。相同请求返回原结果，不同内容或跨操作复用 requestId 返回冲突。对象提交沿用 P03 原有实现。
+浏览器 Worker 持有库密钥、已提交模型和保存结果未知时的原密文请求。建库先展示恢复密钥，要求保存确认和末尾字符核对，之后才提交。登录密码和主密码分开。完整快照必须全部通过 AES-GCM、身份、版本、文件夹引用与回收站时间验证才会展示。
 
-完整快照在同一个读事务中读取封装和对象。缺失、损坏或身份版本不匹配的封装不会变成新用户状态。请求结果查询按账户和请求 ID 限定，保存的结果损坏或属于尚未支持的操作时安全失败。
+界面接入记录、搜索、收藏、文件夹、回收站、条件保存、冲突处理和前台刷新。刷新保留编辑基线与草稿。未知保存结果保留同一 requestId 和密文，先核对回执或重试原请求。锁定、闲置、跨标签页、账户失效、退出与路由卸载统一清理内容并终止 Worker，迟到回复不能重新展示秘密。
 
-协议形状、两份独立设计的选择与取舍见 [API 设计](P05_API_DESIGN.md)。
+文件夹删除与全部关联记录移到未分类使用同一原子批次。服务端按原架构接受 deletedAt/purgeAt 清理元数据，名称、凭据、备注、收藏及文件夹归属仍加密。scheduled handler 清理当前代次到期记录并原子递增库版本，恢复竞态安全跳过，重复执行无副作用。Cron 已写入配置，本轮没有执行部署。
 
-## 先失败，再通过
+正式写入限制为 5000 条记录、200 个文件夹、单个 ciphertext 128 KiB、当前代次 ciphertext 加 nonce 8 MiB、批量正文 16 MiB。这里按存储的 base64url ASCII 字符计算密文字节。JSON SQL 绑定按 UTF-8 分块，不超过 1,000,000 字节。旧单对象接口也受相同容量约束。详见 [完成设计](P05_COMPLETION_DESIGN.md)。
 
-实施前针对正式密码库根接口执行验收。预期无账户会话返回 401，基线实际返回 404。原始记录见 [api-before.log](evidence/p05-api/api-before.log)。新增的同名验收现在通过。
+## 实际运行结果
 
-这证明基线尚无该接口，不把产品尚未实现记为认证故障。测试使用真实 Hono 应用与 Workers 运行时。
+完整回归串行执行，避免 KDF 与浏览器、构建互相争用 CPU。原始命令和结果见 [回归命令](evidence/p05-completion/regression/commands.json)。
 
-## 运行验证
+| 验证 | 结果与证据 |
+| --- | --- |
+| `pnpm check` | 格式、类型和客户端依赖边界通过，[最终日志](evidence/p05-completion/regression/check-final.log)。 |
+| `pnpm test:unit` | 47 项通过，[日志](evidence/p05-completion/regression/unit.log)。 |
+| `pnpm test:integration` | 70 项真实 Workers/D1 测试通过，[日志](evidence/p05-completion/regression/integration.log)。 |
+| `pnpm test:vectors` | 4 项独立协议向量通过，[日志](evidence/p05-completion/regression/vectors.log)。 |
+| `pnpm test:p03:acceptance` | 10 项 D1 和 3 项加密、备份验收通过，[日志](evidence/p05-completion/regression/p03-acceptance.log)。 |
+| `pnpm test:boundaries` | 实际构建拒绝 Worker 与 demo 跨界导入，[日志](evidence/p05-completion/regression/boundaries.log)。 |
+| production、P04、demo 构建 | 均通过，命令分别留在回归记录中。 |
+| `pnpm test:e2e:auth` | Chromium、WebKit 共 12 项通过，[日志](evidence/p05-completion/regression/auth-browser.log)。该旧页面合同测试替代账户 HTTP。 |
+| demo 与浏览器协议向量 | 桌面 Chromium 31 项、手机 Chromium 31 项、WebKit 30 项通过。WebKit 原有的剪贴板场景跳过 1 项。见三个 `regression/demo-*.log`。 |
+| `pnpm test:e2e:sync --project chromium` | 10 项真实完整流程通过，[结果](evidence/p05-completion/results-functional-chromium.json)与[源码摘要](evidence/p05-completion/runtime-functional-chromium.json)。 |
+| `pnpm test:e2e:sync --project webkit` | 10 项真实完整流程通过，[结果](evidence/p05-completion/results-functional-webkit.json)与[源码摘要](evidence/p05-completion/runtime-functional-webkit.json)。 |
 
-实现后本地执行结果如下，均使用虚构数据。
+P05 浏览器测试使用实际构建的 Cloudflare Worker、本地 HTTPS、真实 Better Auth Cookie、浏览器加密 Worker 与隔离本地 D1。只对实际响应延迟或丢弃来注入传输错误，不替代认证、加密或存储。测试模式使用独立临时 config、envDir 和数据库路径，不加载真实 `.env`、`.dev.vars` 或用户数据库。
 
-- `pnpm check` 通过，包含格式、类型与浏览器依赖边界。
-- `pnpm test:integration` 的 55 项测试通过，其中新增密码库 API 24 项。
-- `pnpm test:unit` 的 24 项测试通过，包括 HTTP 测试封装的 Node 解封装验证。
-- `pnpm test:vectors` 的 4 项独立协议向量通过。
-- `pnpm test:p03:acceptance` 的 13 项验收通过。
-- `pnpm build:p04` 和 `pnpm build:production` 通过。
-- `pnpm test:e2e:auth` 的 Chromium、WebKit 共 12 项账户页面回归通过，构建与浏览器测试串行执行。
-- `pnpm test:boundaries` 通过，覆盖实际构建拒绝 Worker 和 demo 跨界导入。
+两个完整功能运行的源码摘要均为 `0fba6d302ac1ef60fead39fdacf1c99665da8ae91f829627da449e46605d01fd`，各自运行前后不变。之后同步了旧账户测试的偏好存储断言、关闭专用性能运行中的视频编码，并新增单独的主线登录基线脚本；产品源码没有改变。功能命令每个浏览器有 2 项专用性能、录屏跳过，它们用单独命令执行。
 
-日志位于 [evidence/p05-api](evidence/p05-api/)。页面回归仍替代账户 HTTP，仅证明页面合同。新增 API 集成测试使用真实 Better Auth 登录、密码校验和本地 D1，没有替代账户 HTTP 或存储。
+## 十条现场场景
 
-## 新增 API 验收
+场景由完整浏览器流程与后端故障、竞态测试共同覆盖，不用页面截图代替数据库断言。
 
-新增集成测试从正式应用入口驱动以下行为。
+| Lane | 实际证明 |
+| --- | --- |
+| 1 | 共用登录、账户安全与权限合同回归通过，正式入口登录后需要单独建库或解锁。主线没有正式密码库 API，不能编造新增能力的前后速度比。 |
+| 2 | 两个独立浏览器 context 分别真实登录与解锁，读取同一条已保存记录。 |
+| 3 | 一方保存后另一方刷新仍保留原草稿与基线，显示冲突，显式选择后另点保存。旧版本并发与批次失败由真实 D1 断言补充。 |
+| 4 | 先让实际 POST 提交，再丢弃响应。重试请求体逐字一致，requestId 不变，数据库只有一次写入。 |
+| 5 | 断网及账户焦点核对失败保留草稿。锁定后清除内容与浏览器中未保存状态。 |
+| 6 | 实际 Worker 已生成但被延迟的解密回复，在手动锁定后送达，界面仍保持锁定。 |
+| 7 | 另一真实成员或管理员不能读、写、删或查询该库回执。数据库及响应均按可信会话账户隔离。 |
+| 8 | 删除文件夹后账号移到未分类。1000 条批量转移逐条解密核对；过期批次、并发修改和每个 SQL 失败点都不留下部分写入。 |
+| 9 | 回收站恢复、永久删除与到期清理正确。Cron 的重复执行、失败回滚和恢复竞态分别有真实 D1 测试。 |
+| 10 | 刷新、路由、跨标签页、闲置和会话撤销遵守锁定。新增文件夹草稿也参与离页保护。 |
 
-1. 建库前返回空状态。建库后读回两个真实封装及空对象快照。
-2. 并发相同建库返回同一结果，并发不同建库仅一次成功，未留下多余代次或回执。
-3. 对回执、代次、密码库和封装的四个写入位置分别注入真实 SQL 失败，所有业务表无残留，原请求可重试成功。
-4. 对象使用真实 AES-GCM 加密。读回密文能解密为原虚构内容，重试不增加版本，建库回执在之后的对象提交后保持不变。
-5. 两个同版本对象提交仅一次成功。并发读取不出现对象数量与当前版本错配。
-6. 普通成员与管理员的快照、密文写入和回执互相隔离。标识碰撞不会返回他人状态。
-7. 缺失、撤销、停用邀请、缺失角色及 P03 测试会话均无法访问所有正式密码库操作。
-8. 错误来源、跨站写入、畸形 JSON、错误方法、明文字段、封装身份或版本错误、非规范编码和超限正文被拒绝。
-9. 已有库的封装缺失、损坏或版本错配时返回 503。损坏、未支持或请求身份错误的回执同样返回 503，不伪装成空库或未知请求。
-10. 检查实际业务表、提交内容、响应和应用日志，确认无虚构主密码、恢复口令或记录密码标记。解密读回内容证明写入不是空操作。
+运行期间检查实际请求、业务表、日志和浏览器持久存储，未发现虚构秘密标记；正向解密确认存入的确实是对应内容。浏览器只允许持久化主题和闲置时长。关键截图位于 [审阅目录](evidence/p05-completion/review/)。
 
-测试不是远程 D1、真实设备、完整前端解锁或穷尽并发交错的证明。固定请求 ID 与库密钥只存在于公开的虚构测试 fixture，不用于产品建库。
+## 1000 条记录的本地性能
 
-## 客户端 KDF 与服务器测试的边界
+`pnpm test:e2e:sync:perf` 通过。实际 1000 条记录，每次保存都有 POST 200、一次版本增长及确认后的明文；另一 context 通过计时开始后发起的 GET 读取全部 1000 个对象并实际解密，再显示更新。保存与显式刷新交替采样各 5 次，失败数为 0。
 
-首次集成尝试在 Workers 中调用客户端 Argon2id，因 workerd 禁止动态 `WebAssembly.compile` 失败。保留 [原始失败](evidence/p05-api/workerd-kdf-failure.log)。未放宽运行时限制或降低参数。
+| 路径 | 中位数 | 范围 | 本地预算 |
+| --- | --- | --- | --- |
+| 保存确认 | 437 ms | 414 至 991 ms | 不超过 2000 ms，通过。 |
+| 第二 context 显式刷新 | 395 ms | 390 至 436 ms | 不超过 2000 ms，通过。 |
 
-改为用 [fixture 生成器](../tests/integration/vault/generate-fixtures.mjs)在 Node 中生成真实的初始 keyRevision 1 封装。Node 单元测试验证同一封装的 master 和 recovery 能得到预期库密钥。Workers 检查存储读回的封装逐字段一致，并实际执行对象 AES-GCM 加解密。
+原始值、版本、数量、状态和逐请求耗时见 [samples.json](evidence/p05-completion/performance/samples.json)。测量包括加密、认证、HTTP、D1、完整解密与明文展示，排除准备数据、KDF 解锁、Node 解析及单独 profiling。DOM 按钮实际启用并激活，避免切换 OS 焦点触发额外自动刷新。专用性能运行关闭视频，其他浏览器验证仍录制。
 
-```sh
-node tests/integration/vault/generate-fixtures.mjs
-pnpm test:unit
-pnpm test:integration
-```
+另一次完整刷新 [trace](evidence/p05-completion/performance/refresh-profile.json) 中主渲染线程 RunTask 累计 174 ms，DedicatedWorker 为 55 ms。这是活动成本证据，不能单凭它确定唯一因果瓶颈。没有作出加速或回归百分比结论。测量机器为 2 核、本地 Chromium 与 HTTPS/workerd D1；它不代表远程 D1、物理 iPhone 或最终设备 KDF 预算。
 
-生成器使用随机 salt 与 nonce，重跑会更新密文 fixture，随后需要格式检查与测试。这不是确定性密码学向量的替代；独立 libargon2/Python 向量仍由 `pnpm test:vectors` 验证。
+## 主线共有能力的参考基线
 
-## 审阅与交付状态
+`node scripts/p05-auth-baseline.mjs` 在已提交、源码干净的 `1102904ab4fd229d68bdc45e814bcc472c48b35f` 上通过。它直接从 Git tree 编译主线 `69ebecf` 与当前版本，使用同一个 Node HTTPS 适配器、隔离真实 workerd D1、同形状虚构成员、真实密码和 Cookie，交替记录各 5 次登录与会话读取。每次返回 200，实际 D1 会话数准确增加 1，失败为 0。见 [原始基线](evidence/p05-completion/auth-baseline/samples.json)和 [执行日志](evidence/p05-completion/logs/auth-baseline.log)。
 
-源码提交 `00eeefd2f68c410729afca4796d69d6f62b82be9` 的 [CI](https://github.com/gooooooooney/keyora/actions/runs/42585721274)已通过，未参与设计和实现的 Codex 执行者给出 [PASS+NOTES](https://github.com/gooooooooney/keyora/pull/6#issuecomment-6735631677)，没有阻塞发现。独立执行者复跑静态检查、55 项集成、24 项单元、4 项向量、13 项 P03 验收、12 项页面回归及构建边界，并比较基线与当前公开会话合同。详见 [完整审阅记录](evidence/p05-api/independent-verdict.md)和 [CI 原始状态](evidence/p05-api/ci-reviewed-head.json)。
+登录中位数为主线289ms、当前305ms，范围分别271至355ms、278至335ms。会话读取中位数54ms、76ms，范围47至80ms、53至94ms。范围重叠，且独立 Node profile 不包含原生密码学线程和独立 D1 进程，不能确定因果瓶颈或声称性能改善。这是共用能力的本地传输参考，与上方实际 Worker/浏览器的密码库预算分开。
 
-[额外 HTTPS 探针](evidence/p05-api/independent-https.log)通过 Node HTTPS adapter 驱动实际应用与隔离本地 workerd D1，覆盖真实 Cookie 认证、根路径与子路径、正文限制、Fetch Metadata、密文持久化及解密、写入后建库回执不变、缺失回执、封装 vaultId 错配和回执身份错配。它是传输层补充证据，不冒充部署后的 Workers 或浏览器解锁流程。
+主线密码库接口在有、无真实会话时均为404；当前版本有会话返回200/null，无会话返回401。新增保存、解密与刷新没有对应主线能力，因此采用绝对预算，不编造速度比。
 
-独立审阅第一次单元测试在同时运行其他测试和构建的负载下超过 5 秒，见 [原始超时](evidence/p05-api/independent-unit-contention.log)。相同代码串行重跑 24 项通过，见 [串行结果](evidence/p05-api/independent-unit-serial.log)。原始 CI 也通过，因此未扩大超时、降低 KDF 成本或修改已验证实现。四次 Argon2id 解封装集中在一条测试中，仍是高竞争负载下的测试预算风险。若 CI 重现，再按独立封装场景拆分测试。
+## 交互审阅材料
 
-补充 HTTPS 脚本第一次因自定义 DNS 回调的地址格式失败，修正探针并使用新的隔离 D1 路径后通过。这是探针配置错误，未修改产品实现。审阅者核对过决策行与当前工作区会话记录，没有发现未证实的通过声明。
+[实际录屏](evidence/p05-completion/review/flow.mp4)为 H.264、1280 × 800、43.08 秒。已抽帧检查保存成功、断网结果未知草稿、锁定后内容清除。桌面与手机的浅色、深色、详情及冲突截图均已生成并检查；用户交互审阅仍单独等待。录屏和性能运行的源码摘要均为 `104a8f49363eb24f37e50f314de239c68e75bcf130af01dc9c29e2780e3e0538`，运行前后不变。
 
-审阅后的补充仅归档文档和证据，不改变源码、测试、迁移或构建配置。最新 head 的 CI 状态以 [PR #6](https://github.com/gooooooooney/keyora/pull/6) 为准。PR 保持打开，不自动合并。独立注释检查已覆盖最终 15 个源码、迁移与测试文件，包括 fixture 生成器与 Node 测试。删除数为 0，没有 suppression、MUST KILL 或 REVIEW 保留项。这不代替正确性审阅。
+## 保留的失败与修正
 
-本单元不改变页面交互，因此没有新的产品界面录屏。没有部署、执行远程迁移或访问实际管理员凭据。
+- [文件夹草稿原始失败](evidence/p05-completion/repros/folder-draft-before.log)直接跳到安全页面。修复统一派生账号与文件夹草稿的 dirty 状态，取消离开保留、确认离开清除并锁定。两个浏览器均通过。
+- 原新增“保存时切换分类”测试等待一个正确禁用的控件，造成两端超时。测试现在断言忙碌期间无法切换、原草稿保留，真实确认后才切换，仍检查仅一次写入和版本增长。[原始失败](evidence/p05-completion/repros/initial-browser-failures.log)保留。
+- 一次 WebKit 虚拟快进后解锁超过 20 秒，原因未证实；相同测试单独运行通过。新闲置探针只推进日期并等待真实定时器，保留实际解锁断言。[事件记录](evidence/p05-completion/repros/idle-scheduling.json)证明旧 Worker 关闭、新 Worker 创建和真实 200 请求。没有增加超时或修改产品锁定逻辑。
+- 两次长任务被环境以 SIGTERM 中断，不能记为通过。保留原始输出，按浏览器拆分后分别取得完整退出结果，测试行为与预算不变。
+- 旧账户页面断言要求存储完全为空，与 P05 允许的两个偏好项不符。[原始失败](evidence/p05-completion/repros/auth-preferences-before.log)保留。新断言只接受确切主题和闲置时长，仍拒绝额外内容。
 
-## P05 仍待完成
+## 审阅与剩余门槛
 
-客户端 Worker 中的建库与解锁、恢复密钥保存确认、锁定时清理和旧异步结果失效、记录编辑、文件夹批量修改、回收站、草稿与冲突界面、焦点刷新和多设备现场验收仍未接入。全库配额、回执保留与清理、远程压力和性能也未定稿。
+[注释检查](evidence/p05-completion/comment-review.md)覆盖 55 个文件，没有注释、抑制、MUST KILL 或 REVIEW 项。随后仅增加明确的测试断言、性能视频选项及基线脚本。[新增脚本注释检查](evidence/p05-completion/baseline-comment-review.md)同样为0。它不代替功能或安全审阅。[静态设计扫描](evidence/p05-completion/design-detector.log)只提示 Geist 字体过于常见；用户已固定该视觉风格，故保留。扫描不包含运行时对比度审计。
 
-P03 真机性能与最终 KDF 参数仍待用户后续验证。P04 的认证并发故障与区域性能仍未验证。P07 独立安全评审继续阻断真实密码数据开放。合并 P04、开始 P05 或通过本地 API 测试都不能替代这些门槛。
+完整 P05 的新独立 Codex 审阅与新提交 CI 仍待执行。用户还需审阅截图与 30 至 60 秒成功、失败流程录屏，然后决定合并。P03 真机和最终 KDF 参数、P04 区域与压力性能、回执保留清理政策、P07 独立安全评审和真实数据批准保持单列。本轮没有部署、远程迁移或访问实际账户。
 
-决策记录见 [decisions.tsv](evidence/p05-api/decisions.tsv)。Make Operations Idempotent 促成稳定回执与失败回滚。Test Behavior, Not Implementation 促成真实登录、数据库状态和解密结果断言。Build the Lever 促成可重跑的真实封装生成器。Prove It Works 促成实际运行与原始日志核对。
+[决策记录](evidence/p05-api/decisions.tsv)保留选择与反例。Model the Domain 促成任务级 Worker 与统一草稿状态。Make Operations Idempotent 促成稳定密文请求与回执。Prove It Works 促成真实 Cookie、D1、解密和界面断言。Explain the Number 促成工作量检查、原始样本与单独 trace，并限制性能结论。

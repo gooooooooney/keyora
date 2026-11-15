@@ -1,0 +1,20 @@
+$ vitest run --config vitest.p03-d1.config.ts && vitest run --config vitest.p03-backup.config.ts
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+Using secrets defined in .dev.vars
+
+ Test Files  1 passed (1)
+      Tests  10 passed (10)
+   Start at  02:15:44
+   Duration  5.04s (transform 47%, tests 34%, import 18%, worker 1%)
+
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+
+ Test Files  2 passed (2)
+      Tests  3 passed (3)
+   Start at  02:15:50
+   Duration  4.62s (tests 94%, import 5%, transform 1%)
+

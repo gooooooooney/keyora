@@ -1,0 +1,41 @@
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:531637) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 31 tests using 1 worker
+
+(node:531667) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [chromium] › tests/e2e/demo/experience.spec.ts:22:1 › creates, searches and edits multiple accounts for one site (2.1s)
+  ✓   2 [chromium] › tests/e2e/demo/experience.spec.ts:44:1 › offline saves retain the draft and succeed only after retry (2.0s)
+  ✓   3 [chromium] › tests/e2e/demo/experience.spec.ts:61:1 › conflicts show both versions and require an explicit choice (1.7s)
+  ✓   4 [chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (1.5s)
+  ✓   5 [chromium] › tests/e2e/demo/experience.spec.ts:96:1 › discarding a pending save leaves the stored record unchanged (2.9s)
+  ✓   6 [chromium] › tests/e2e/demo/experience.spec.ts:128:1 › favorites and trash support restore and confirmed permanent deletion (2.3s)
+  ✓   7 [chromium] › tests/e2e/demo/experience.spec.ts:152:1 › folder deletion keeps accounts and moves them to uncategorized (1.2s)
+  ✓   8 [chromium] › tests/e2e/demo/experience.spec.ts:174:1 › first-time setup requires email verification and recovery-key acknowledgement (2.7s)
+  ✓   9 [chromium] › tests/e2e/demo/experience.spec.ts:204:1 › forgotten master password recovery preserves the original vault (1.5s)
+  ✓  10 [chromium] › tests/e2e/demo/experience.spec.ts:227:1 › backup restoration validates first and keeps current data on write failure (3.4s)
+  ✓  11 [chromium] › tests/e2e/demo/experience.spec.ts:274:1 › corrupt backups cannot replace the vault (1.1s)
+  ✓  12 [chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 切换 cancels its result (763ms)
+  ✓  13 [chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 忘记主密码？ cancels its result (688ms)
+  ✓  14 [chromium] › tests/e2e/demo/experience.spec.ts:315:1 › a delayed save cannot survive a lock and drafts are purged (4.8s)
+  ✓  15 [chromium] › tests/e2e/demo/experience.spec.ts:333:1 › idle timeout and other tabs both lock an unlocked vault (1.5s)
+  ✓  16 [chromium] › tests/e2e/demo/experience.spec.ts:353:1 › copy failure is explicit and dark theme persists without secret storage (1.4s)
+  ✓  17 [chromium] › tests/e2e/demo/experience.spec.ts:374:1 › CSV export reauthenticates and excludes the recycle bin (1.1s)
+  ✓  18 [chromium] › tests/e2e/demo/experience.spec.ts:396:1 › updates the master password and can rotate the recovery path (2.0s)
+  ✓  19 [chromium] › tests/e2e/demo/experience.spec.ts:431:1 › account deletion reauthenticates, confirms and clears the demo (1.1s)
+  ✓  20 [chromium] › tests/e2e/demo/experience.spec.ts:448:1 › loading and rate-limit scenarios expose recoverable errors (1.6s)
+  ✓  21 [chromium] › tests/e2e/demo/experience.spec.ts:467:1 › copies the password through the browser clipboard (1.0s)
+  ✓  22 [chromium] › tests/e2e/demo/experience.spec.ts:485:1 › keyboard search and dark mobile layouts remain usable (1.0s)
+  ✓  23 [chromium] › tests/e2e/demo/experience.spec.ts:503:1 › the simulated second device reads saved records (1.7s)
+  ✓  24 [chromium] › tests/e2e/demo/experience.spec.ts:519:1 › logout invalidates the account session in another demo tab (1.5s)
+  ✓  25 [chromium] › tests/e2e/foundation.spec.ts:4:1 › shows the demo warning without horizontal overflow (777ms)
+  ✓  26 [chromium] › tests/e2e/foundation.spec.ts:18:1 › unlocks a deep route and clears shown secrets on refresh (1.1s)
+  ✓  27 [chromium] › tests/e2e/foundation.spec.ts:37:1 › resets changed example data and returns to the locked state (1.7s)
+  ✓  28 [chromium] › tests/e2e/foundation.spec.ts:48:1 › manual lock clears details and masks the password after re-unlock (1.2s)
+  ✓  29 [chromium] › tests/e2e/foundation.spec.ts:60:1 › API navigation is JSON, never the SPA fallback (267ms)
+  ✓  30 [chromium] › tests/e2e/foundation.spec.ts:67:1 › demo operations make no external requests (1.0s)
+  ✓  31 [chromium] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (3.2s)
+
+  31 passed (55.9s)

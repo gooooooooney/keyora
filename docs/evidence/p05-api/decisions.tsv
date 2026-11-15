@@ -7,3 +7,10 @@ ts	phase	decision	why	evidence	result
 2026-11-11T03:59:38Z	completion-frame	继续完成整个 P05 并判定能否合并，不自动合并或部署	用户已将目标从首个 API 单元扩展为 P05 剩余全部功能，不能沿用旧 API 审阅覆盖新代码	docs/IMPLEMENTATION_PLAN.md	基线 fc884908441d35b705689918a8e6987a270d8f6d，完整阶段未完成
 2026-11-11T04:11:37Z	completion-design	选任务级 Worker 和有界原子批量写，恢复原架构公开 GC 时间与 Cron	两份草案比较后集中同步所有权；原架构已接受时间元数据，不能擅自改成仅解锁时清理	docs/P05_COMPLETION_DESIGN.md	合同选定，待实际 SQL 与浏览器证明
 2026-11-11T09:07:16Z	completion-backend	批量操作、原子 GC 和兼容旧写入的容量边界已通过后端验证	修正竞态夹具及大容量测试观测方式，不加超时；验证全部1000条转移记录和 GC 回执身份	docs/evidence/p05-completion/backend/report.md	70集成+13验收通过；浏览器与全阶段验收待完成
+2026-11-15T02:12:47Z	completion-draft	以账号和文件夹草稿共同决定离页保护，删除分散的 dirty 赋值	真实 Chromium 先复现文件夹名称静默丢失，修复后完整10场景通过；取消保留、确认清除并锁定	docs/evidence/p05-completion/repros/folder-draft-before.log	Chromium通过，WebKit完整回归进行中
+2026-11-15T02:12:47Z	completion-observation	闲置探针只推进日期并等待真实间隔触发，保留实际解锁断言	WebKit一次虚拟快进后超时原因未证实；原测试单独通过；新探针直接记录 Worker 关闭、新建及真实200请求	docs/evidence/p05-completion/repros/idle-scheduling.json	不增加超时、不改产品锁定逻辑，保留原始失败
+2026-11-15T02:12:47Z	completion-design-check	保留项目明确指定的 Geist 字体	静态设计扫描仅提示通用字体偏好，现有 DESIGN.md 与用户 Vercel 风格要求优先；手机详情、冲突和桌面深色已目视检查	docs/evidence/p05-completion/design-detector.log	静态扫描不覆盖运行时对比度，不冒充完整可访问性审计
+2026-11-15T02:36:25Z	completion-runtime	20项真实流程、47单元70集成4向量13验收及旧入口回归通过	账户页面仅持久化两个明确允许的偏好；保留旧断言红灯与长任务SIGTERM，按浏览器取得完整退出结果	docs/P05_VERIFICATION.md	产品src树39500adb；新独立审阅与CI仍待完成
+2026-11-15T02:36:25Z	completion-performance	1000条真实库五次保存确认中位数437ms、显式刷新395ms满足本地2秒预算	每次真实200和版本增长、1000条完整解密；保留范围与单独trace；不声称远程性能或唯一瓶颈	docs/evidence/p05-completion/performance/samples.json	零失败，仅本地预算通过
+2026-11-15T02:36:25Z	completion-baseline	固定主线与1102904交替真实登录各五次并核对新增D1会话	Node HTTPS共有能力参考不混用实际Worker/浏览器密码库预算；主线vault404，不能编造新增能力速度比	docs/evidence/p05-completion/auth-baseline/samples.json	通过；性能差异因果归因未定，不声称加速
+2026-11-15T02:36:25Z	completion-review-material	归档43.08秒成功、断网草稿、锁定录屏和两端浅深色截图	直接抽帧检查实际保存成功与锁定状态，补静态设计及56文件注释检查	docs/evidence/p05-completion/review/flow.mp4	用户交互审阅尚未完成，不能自动合并

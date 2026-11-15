@@ -1,0 +1,46 @@
+$ vite build --mode p04
+vite v8.3.6 building keyora_p04_test environment for p04...
+transforming...
+✓ 771 modules transformed.
+rendering chunks...
+Using secrets defined in .dev.vars
+computing gzip size...
+dist/keyora_p04_test/.dev.vars                                            0.26 kB
+dist/keyora_p04_test/wrangler.json                                        1.51 kB │ gzip:   0.76 kB
+dist/keyora_p04_test/.vite/manifest.json                                  6.78 kB │ gzip:   0.93 kB
+dist/keyora_p04_test/assets/kysely-adapter-BrFPQXrY.js                    0.08 kB │ gzip:   0.09 kB
+dist/keyora_p04_test/index.js                                             1.31 kB │ gzip:   0.70 kB
+dist/keyora_p04_test/assets/password-B4KULRxl.js                          1.57 kB │ gzip:   0.82 kB
+dist/keyora_p04_test/assets/provision-SDlSh-1y.js                         2.07 kB │ gzip:   0.91 kB
+dist/keyora_p04_test/assets/purge-DNTSw5MK.js                             2.14 kB │ gzip:   0.82 kB
+dist/keyora_p04_test/assets/bun-sqlite-dialect-DN2jcl8c-EI-WANbz.js       3.21 kB │ gzip:   1.14 kB
+dist/keyora_p04_test/assets/node-sqlite-dialect-BRo8i_lr.js               3.21 kB │ gzip:   1.13 kB
+dist/keyora_p04_test/assets/routes-C2zyGp8W.js                            4.68 kB │ gzip:   1.97 kB
+dist/keyora_p04_test/assets/d1-sqlite-dialect-BgJMzZQp-Dqzymg8c.js        5.32 kB │ gzip:   1.80 kB
+dist/keyora_p04_test/assets/session-5Ausvo0i.js                           5.50 kB │ gzip:   2.19 kB
+dist/keyora_p04_test/assets/dist-CTl5lxfK.js                             14.91 kB │ gzip:   4.15 kB
+dist/keyora_p04_test/assets/routes-BhvtcDrV.js                           34.13 kB │ gzip:   7.84 kB
+dist/keyora_p04_test/assets/dist-BOULJcOt.js                             57.68 kB │ gzip:  15.81 kB
+dist/keyora_p04_test/assets/protocol-Dqn7KZCz.js                        187.55 kB │ gzip:  41.54 kB
+dist/keyora_p04_test/assets/sqlite-introspector-_wy6Ac6e-q5VNTytz.js    285.00 kB │ gzip:  47.64 kB
+dist/keyora_p04_test/assets/service-DX2TVD9o.js                       1,262.91 kB │ gzip: 277.96 kB
+
+✓ built in 476ms
+vite v8.3.6 building client environment for p04...
+transforming...
+✓ 2241 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.assetsignore                                   0.02 kB
+dist/client/index.html                                      0.59 kB │ gzip:   0.41 kB
+dist/client/assets/geist-latin-400-normal-B40WzpMT.woff2   12.95 kB
+dist/client/assets/geist-latin-500-normal-CTWBw9NS.woff2   13.29 kB
+dist/client/assets/geist-latin-600-normal-CSETrqM2.woff2   13.37 kB
+dist/client/assets/geist-latin-400-normal-akEymXtG.woff    16.76 kB
+dist/client/assets/geist-latin-500-normal-BDXIbFrL.woff    17.10 kB
+dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
+dist/client/assets/vault.worker-Dwv_noDQ.js               141.22 kB
+dist/client/assets/index-CTHmO2CW.css                      26.83 kB │ gzip:   5.78 kB
+dist/client/assets/index-Cagtcj8Z.js                      457.80 kB │ gzip: 139.79 kB
+
+✓ built in 812ms

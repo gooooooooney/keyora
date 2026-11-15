@@ -1,0 +1,41 @@
+[WebServer] $ [WebServer] vite preview --host 0.0.0.0
+[WebServer] (node:532240) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 31 tests using 1 worker
+
+(node:532274) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:22:1 › creates, searches and edits multiple accounts for one site (2.2s)
+  ✓   2 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:44:1 › offline saves retain the draft and succeed only after retry (2.1s)
+  ✓   3 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:61:1 › conflicts show both versions and require an explicit choice (2.7s)
+  ✓   4 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:80:1 › leaving a dirty editor requires confirmation (1.8s)
+  ✓   5 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:96:1 › discarding a pending save leaves the stored record unchanged (2.6s)
+  ✓   6 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:128:1 › favorites and trash support restore and confirmed permanent deletion (2.3s)
+  ✓   7 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:152:1 › folder deletion keeps accounts and moves them to uncategorized (1.4s)
+  ✓   8 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:174:1 › first-time setup requires email verification and recovery-key acknowledgement (2.5s)
+  ✓   9 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:204:1 › forgotten master password recovery preserves the original vault (1.9s)
+  ✓  10 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:227:1 › backup restoration validates first and keeps current data on write failure (3.4s)
+  ✓  11 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:274:1 › corrupt backups cannot replace the vault (1.2s)
+  ✓  12 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 切换 cancels its result (869ms)
+  ✓  13 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:297:3 › leaving a pending unlock via 忘记主密码？ cancels its result (968ms)
+  ✓  14 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:315:1 › a delayed save cannot survive a lock and drafts are purged (5.3s)
+  ✓  15 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:333:1 › idle timeout and other tabs both lock an unlocked vault (2.2s)
+  ✓  16 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:353:1 › copy failure is explicit and dark theme persists without secret storage (1.9s)
+  ✓  17 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:374:1 › CSV export reauthenticates and excludes the recycle bin (1.4s)
+  ✓  18 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:396:1 › updates the master password and can rotate the recovery path (2.1s)
+  ✓  19 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:431:1 › account deletion reauthenticates, confirms and clears the demo (1.4s)
+  ✓  20 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:448:1 › loading and rate-limit scenarios expose recoverable errors (1.6s)
+  ✓  21 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:467:1 › copies the password through the browser clipboard (1.0s)
+  ✓  22 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:485:1 › keyboard search and dark mobile layouts remain usable (984ms)
+  ✓  23 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:503:1 › the simulated second device reads saved records (1.5s)
+  ✓  24 [mobile-chromium] › tests/e2e/demo/experience.spec.ts:519:1 › logout invalidates the account session in another demo tab (1.5s)
+  ✓  25 [mobile-chromium] › tests/e2e/foundation.spec.ts:4:1 › shows the demo warning without horizontal overflow (539ms)
+  ✓  26 [mobile-chromium] › tests/e2e/foundation.spec.ts:18:1 › unlocks a deep route and clears shown secrets on refresh (1.4s)
+  ✓  27 [mobile-chromium] › tests/e2e/foundation.spec.ts:37:1 › resets changed example data and returns to the locked state (1.9s)
+  ✓  28 [mobile-chromium] › tests/e2e/foundation.spec.ts:48:1 › manual lock clears details and masks the password after re-unlock (1.4s)
+  ✓  29 [mobile-chromium] › tests/e2e/foundation.spec.ts:60:1 › API navigation is JSON, never the SPA fallback (457ms)
+  ✓  30 [mobile-chromium] › tests/e2e/foundation.spec.ts:67:1 › demo operations make no external requests (1.4s)
+  ✓  31 [mobile-chromium] › tests/e2e/p03/protocol-vectors.spec.ts:5:1 › decrypts the independent complete protocol vectors in the browser (3.1s)
+
+  31 passed (1.0m)
