@@ -1,0 +1,26 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "keyora-p05-test",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-11-06",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api", "/api/*"]
+  },
+  "vars": {
+    "AUTH_SECRET": "fictional-p05-browser-signing-secret-not-for-deployment",
+    "AUTH_ORIGIN": "https://localhost:4175"
+  },
+  "secrets": { "required": [] },
+  "d1_databases": [
+    {
+      "binding": "KEYORA_DB",
+      "database_name": "keyora-p05-fictional",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
