@@ -1,0 +1,18 @@
+{"label":"record foreign vaultId","parse":false,"result":"error","code":"integrity","view":"locked","objects":2}
+{"label":"record foreign generationId","parse":false,"result":"error","code":"integrity","view":"locked","objects":2}
+{"label":"folder foreign vaultId","parse":false,"result":"error","code":"integrity","view":"locked","objects":2}
+{"label":"folder foreign generationId","parse":false,"result":"error","code":"integrity","view":"locked","objects":2}
+{"label":"coherent record and folder","parse":true,"result":"result","view":"open","objects":2}
+{"label":"coherent record and folder then mixed refresh","result":"error","code":"integrity","view":"locked"}
+{"label":"root vaultId","parse":false,"result":"error","code":"integrity","view":"locked","objects":1}
+{"label":"root generationId","parse":false,"result":"error","code":"integrity","view":"locked","objects":1}
+{"label":"envelope key revision","parse":false,"result":"error","code":"integrity","view":"locked","objects":1}
+{"label":"duplicate object","parse":true,"result":"error","code":"invalid","view":"locked","objects":2}
+{"label":"trash dangling","parse":false,"result":"error","code":"integrity","view":"locked","objects":1}
+{"label":"inner revision mismatch","parse":true,"result":"error","code":"invalid","view":"locked","objects":2}
+{"label":"missing folder reference","parse":true,"result":"error","code":"invalid","view":"locked","objects":2}
+{"label":"unknown domain field","parse":true,"result":"error","code":"invalid","view":"locked","objects":2}
+{"label":"trash plaintext mismatch","parse":true,"result":"error","code":"invalid","view":"locked","objects":1}
+{"label":"coherent 1000 record control","parse":true,"result":"result","view":"open","objects":1000}
+{"label":"coherent 1000 record control then mixed refresh","result":"error","code":"integrity","view":"locked"}
+{"checks":17,"head":"ba077801e49114e0ebf8d38af99f53cb913952c3"}

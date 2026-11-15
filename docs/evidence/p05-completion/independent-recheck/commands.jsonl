@@ -1,0 +1,13 @@
+{"name": "check", "command": ["pnpm", "check"], "start": 1794752369.2737703, "end": 1794752376.3607204, "exit": 0}
+{"name": "unit", "command": ["pnpm", "test:unit"], "start": 1794752380.856754, "end": 1794752391.6817403, "exit": 0}
+{"name": "identity", "command": ["node", "/tmp/p05-snapshot-identity-recheck/identity-probe.mjs"], "start": 1794752423.282523, "end": 1794752428.5979664, "exit": 0}
+{"name": "integration", "command": ["pnpm", "test:integration"], "start": 1794752431.918744, "end": 1794752485.210901, "exit": 0}
+{"name": "chromium", "command": ["pnpm", "test:e2e:sync", "--project", "chromium"], "start": 1794752488.5643485, "end": 1794752573.6026556, "exit": 0}
+{"name": "webkit", "command": ["pnpm", "test:e2e:sync", "--project", "webkit"], "start": 1794752577.6507587, "end": 1794752683.3984406, "exit": 0}
+{"name": "vectors", "command": ["pnpm", "test:vectors"], "start": 1794752686.8350675, "end": 1794752690.8493743, "exit": 0}
+{"name": "ci", "command": ["gh", "pr", "view", "https://github.com/gooooooooney/keyora/pull/6", "--json", "url,state,headRefOid,baseRefOid,mergeable,mergeStateStatus,reviewDecision,reviews,statusCheckRollup"], "start": 1794752704.8668015, "end": 1794752705.0187626, "exit": 1}
+{"name": "p03", "command": ["pnpm", "test:p03:acceptance"], "start": 1794752695.9674752, "end": 1794752709.7619634, "exit": 0}
+{"name": "ci-observation", "command": ["gh", "pr", "view", "https://github.com/gooooooooney/keyora/pull/6", "--json", "url,state,headRefOid,baseRefName,mergeable,mergeStateStatus,reviewDecision,reviews,statusCheckRollup"], "start": 1794752714.6029415, "end": 1794752715.1041522, "exit": 0}
+{"name": "boundaries", "command": ["pnpm", "test:boundaries"], "start": 1794752715.23759, "end": 1794752715.8257642, "exit": 0}
+{"name": "identity-complete", "command": ["node", "/tmp/p05-snapshot-identity-recheck/identity-probe.mjs"], "start": 1794752725.561064, "end": 1794752730.1537821, "exit": 0}
+{"name": "perf", "command": ["pnpm", "test:e2e:sync:perf"], "start": 1794752733.0741696, "end": 1794752760.7970793, "exit": 0}

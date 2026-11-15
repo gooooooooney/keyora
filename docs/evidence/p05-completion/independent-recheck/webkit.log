@@ -1,0 +1,72 @@
+$ node scripts/verify-p05.mjs --project webkit
+vite v8.3.6 building keyora_p05_test environment for p05...
+transforming...
+✓ 771 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/keyora_p05_test/wrangler.json                                        1.65 kB │ gzip:   0.84 kB
+dist/keyora_p05_test/.vite/manifest.json                                  6.78 kB │ gzip:   0.93 kB
+dist/keyora_p05_test/assets/kysely-adapter-BrFPQXrY.js                    0.08 kB │ gzip:   0.09 kB
+dist/keyora_p05_test/index.js                                             1.31 kB │ gzip:   0.70 kB
+dist/keyora_p05_test/assets/password-B4KULRxl.js                          1.57 kB │ gzip:   0.82 kB
+dist/keyora_p05_test/assets/provision-SDlSh-1y.js                         2.07 kB │ gzip:   0.91 kB
+dist/keyora_p05_test/assets/purge-DNTSw5MK.js                             2.14 kB │ gzip:   0.82 kB
+dist/keyora_p05_test/assets/bun-sqlite-dialect-DN2jcl8c-EI-WANbz.js       3.21 kB │ gzip:   1.14 kB
+dist/keyora_p05_test/assets/node-sqlite-dialect-BRo8i_lr.js               3.21 kB │ gzip:   1.13 kB
+dist/keyora_p05_test/assets/routes-C2zyGp8W.js                            4.68 kB │ gzip:   1.97 kB
+dist/keyora_p05_test/assets/d1-sqlite-dialect-BgJMzZQp-Dqzymg8c.js        5.32 kB │ gzip:   1.80 kB
+dist/keyora_p05_test/assets/session-5Ausvo0i.js                           5.50 kB │ gzip:   2.19 kB
+dist/keyora_p05_test/assets/dist-CTl5lxfK.js                             14.91 kB │ gzip:   4.15 kB
+dist/keyora_p05_test/assets/routes-ldfFejEg.js                           34.41 kB │ gzip:   7.89 kB
+dist/keyora_p05_test/assets/dist-BOULJcOt.js                             57.68 kB │ gzip:  15.81 kB
+dist/keyora_p05_test/assets/protocol-Dqn7KZCz.js                        187.55 kB │ gzip:  41.54 kB
+dist/keyora_p05_test/assets/sqlite-introspector-_wy6Ac6e-q5VNTytz.js    285.00 kB │ gzip:  47.64 kB
+dist/keyora_p05_test/assets/service-DX2TVD9o.js                       1,262.91 kB │ gzip: 277.96 kB
+
+✓ built in 594ms
+vite v8.3.6 building client environment for p05...
+transforming...
+✓ 2241 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/client/.assetsignore                                   0.02 kB
+dist/client/index.html                                      0.59 kB │ gzip:   0.41 kB
+dist/client/assets/geist-latin-400-normal-B40WzpMT.woff2   12.95 kB
+dist/client/assets/geist-latin-500-normal-CTWBw9NS.woff2   13.29 kB
+dist/client/assets/geist-latin-600-normal-CSETrqM2.woff2   13.37 kB
+dist/client/assets/geist-latin-400-normal-akEymXtG.woff    16.76 kB
+dist/client/assets/geist-latin-500-normal-BDXIbFrL.woff    17.10 kB
+dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
+dist/client/assets/vault.worker-C84WvkZp.js               141.42 kB
+dist/client/assets/index-CTHmO2CW.css                      26.83 kB │ gzip:   5.78 kB
+dist/client/assets/index-Bt2pMCWO.js                      457.80 kB │ gzip: 139.79 kB
+
+✓ built in 861ms
+[WebServer] (node:561136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+(node:561166) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:561166) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   1 [webkit] › tests/e2e/sync/flows.spec.ts:27:1 › setup requires saved recovery confirmation and stores only real ciphertext (11.9s)
+  ✓   2 [webkit] › tests/e2e/sync/flows.spec.ts:150:1 › two devices keep the editor base through refresh and require an explicit conflict decision (11.3s)
+(node:561166) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   3 [webkit] › tests/e2e/sync/flows.spec.ts:203:1 › a committed response loss retains one encrypted command and one server write (7.5s)
+  ✓   4 [webkit] › tests/e2e/sync/flows.spec.ts:284:1 › offline and failed focus checks preserve a draft until lock clears it (7.3s)
+  ✓   5 [webkit] › tests/e2e/sync/flows.spec.ts:323:1 › a delayed real decryption reply cannot reopen the vault after manual lock (5.7s)
+  ✓   6 [webkit] › tests/e2e/sync/flows.spec.ts:374:1 › folders and trash restore, permanently delete and clean expired records (9.4s)
+  ✓   7 [webkit] › tests/e2e/sync/flows.spec.ts:443:1 › navigation, reload, cross-tab, idle and session revocation obey locking (20.1s)
+(node:561166) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [webkit] › tests/e2e/sync/flows.spec.ts:563:1 › another authenticated account cannot read, write, delete or query this vault (6.8s)
+  ✓   9 [webkit] › tests/e2e/sync/flows.spec.ts:651:1 › an admitted save blocks category changes until acknowledgement without stale editor resurrection (4.9s)
+  ✓  10 [webkit] › tests/e2e/sync/flows.spec.ts:727:1 › a typed folder draft blocks header navigation until explicitly discarded (5.3s)
+  -  11 [webkit] › tests/e2e/sync/performance.spec.ts:145:1 › performance of actual save acknowledgement and second-device explicit refresh with 1000 encrypted records
+  -  12 [webkit] › tests/e2e/sync/recording.spec.ts:15:1 › review recording shows a confirmed save, offline draft and lock cleanup
+
+  2 skipped
+  10 passed (1.6m)

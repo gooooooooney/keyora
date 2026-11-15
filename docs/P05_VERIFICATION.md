@@ -1,6 +1,6 @@
 # P05 完整密码库验收
 
-本轮目标是完成 P05 剩余功能，再检查 [PR #6](https://github.com/gooooooooney/keyora/pull/6) 是否能够合并。用户已授权 Codex 分担设计、实现和独立审阅。本地功能、完整回归、性能、主线登录对照与录屏已完成。首轮完整独立审阅发现快照身份校验缺口；修复与重新验收状态见下文，不能沿用旧 CI 或旧审阅判为通过。用户审阅实际交互后才能合并。
+本轮目标是完成 P05 剩余功能，再检查 [PR #6](https://github.com/gooooooooney/keyora/pull/6) 是否能够合并。用户已授权 Codex 分担设计、实现和独立审阅。本地功能、完整回归、性能、主线登录对照与录屏已完成。首轮完整独立审阅发现快照身份校验缺口；已修复该缺口，新独立复核为 PASS+NOTES，源码提交 ba07780 的完整 CI 已通过。用户交互审阅仍未完成。用户审阅实际交互后才能合并。
 
 主线为已合并 P04 的 `69ebecf3f2da55d47082f9e8a50c543c58290f3b`。后端批量写和 GC 提交为 `6854928`，客户端提交为 `32f9e86`，验收脚本提交为 `1102904`。身份校验修复前的产品 `src` Git tree 为 `39500adb048f3292e1c6638255fe8a06c09de821`。此前 `00eeefd` 的独立 PASS+NOTES 仅覆盖首个 API 单元，不能覆盖本轮完整实现。历史记录保存在 [API 验收](P05_API_VERIFICATION.md)。
 
@@ -106,12 +106,26 @@ P05 浏览器测试使用实际构建的 Cloudflare Worker、本地 HTTPS、真�
 
 新增回归通过真实 AES-GCM 生成并正向解密有效密文，再将它放入身份不一致的快照，经实际 HTTP adapter 和 Worker runtime 处理。记录、文件夹各自跨密码库及跨代次共4例，在修复前均错误返回 open；正常快照对照通过，见 [先失败记录](evidence/p05-completion/identity-fix/before.log)。修复后4例均返回 integrity/locked 且不包含秘密，正常快照仍能打开，见 [5项通过记录](evidence/p05-completion/identity-fix/after.log)。新增用例在类型检查前使用权威 schema 解析带品牌标识，没有绕过类型系统。
 
-修复后的静态检查、52项单元、70项集成以及 Chromium/WebKit 各10项真实流程通过，原始日志及每端运行前后不变的源码摘要位于 `evidence/p05-completion/identity-fix/`。首轮独立执行中的47单元、70集成、20真实浏览器及1000条性能通过仅覆盖修复前的源码，不能代替本次修复的独立复核。新的完整 CI 和独立复核仍需通过。
+修复后的静态检查、52项单元、70项集成以及 Chromium/WebKit 各10项真实流程通过，原始日志及每端运行前后不变的源码摘要位于 `evidence/p05-completion/identity-fix/`。首轮独立执行中的47单元、70集成、20真实浏览器及1000条性能通过仅覆盖修复前的源码，不能代替本次修复的独立复核。新的完整 CI 和独立复核均已通过，见下一节。
+
+## 独立复核通过与技术就绪状态
+
+未参与修复的新 Codex 对 `ba077801e49114e0ebf8d38af99f53cb913952c3` 给出 [PASS+NOTES](evidence/p05-completion/independent-recheck/verdict.md)，确认原阻塞已解决，没有新增已证实的阻塞。它属于同一 provider 的独立执行，不是异模型裁判或安全审计，也不是用户的界面批准或 GitHub 人工 APPROVED review。
+
+复核重新生成真实 AES-GCM 反例，通过当前 HTTP adapter 与 runtime 验证17项检查，包括有效记录在前、错误对象在后的部分明文拒绝，根身份、封装、回收站、重复对象、内外版本、文件夹引用、未知字段，以及正常两对象和1000条完整明文对照。正常打开后再刷新混入错误代次，也清除并锁定。[原始17项结果](evidence/p05-completion/independent-recheck/identity-complete.log)及 [独立命令](evidence/p05-completion/independent-recheck/commands.jsonl)已归档。归档探针只将导入改为相对路径；根目录重新 bundle 执行也通过，结果另存 portable-probe.log，不覆盖独立结果。
+
+独立静态检查、52项单元、70项集成、20项真实浏览器、4项向量、13项 P03 验收和实际构建边界均通过。三次功能和性能运行源码摘要均为 `599ee17affae83d241479fbbfb35d1c680da1a817675a78a38ae0433cbbba1fb`，运行前后不变。当前产品 src tree 为 `6d4868f2d7b7a3bd5a4e561a35dddfa573a3a365`。
+
+复核的1000条实际保存确认中位数465ms，范围409至1024ms；第二 context 显式刷新中位数404ms，范围340至453ms。各五次交替样本均为200、1000个对象、版本2至6、失败0，均满足本地2秒中位数预算。原始样本和独立 trace 位于 `independent-recheck/fresh-evidence/performance/`；活动成本不代表独占墙钟或唯一瓶颈，不作加速或远程、真机结论。
+
+源码 head 的 [完整 CI 元数据](evidence/p05-completion/identity-fix/ci-reviewed-head.json)为 SUCCESS，GitHub 在核对时为 CLEAN/MERGEABLE，没有新增未处理评论。[后续归档提交的 CI](https://github.com/gooooooooney/keyora/pull/6)单独跟踪。归档只修改文档和证据，不改变已审阅程序、测试、依赖或配置；不会把旧 head 的 CI 冒充新 head。
+
+技术验收已完成。合并前仍需用户审阅已有截图和43秒录屏。P03 真机与最终 KDF 参数、远程 D1、回执保留政策及 P07 独立安全评审继续单列，真实数据开放不能由本次合并或 AI 复核替代。
 
 ## 审阅与剩余门槛
 
 [注释检查](evidence/p05-completion/comment-review.md)覆盖 55 个文件，没有注释、抑制、MUST KILL 或 REVIEW 项。随后仅增加明确的测试断言、性能视频选项及基线脚本。[新增脚本注释检查](evidence/p05-completion/baseline-comment-review.md)同样为0。它不代替功能或安全审阅。[静态设计扫描](evidence/p05-completion/design-detector.log)只提示 Geist 字体过于常见；用户已固定该视觉风格，故保留。扫描不包含运行时对比度审计。
 
-首轮完整独立 Codex 审阅为 FAIL；当前身份校验修复仍待新提交的完整 CI 与独立复核。用户还需审阅截图与 30 至 60 秒成功、失败流程录屏，然后决定合并。P03 真机和最终 KDF 参数、P04 区域与压力性能、回执保留清理政策、P07 独立安全评审和真实数据批准保持单列。本轮没有部署、远程迁移或访问实际账户。
+首轮完整独立 Codex 审阅为 FAIL；修复后的独立复核为 PASS+NOTES，源码提交 ba07780 的完整 CI 为 SUCCESS。用户还需审阅截图与 30 至 60 秒成功、失败流程录屏，然后决定合并。P03 真机和最终 KDF 参数、P04 区域与压力性能、回执保留清理政策、P07 独立安全评审和真实数据批准保持单列。本轮没有部署、远程迁移或访问实际账户。
 
 [决策记录](evidence/p05-api/decisions.tsv)保留选择与反例。Model the Domain 促成任务级 Worker 与统一草稿状态。Make Operations Idempotent 促成稳定密文请求与回执。Prove It Works 促成真实 Cookie、D1、解密和界面断言。Explain the Number 促成工作量检查、原始样本与单独 trace，并限制性能结论。

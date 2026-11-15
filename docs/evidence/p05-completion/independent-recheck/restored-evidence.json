@@ -1,0 +1,47 @@
+[
+  {
+    "path": "docs/evidence/p05-completion/performance/refresh-profile.json",
+    "generatedSha256": "45abc2000269877f47ada4fa599da226af81e29500c853094fb25cfb1663b63a",
+    "originalSha256": "f3bd3b3100cbbed6dfa017a916268cba0da21dcb89b9d4eb8a7882e3eea84f95"
+  },
+  {
+    "path": "docs/evidence/p05-completion/performance/samples.json",
+    "generatedSha256": "7ac126670656ab953f554adc4fc238396d6956dfe29c297b6d524b3f1a600290",
+    "originalSha256": "70d9d37cae09d38794c0f77af3fff1e63ea68cb0d14a5f41bb55fc3ec79db11d"
+  },
+  {
+    "path": "docs/evidence/p05-completion/results-browser.json",
+    "generatedSha256": "1d6d28799f52532fd88b368e881961b5ecdf702b708b40952e501117aee457d9",
+    "originalSha256": "b9be2a810c2520dffd705e0f617f22804d0ba3316239466bc189aeb7703dbdc9"
+  },
+  {
+    "path": "docs/evidence/p05-completion/results-performance.json",
+    "generatedSha256": "c55ee9bd1dd4f5f4c5b01fd2596d11e9a50ad5ea0bad3ca52c99f667184459ce",
+    "originalSha256": "8430ee754b39af1c7d1c3fb4833c80de7805b14c86c7a81d11a1d52e1d9d864a"
+  },
+  {
+    "path": "docs/evidence/p05-completion/review/chromium/recovery-confirmation.png",
+    "generatedSha256": "e790d887bbdc1eaa8bfe7b5b672f98f9c23d1c0e74f5cf396f6fb0ce41e83815",
+    "originalSha256": "8aebd379ef595a21834a26d7c06f91865cdf2271fb61786dae81076b92aff7d5"
+  },
+  {
+    "path": "docs/evidence/p05-completion/review/chromium/trash.png",
+    "generatedSha256": "03698db893eb49fbbb2a5ccd655936d98b78495172361acdd0c8d35249c4a40d",
+    "originalSha256": "2752fc0068405d08d1e5cc118c83c9cda290c3fd4070f70bdcf8a7edc45f610e"
+  },
+  {
+    "path": "docs/evidence/p05-completion/review/webkit/recovery-confirmation.png",
+    "generatedSha256": "328044fa212747f1d57e9ec4c7eea41298147e4f2c70f9779425ab0753b4cb3a",
+    "originalSha256": "473d5fd711aa1b2a346ea152a1e9cb41dbd5c87bcdb5062532d555033c3287f2"
+  },
+  {
+    "path": "docs/evidence/p05-completion/runtime-browser.json",
+    "generatedSha256": "49047cad8065952d1a3f0a1bb16c9a2320120254915a69fe20832a58e0c74416",
+    "originalSha256": "c13eddcb22e1d48d49067845398222f09ee55901c8f0f54cc20421d8d36831f3"
+  },
+  {
+    "path": "docs/evidence/p05-completion/runtime-performance.json",
+    "generatedSha256": "1a628d768d73b8488230f630253979bd5794ab89385ff9fa29488b063cea6bf4",
+    "originalSha256": "d5ca31072d7572a73d35bd7f3a5477269a5b0ed61d46e265a244203a4fa416b0"
+  }
+]
