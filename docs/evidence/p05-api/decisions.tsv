@@ -14,3 +14,4 @@ ts	phase	decision	why	evidence	result
 2026-11-15T02:36:25Z	completion-performance	1000条真实库五次保存确认中位数437ms、显式刷新395ms满足本地2秒预算	每次真实200和版本增长、1000条完整解密；保留范围与单独trace；不声称远程性能或唯一瓶颈	docs/evidence/p05-completion/performance/samples.json	零失败，仅本地预算通过
 2026-11-15T02:36:25Z	completion-baseline	固定主线与1102904交替真实登录各五次并核对新增D1会话	Node HTTPS共有能力参考不混用实际Worker/浏览器密码库预算；主线vault404，不能编造新增能力速度比	docs/evidence/p05-completion/auth-baseline/samples.json	通过；性能差异因果归因未定，不声称加速
 2026-11-15T02:36:25Z	completion-review-material	归档43.08秒成功、断网草稿、锁定录屏和两端浅深色截图	直接抽帧检查实际保存成功与锁定状态，补静态设计及56文件注释检查	docs/evidence/p05-completion/review/flow.mp4	用户交互审阅尚未完成，不能自动合并
+2026-11-15T02:56:44Z	completion-ci-transport	仅管理员测试准备关闭HTTPS连接复用，保持一次提交且不增加重试	首轮CI邀请夹具ECONNRESET；独立传输探针证明复用断连类别及重试重复副作用，原CI确切原因仍未证实	docs/evidence/p05-completion/ci-transport/explanation.md	静态检查与两端20项真实流程通过，产品源码不变；新CI与独立审阅待完成

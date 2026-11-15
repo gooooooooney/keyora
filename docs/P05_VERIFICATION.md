@@ -88,6 +88,16 @@ P05 浏览器测试使用实际构建的 Cloudflare Worker、本地 HTTPS、真�
 - 两次长任务被环境以 SIGTERM 中断，不能记为通过。保留原始输出，按浏览器拆分后分别取得完整退出结果，测试行为与预算不变。
 - 旧账户页面断言要求存储完全为空，与 P05 允许的两个偏好项不符。[原始失败](evidence/p05-completion/repros/auth-preferences-before.log)保留。新断言只接受确切主题和闲置时长，仍拒绝额外内容。
 
+## 新 head 的首次 CI 与测试连接调整
+
+`1293528` 的 [CI](https://github.com/gooooooooney/keyora/actions/runs/43668643183/job/132673534597) 在 P05 浏览器步骤失败，所有前置步骤通过。P05 为19项通过、1项失败、4项专用性能和录屏跳过。失败发生在 WebKit 测试准备的管理员邀请 POST，错误为 `ECONNRESET`；测试主体尚未开始，与此前闲置解锁超时不同。见 [原始失败日志](evidence/p05-completion/ci-transport/initial-ci-failure.log)，虚构会话 Cookie 诊断行已脱敏。
+
+管理员准备请求此前复用 Playwright 的 HTTPS 连接池。本次只增加 `Connection: close`，保留 Cookie、真实认证、一次邀请和201断言。没有修改产品代码、增加重试或扩大超时。服务端空闲关闭与旧连接复用是与时间线相符的假设，原 CI 缺少 socket 记录，确切原因仍未证实。
+
+[可运行传输探针](evidence/p05-completion/ci-transport/transport-probe.mjs)故意在复用连接的第二次请求已产生副作用后断连。[原始事件](evidence/p05-completion/ci-transport/transport-probe.json)显示默认复用收到相同错误；独立新连接保留 Cookie 并完成一次写入；启用重试则产生两次副作用。这只验证连接故障类别与非幂等重试风险，不能冒充历史闲置竞态复现。源码路径与版本依据见 [分析报告](evidence/p05-completion/ci-transport/explanation.md)。
+
+调整后 `pnpm check` 及两个浏览器各10项完整真实流程通过，见 [Chromium](evidence/p05-completion/ci-transport/results-chromium.json)、[WebKit](evidence/p05-completion/ci-transport/results-webkit.json)及同目录的运行摘要。两次运行均保持源码摘要不变，产品src树仍为 `39500adb048f3292e1c6638255fe8a06c09de821`。原始截图、性能和录屏保留在原目录，新验证证据单独归档。新提交仍需完整 CI 与独立审阅。
+
 ## 审阅与剩余门槛
 
 [注释检查](evidence/p05-completion/comment-review.md)覆盖 55 个文件，没有注释、抑制、MUST KILL 或 REVIEW 项。随后仅增加明确的测试断言、性能视频选项及基线脚本。[新增脚本注释检查](evidence/p05-completion/baseline-comment-review.md)同样为0。它不代替功能或安全审阅。[静态设计扫描](evidence/p05-completion/design-detector.log)只提示 Geist 字体过于常见；用户已固定该视觉风格，故保留。扫描不包含运行时对比度审计。

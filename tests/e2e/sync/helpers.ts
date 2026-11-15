@@ -40,6 +40,7 @@ export const test = base.extend<{ member: Member }>({
         extraHTTPHeaders: {
           Origin: p05Origin,
           "CF-Connecting-IP": `p05-admin-${info.project.name}`,
+          Connection: "close",
         },
       });
       const login = await administration.post("/api/v1/auth/sign-in/email", {

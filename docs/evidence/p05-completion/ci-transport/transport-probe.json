@@ -1,0 +1,136 @@
+{
+  "node": "v26.13.0",
+  "playwright": "1.64.1",
+  "method": "Synthetic peer closes the second request on each actual TLS socket after recording its side effect. This intentionally demonstrates a reuse-sensitive connection reset and retry hazard; it does not reproduce the original CI idle-timeout cause.",
+  "results": [
+    {
+      "case": "pooled-default",
+      "status": null,
+      "error": "apiRequestContext.post: socket hang up (ECONNRESET)",
+      "writes": 1
+    },
+    {
+      "case": "connection-close",
+      "status": 201,
+      "error": null,
+      "writes": 1
+    },
+    {
+      "case": "pooled-retry",
+      "status": 201,
+      "error": null,
+      "writes": 2
+    }
+  ],
+  "events": [
+    {
+      "kind": "secure-connection",
+      "case": "pooled-default",
+      "socket": 1
+    },
+    {
+      "kind": "request",
+      "case": "pooled-default",
+      "socket": 1,
+      "path": "/login",
+      "connectionHeader": "keep-alive",
+      "cookiePresent": false
+    },
+    {
+      "kind": "request",
+      "case": "pooled-default",
+      "socket": 1,
+      "path": "/invite",
+      "connectionHeader": "keep-alive",
+      "cookiePresent": true
+    },
+    {
+      "kind": "simulated-close-after-write",
+      "case": "pooled-default",
+      "socket": 1,
+      "writes": 1
+    },
+    {
+      "kind": "socket-close",
+      "socket": 1
+    },
+    {
+      "kind": "secure-connection",
+      "case": "connection-close",
+      "socket": 2
+    },
+    {
+      "kind": "request",
+      "case": "connection-close",
+      "socket": 2,
+      "path": "/login",
+      "connectionHeader": "close",
+      "cookiePresent": false
+    },
+    {
+      "kind": "socket-close",
+      "socket": 2
+    },
+    {
+      "kind": "secure-connection",
+      "case": "connection-close",
+      "socket": 3
+    },
+    {
+      "kind": "request",
+      "case": "connection-close",
+      "socket": 3,
+      "path": "/invite",
+      "connectionHeader": "close",
+      "cookiePresent": true
+    },
+    {
+      "kind": "socket-close",
+      "socket": 3
+    },
+    {
+      "kind": "secure-connection",
+      "case": "pooled-retry",
+      "socket": 4
+    },
+    {
+      "kind": "request",
+      "case": "pooled-retry",
+      "socket": 4,
+      "path": "/login",
+      "connectionHeader": "keep-alive",
+      "cookiePresent": false
+    },
+    {
+      "kind": "request",
+      "case": "pooled-retry",
+      "socket": 4,
+      "path": "/invite",
+      "connectionHeader": "keep-alive",
+      "cookiePresent": true
+    },
+    {
+      "kind": "simulated-close-after-write",
+      "case": "pooled-retry",
+      "socket": 4,
+      "writes": 1
+    },
+    {
+      "kind": "socket-close",
+      "socket": 4
+    },
+    {
+      "kind": "secure-connection",
+      "case": "pooled-retry",
+      "socket": 5
+    },
+    {
+      "kind": "request",
+      "case": "pooled-retry",
+      "socket": 5,
+      "path": "/invite",
+      "connectionHeader": "keep-alive",
+      "cookiePresent": true
+    }
+  ]
+}
