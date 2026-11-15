@@ -1,0 +1,97 @@
+import {
+  accountVaultSchema,
+  batchResultSchema,
+  type CreateVault,
+  committedRequestSchema,
+  type ObjectBatch,
+  vaultCreatedSchema,
+} from "../../../contracts/vault";
+
+export class VaultHttpError extends Error {
+  constructor(
+    readonly kind:
+      | "conflict"
+      | "capacity"
+      | "expired"
+      | "unknown"
+      | "unavailable"
+      | "invalid",
+    message: string,
+  ) {
+    super(message);
+  }
+}
+export type VaultTransport = ReturnType<typeof createVaultTransport>;
+export function createVaultTransport(request: typeof fetch = fetch) {
+  async function read(path: string, body?: object) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await request(`/api/v1/vault${path}`, {
+        method: body ? "POST" : "GET",
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: controller.signal,
+        ...(body
+          ? {
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            }
+          : {}),
+      });
+      if (response.ok)
+        return { status: response.status, value: await response.json() };
+      if (response.status === 404 && !body) return { status: 404, value: null };
+      if (response.status === 401)
+        throw new VaultHttpError("expired", "登录已失效，请重新登录。");
+      if (response.status === 409)
+        throw new VaultHttpError(
+          "conflict",
+          "密码库已有更新，请核对当前版本。",
+        );
+      if (response.status === 413)
+        throw new VaultHttpError(
+          "capacity",
+          "密码库或本次修改超过容量限制，请减少内容后重试。",
+        );
+      if (body && response.status >= 400 && response.status < 500)
+        throw new VaultHttpError(
+          "invalid",
+          "本次修改未被接受，请检查内容后重试。",
+        );
+      throw new VaultHttpError(
+        body && response.status >= 500 ? "unknown" : "unavailable",
+        body && response.status >= 500
+          ? "保存结果尚未确认，请检查结果或重试原请求。"
+          : "暂时无法读取密码库，请稍后重试。",
+      );
+    } catch (error) {
+      if (error instanceof VaultHttpError) throw error;
+      throw new VaultHttpError(
+        body ? "unknown" : "unavailable",
+        body
+          ? "连接中断，保存结果尚未确认。请检查结果或重试原请求。"
+          : "连接中断，请联网后重新读取密码库。",
+      );
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return {
+    async snapshot() {
+      return accountVaultSchema.nullable().parse((await read("")).value);
+    },
+    async create(command: CreateVault) {
+      return vaultCreatedSchema.parse((await read("", command)).value);
+    },
+    async batch(command: ObjectBatch) {
+      return batchResultSchema.parse((await read("/batches", command)).value);
+    },
+    async receipt(requestId: string) {
+      const response = await read(`/requests/${requestId}`);
+      return response.status === 404
+        ? null
+        : committedRequestSchema.parse(response.value);
+    },
+  };
+}

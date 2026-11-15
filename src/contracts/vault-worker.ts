@@ -1,0 +1,143 @@
+import { z } from "zod";
+import {
+  generationIdSchema,
+  objectIdSchema,
+  vaultIdSchema,
+} from "../core/crypto/protocol";
+import { recordSchema, vaultDataSchema } from "../core/domain/vault";
+
+export const recordDraftSchema = recordSchema
+  .omit({
+    id: true,
+    revision: true,
+    deletedAt: true,
+  })
+  .strict();
+export const vaultIntentSchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("save-record"),
+      id: objectIdSchema,
+      baseRevision: z.number().int().positive().nullable(),
+      draft: recordDraftSchema,
+      baseGenerationId: generationIdSchema,
+      baseKeyRevision: z.number().int().positive(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.enum(["favorite", "trash", "restore", "purge"]),
+      id: objectIdSchema,
+      baseRevision: z.number().int().positive(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("create-folder"),
+      name: z.string().trim().min(1).max(80),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("delete-folder"),
+      id: objectIdSchema,
+      baseVaultRevision: z.number().int().nonnegative(),
+    })
+    .strict(),
+  z.object({ kind: z.literal("clean-expired") }).strict(),
+]);
+export type VaultIntent = z.infer<typeof vaultIntentSchema>;
+
+const openViewSchema = z
+  .object({
+    kind: z.literal("open"),
+    data: vaultDataSchema,
+    vaultId: vaultIdSchema,
+    generationId: generationIdSchema,
+    keyRevision: z.number().int().positive(),
+    vaultRevision: z.number().int().nonnegative(),
+    objectRevisions: z.array(
+      z
+        .object({
+          id: objectIdSchema,
+          kind: z.enum(["record", "folder"]),
+          revision: z.number().int().positive(),
+        })
+        .strict(),
+    ),
+    write: z.enum(["idle", "unknown"]),
+  })
+  .strict();
+export const vaultViewSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("absent") }).strict(),
+  z.object({ kind: z.literal("locked") }).strict(),
+  z
+    .object({
+      kind: z.literal("recovery"),
+      recoveryKey: z.string(),
+      write: z.enum(["idle", "unknown"]),
+    })
+    .strict(),
+  openViewSchema,
+]);
+export type VaultView = z.infer<typeof vaultViewSchema>;
+export type OpenVaultView = z.infer<typeof openViewSchema>;
+
+export const vaultTaskSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("inspect") }).strict(),
+  z
+    .object({
+      kind: z.literal("prepare-setup"),
+      masterPassword: z.string().min(12).max(4096),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("confirm-setup"),
+      recoverySuffix: z.string().length(8),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("unlock"),
+      masterPassword: z.string().min(1).max(4096),
+    })
+    .strict(),
+  z.object({ kind: z.literal("refresh"), cleanup: z.boolean() }).strict(),
+  z.object({ kind: z.literal("apply"), intent: vaultIntentSchema }).strict(),
+  z.object({ kind: z.literal("reconcile"), retry: z.boolean() }).strict(),
+]);
+export type VaultTask = z.infer<typeof vaultTaskSchema>;
+export const vaultRequestSchema = z
+  .object({ id: z.string().uuid(), task: vaultTaskSchema })
+  .strict();
+export const vaultProblemSchema = z.enum([
+  "invalid",
+  "locked",
+  "conflict",
+  "capacity",
+  "expired",
+  "unavailable",
+  "integrity",
+  "unknown",
+]);
+export type VaultProblem = z.infer<typeof vaultProblemSchema>;
+export const vaultReplySchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("result"),
+      id: z.string().uuid(),
+      view: vaultViewSchema,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("error"),
+      id: z.string().uuid(),
+      code: vaultProblemSchema,
+      message: z.string(),
+      view: vaultViewSchema,
+    })
+    .strict(),
+]);
+export type VaultReply = z.infer<typeof vaultReplySchema>;

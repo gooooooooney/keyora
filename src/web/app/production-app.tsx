@@ -1,10 +1,11 @@
 import { KeyRound, LockKeyhole } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  BrowserRouter,
+  createBrowserRouter,
   Navigate,
   NavLink,
   Route,
+  RouterProvider,
   Routes,
   useNavigate,
 } from "react-router";
@@ -16,6 +17,7 @@ import type { AccountSession } from "../../contracts/auth";
 import { UserInvitations } from "../features/auth/invitations";
 import { AccountLogin } from "../features/auth/login";
 import { AccountSecurity } from "../features/auth/security";
+import { VaultSurface } from "../features/vault/workspace";
 
 type AccountState =
   | { kind: "checking" }
@@ -27,17 +29,30 @@ function AccountApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const revision = useRef(0);
+  const activeEmail = useRef("");
   const navigate = useNavigate();
   const checkSession = useCallback(async () => {
     const request = ++revision.current;
     try {
       const account = await getAccountSession();
-      if (request === revision.current)
+      if (request === revision.current) {
+        if (activeEmail.current && activeEmail.current !== account?.user.email)
+          window.dispatchEvent(new Event("keyora-vault-lock"));
+        activeEmail.current = account?.user.email ?? "";
         setState(
           account ? { kind: "authenticated", account } : { kind: "login" },
         );
+        setError("");
+      }
     } catch {
-      if (request === revision.current) setState({ kind: "unavailable" });
+      if (request === revision.current) {
+        setState((previous) =>
+          previous.kind === "authenticated"
+            ? previous
+            : { kind: "unavailable" },
+        );
+        setError("暂时无法核对登录状态，当前编辑已保留。请联网后重试。");
+      }
     }
   }, []);
   useEffect(() => {
@@ -50,14 +65,21 @@ function AccountApp() {
     if (state.kind !== "authenticated") return;
     const refresh = () => void checkSession();
     window.addEventListener("focus", refresh);
-    return () => window.removeEventListener("focus", refresh);
+    window.addEventListener("keyora-account-expired", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("keyora-account-expired", refresh);
+    };
   }, [state.kind, checkSession]);
   async function logout(all: boolean) {
     setBusy(true);
     setError("");
     revision.current++;
+    window.dispatchEvent(new Event("keyora-vault-lock"));
     try {
       await authenticate(all ? "revoke-sessions" : "sign-out", {});
+      revision.current++;
+      activeEmail.current = "";
       setState({ kind: "login" });
       navigate("/vault", { replace: true });
     } catch {
@@ -140,25 +162,12 @@ function AccountApp() {
         )}
         <Routes>
           <Route
-            path="/vault"
+            path="/vault/*"
             element={
-              <section aria-labelledby="vault-title">
-                <div className="page-heading">
-                  <h1 id="vault-title">密码库</h1>
-                  <p>密码库保持锁定，账户功能可以正常使用。</p>
-                </div>
-                <section
-                  className="vault-locked"
-                  aria-labelledby="locked-title"
-                >
-                  <LockKeyhole size={28} aria-hidden="true" />
-                  <h2 id="locked-title">密码库已锁定</h2>
-                  <p>
-                    账户已登录。密码库功能正在准备中，暂不能创建或存储记录。
-                  </p>
-                  <p>可通过账户安全管理登录密码和设备。</p>
-                </section>
-              </section>
+              <VaultSurface
+                key={account.user.email}
+                email={account.user.email}
+              />
             }
           />
           <Route
@@ -202,10 +211,7 @@ function AccountApp() {
     </div>
   );
 }
+const router = createBrowserRouter([{ path: "*", element: <AccountApp /> }]);
 export function App() {
-  return (
-    <BrowserRouter>
-      <AccountApp />
-    </BrowserRouter>
-  );
+  return <RouterProvider router={router} />;
 }
