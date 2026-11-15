@@ -1,0 +1,37 @@
+{
+  "mode": "browser",
+  "startedAt": "2026-11-15T14:11:33.750Z",
+  "finishedAt": "2026-11-15T14:13:13.124Z",
+  "sourceSha256": "599ee17affae83d241479fbbfb35d1c680da1a817675a78a38ae0433cbbba1fb",
+  "finalSourceSha256": "599ee17affae83d241479fbbfb35d1c680da1a817675a78a38ae0433cbbba1fb",
+  "sourceChangedDuringRun": false,
+  "passed": true,
+  "commands": [
+    {
+      "args": [
+        "exec",
+        "vite",
+        "build",
+        "--mode",
+        "p05"
+      ],
+      "startedAt": "2026-11-15T14:11:35.079Z",
+      "exitCode": 0
+    },
+    {
+      "args": [
+        "exec",
+        "playwright",
+        "test",
+        "--config",
+        "playwright.p05.config.ts",
+        "--project",
+        "chromium"
+      ],
+      "startedAt": "2026-11-15T14:11:38.980Z",
+      "exitCode": 0
+    }
+  ],
+  "runtime": "Built Cloudflare Worker and browser assets, isolated fictional local D1, self-signed localhost HTTPS. Real .env/.dev.vars and user database state are not loaded by the p05 mode.",
+  "tls": "Only the local self-signed certificate is ignored by browser checks; no deployed TLS policy is changed."
+}

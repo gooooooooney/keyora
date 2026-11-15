@@ -1,0 +1,49 @@
+$ vitest run --config vitest.unit.config.ts tests/unit/session/vault-snapshot-identity.test.ts
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+ ❯ tests/unit/session/vault-snapshot-identity.test.ts (5 tests | 4 failed) 9238ms
+   × rejects authenticated record ciphertext from another vaultId before exposing plaintext 600ms
+   × rejects authenticated record ciphertext from another generationId before exposing plaintext 1917ms
+   × rejects authenticated folder ciphertext from another vaultId before exposing plaintext 2261ms
+   × rejects authenticated folder ciphertext from another generationId before exposing plaintext 2255ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/unit/session/vault-snapshot-identity.test.ts > rejects authenticated record ciphertext from another vaultId before exposing plaintext
+ FAIL  tests/unit/session/vault-snapshot-identity.test.ts > rejects authenticated record ciphertext from another generationId before exposing plaintext
+ FAIL  tests/unit/session/vault-snapshot-identity.test.ts > rejects authenticated folder ciphertext from another vaultId before exposing plaintext
+ FAIL  tests/unit/session/vault-snapshot-identity.test.ts > rejects authenticated folder ciphertext from another generationId before exposing plaintext
+AssertionError: expected { kind: 'result', …(2) } to match object { kind: 'error', …(2) }
+(10 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "code": "integrity",
+-   "kind": "error",
++   "kind": "result",
+    "view": {
+-     "kind": "locked",
++     "kind": "open",
+    },
+  }
+
+ ❯ tests/unit/session/vault-snapshot-identity.test.ts:73:21
+     71|         masterPassword: fixture.masterPassword,
+     72|       });
+     73|       expect(reply).toMatchObject({
+       |                     ^
+     74|         kind: "error",
+     75|         code: "integrity",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  4 failed | 1 passed (5)
+   Start at  14:08:25
+   Duration  9.73s (tests 97%, import 2%, transform 1%)
+
+[ELIFECYCLE] Command failed with exit code 1.

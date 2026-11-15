@@ -7,7 +7,7 @@
 
 P04 已实现管理员邀请、密码登录、改密、会话撤销和独立账户导航，并部署至 `https://keyora.gooney.app`。最新线上九组结果见 [P04 导航修复](P04_NAVIGATION_FIX.md)。[PR #5](https://github.com/gooooooooney/keyora/pull/5) 已通过当前提交的 CI 和独立 Codex 执行审阅，并于 2026-11-09 合并至主线，合并提交为 `69ebecf`。当前状态统一记录在 [P04 验证记录](P04_VERIFICATION.md)。
 
-用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 已从该主线启动。首个认证密文 API 单元的源码提交已通过本地回归、独立 Codex PASS+NOTES 与 CI，[PR #6](https://github.com/gooooooooney/keyora/pull/6) 保持打开，见 [P05 验证记录](P05_VERIFICATION.md)。完整客户端、UI、批量同步、回收站和本地验收现已接入，当前等待完整 P05 的新独立审阅、CI 与用户交互审阅。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
+用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 已从该主线启动。首个认证密文 API 单元的源码提交已通过本地回归、独立 Codex PASS+NOTES 与 CI，[PR #6](https://github.com/gooooooooney/keyora/pull/6) 保持打开，见 [P05 验证记录](P05_VERIFICATION.md)。完整客户端、UI、批量同步、回收站和本地验收现已接入，首轮完整独立审阅发现快照身份校验缺口，已补修复和先失败后通过回归，当前等待新提交独立复核、CI 与用户交互审阅。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
 
 ## How to read this
 

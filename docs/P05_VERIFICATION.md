@@ -1,8 +1,8 @@
 # P05 完整密码库验收
 
-本轮目标是完成 P05 剩余功能，再检查 [PR #6](https://github.com/gooooooooney/keyora/pull/6) 是否能够合并。用户已授权 Codex 分担设计、实现和独立审阅。当前本地功能、完整回归、性能、主线登录对照与录屏均已完成；最终独立审阅和新提交的 CI 仍待收尾。用户审阅实际交互后才能合并。
+本轮目标是完成 P05 剩余功能，再检查 [PR #6](https://github.com/gooooooooney/keyora/pull/6) 是否能够合并。用户已授权 Codex 分担设计、实现和独立审阅。本地功能、完整回归、性能、主线登录对照与录屏已完成。首轮完整独立审阅发现快照身份校验缺口；修复与重新验收状态见下文，不能沿用旧 CI 或旧审阅判为通过。用户审阅实际交互后才能合并。
 
-主线为已合并 P04 的 `69ebecf3f2da55d47082f9e8a50c543c58290f3b`。后端批量写和 GC 提交为 `6854928`，客户端提交为 `32f9e86`，验收脚本提交为 `1102904`。产品 `src` Git tree 为 `39500adb048f3292e1c6638255fe8a06c09de821`。此前 `00eeefd` 的独立 PASS+NOTES 仅覆盖首个 API 单元，不能覆盖本轮完整实现。历史记录保存在 [API 验收](P05_API_VERIFICATION.md)。
+主线为已合并 P04 的 `69ebecf3f2da55d47082f9e8a50c543c58290f3b`。后端批量写和 GC 提交为 `6854928`，客户端提交为 `32f9e86`，验收脚本提交为 `1102904`。身份校验修复前的产品 `src` Git tree 为 `39500adb048f3292e1c6638255fe8a06c09de821`。此前 `00eeefd` 的独立 PASS+NOTES 仅覆盖首个 API 单元，不能覆盖本轮完整实现。历史记录保存在 [API 验收](P05_API_VERIFICATION.md)。
 
 ## 已实现的行为
 
@@ -21,7 +21,7 @@
 | 验证 | 结果与证据 |
 | --- | --- |
 | `pnpm check` | 格式、类型和客户端依赖边界通过，[最终日志](evidence/p05-completion/regression/check-final.log)。 |
-| `pnpm test:unit` | 47 项通过，[日志](evidence/p05-completion/regression/unit.log)。 |
+| `pnpm test:unit` | 原47项加新增5项，共52项通过，[修复后日志](evidence/p05-completion/identity-fix/unit.log)。 |
 | `pnpm test:integration` | 70 项真实 Workers/D1 测试通过，[日志](evidence/p05-completion/regression/integration.log)。 |
 | `pnpm test:vectors` | 4 项独立协议向量通过，[日志](evidence/p05-completion/regression/vectors.log)。 |
 | `pnpm test:p03:acceptance` | 10 项 D1 和 3 项加密、备份验收通过，[日志](evidence/p05-completion/regression/p03-acceptance.log)。 |
@@ -98,10 +98,20 @@ P05 浏览器测试使用实际构建的 Cloudflare Worker、本地 HTTPS、真�
 
 调整后 `pnpm check` 及两个浏览器各10项完整真实流程通过，见 [Chromium](evidence/p05-completion/ci-transport/results-chromium.json)、[WebKit](evidence/p05-completion/ci-transport/results-webkit.json)及同目录的运行摘要。两次运行均保持源码摘要不变，产品src树仍为 `39500adb048f3292e1c6638255fe8a06c09de821`。原始截图、性能和录屏保留在原目录，新验证证据单独归档。新提交仍需完整 CI 与独立审阅。
 
+## 独立审阅发现与身份校验修复
+
+未参与修改的 Codex 对完整 `42b9eb6` 给出 [FAIL](evidence/p05-completion/independent-review/first-verdict.md)。该提交的 [完整 CI](evidence/p05-completion/ci-transport/ci-reviewed-head.json)虽已通过，仍存在一个解析边界缺陷。对象携带自身的密码库 ID 和代次，AES-GCM 可以正确认证该对象，但当时的账户快照 schema 没有核对它们与外层快照是否相同。[真实加密探针](evidence/p05-completion/independent-review/identity-before.log)证实旧代次对象能在当前代次视图中展示。这不证明现有 SQL 查询会生成混合代次，也不把内部一致性校验冒充完整快照回滚防护。
+
+修复只在 `accountVaultSchema` 的统一边界要求每个对象的 vaultId 和 generationId 均等于外层快照。保留内部对已解析类型的信任，不在 Worker 解密过程中重复加校验，不改变密文格式、KDF、数据库或 P03 诊断快照格式。
+
+新增回归通过真实 AES-GCM 生成并正向解密有效密文，再将它放入身份不一致的快照，经实际 HTTP adapter 和 Worker runtime 处理。记录、文件夹各自跨密码库及跨代次共4例，在修复前均错误返回 open；正常快照对照通过，见 [先失败记录](evidence/p05-completion/identity-fix/before.log)。修复后4例均返回 integrity/locked 且不包含秘密，正常快照仍能打开，见 [5项通过记录](evidence/p05-completion/identity-fix/after.log)。新增用例在类型检查前使用权威 schema 解析带品牌标识，没有绕过类型系统。
+
+修复后的静态检查、52项单元、70项集成以及 Chromium/WebKit 各10项真实流程通过，原始日志及每端运行前后不变的源码摘要位于 `evidence/p05-completion/identity-fix/`。首轮独立执行中的47单元、70集成、20真实浏览器及1000条性能通过仅覆盖修复前的源码，不能代替本次修复的独立复核。新的完整 CI 和独立复核仍需通过。
+
 ## 审阅与剩余门槛
 
 [注释检查](evidence/p05-completion/comment-review.md)覆盖 55 个文件，没有注释、抑制、MUST KILL 或 REVIEW 项。随后仅增加明确的测试断言、性能视频选项及基线脚本。[新增脚本注释检查](evidence/p05-completion/baseline-comment-review.md)同样为0。它不代替功能或安全审阅。[静态设计扫描](evidence/p05-completion/design-detector.log)只提示 Geist 字体过于常见；用户已固定该视觉风格，故保留。扫描不包含运行时对比度审计。
 
-完整 P05 的新独立 Codex 审阅与新提交 CI 仍待执行。用户还需审阅截图与 30 至 60 秒成功、失败流程录屏，然后决定合并。P03 真机和最终 KDF 参数、P04 区域与压力性能、回执保留清理政策、P07 独立安全评审和真实数据批准保持单列。本轮没有部署、远程迁移或访问实际账户。
+首轮完整独立 Codex 审阅为 FAIL；当前身份校验修复仍待新提交的完整 CI 与独立复核。用户还需审阅截图与 30 至 60 秒成功、失败流程录屏，然后决定合并。P03 真机和最终 KDF 参数、P04 区域与压力性能、回执保留清理政策、P07 独立安全评审和真实数据批准保持单列。本轮没有部署、远程迁移或访问实际账户。
 
 [决策记录](evidence/p05-api/decisions.tsv)保留选择与反例。Model the Domain 促成任务级 Worker 与统一草稿状态。Make Operations Idempotent 促成稳定密文请求与回执。Prove It Works 促成真实 Cookie、D1、解密和界面断言。Explain the Number 促成工作量检查、原始样本与单独 trace，并限制性能结论。

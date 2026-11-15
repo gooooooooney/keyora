@@ -251,6 +251,17 @@ export const accountVaultSchema = vaultSnapshotSchema
     trash: z.array(trashMetadataSchema).max(VAULT_LIMITS.records).default([]),
   })
   .superRefine((vault, context) => {
+    for (const [index, object] of vault.objects.entries()) {
+      if (
+        object.vaultId !== vault.vaultId ||
+        object.generationId !== vault.generationId
+      )
+        context.addIssue({
+          code: "custom",
+          path: ["objects", index],
+          message: "Stored object identity does not match the snapshot.",
+        });
+    }
     for (const field of ["masterEnvelope", "recoveryEnvelope"] as const) {
       const envelope = vault[field];
       if (
