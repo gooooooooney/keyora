@@ -1,0 +1,258 @@
+{
+  "system": {
+    "uptime": "02:26:45 up 22 days, 22:55,  3 users,  load average: 1.41, 1.59, 1.45",
+    "cores": 2,
+    "node": "v26.13.0",
+    "network": "One isolated localhost HTTPS Worker/D1 runtime, two Chromium contexts.",
+    "claim": "Five real UI save acknowledgements and five alternating second-device explicit refreshes on a verified 1000-record library each have median latency at most 2000ms. This is a local budget check, not a remote or KDF speedup claim."
+  },
+  "measuredAt": "2026-11-15T02:26:58.926Z",
+  "method": "Each sample starts immediately before activating the actual save/refresh button and ends when the acknowledged plaintext appears. DOM button activation avoids an OS focus change starting an extra automatic refresh. Setup, fixture encryption, Node parsing and the profile are outside samples. Save and second-device refresh alternate. Browser crypto, cookie auth, HTTP, D1 and full snapshot decryption remain real.",
+  "dataset": {
+    "records": 1000,
+    "initialVaultRevision": 1,
+    "initialObjects": 1000
+  },
+  "samples": [
+    {
+      "iteration": 0,
+      "saveMs": 962.6641659999987,
+      "refreshMs": 435.5909530000008,
+      "vaultRevision": 2,
+      "objectCount": 1000,
+      "saveWire": [
+        {
+          "path": "/api/v1/vault/batches",
+          "method": "POST",
+          "status": 200,
+          "durationMs": 68.92,
+          "responseStartMs": 64.246
+        },
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 77.945,
+          "responseStartMs": 67.888
+        }
+      ],
+      "refreshWire": [
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 90.729,
+          "responseStartMs": 82.6
+        }
+      ]
+    },
+    {
+      "iteration": 1,
+      "saveMs": 433.6583759999994,
+      "refreshMs": 389.7791849999994,
+      "vaultRevision": 3,
+      "objectCount": 1000,
+      "saveWire": [
+        {
+          "path": "/api/v1/vault/batches",
+          "method": "POST",
+          "status": 200,
+          "durationMs": 85.216,
+          "responseStartMs": 69.334
+        },
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 65.616,
+          "responseStartMs": 54.203
+        }
+      ],
+      "refreshWire": [
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 77.871,
+          "responseStartMs": 69.116
+        }
+      ]
+    },
+    {
+      "iteration": 2,
+      "saveMs": 436.92649300000085,
+      "refreshMs": 410.8131460000004,
+      "vaultRevision": 4,
+      "objectCount": 1000,
+      "saveWire": [
+        {
+          "path": "/api/v1/vault/batches",
+          "method": "POST",
+          "status": 200,
+          "durationMs": 97.476,
+          "responseStartMs": 94.486
+        },
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 74.123,
+          "responseStartMs": 68.08
+        }
+      ],
+      "refreshWire": [
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 80.602,
+          "responseStartMs": 73.345
+        }
+      ]
+    },
+    {
+      "iteration": 3,
+      "saveMs": 991.2758349999986,
+      "refreshMs": 395.4585360000001,
+      "vaultRevision": 5,
+      "objectCount": 1000,
+      "saveWire": [
+        {
+          "path": "/api/v1/vault/batches",
+          "method": "POST",
+          "status": 200,
+          "durationMs": 146.36,
+          "responseStartMs": 144.228
+        },
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 111.764,
+          "responseStartMs": 104.809
+        }
+      ],
+      "refreshWire": [
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 81.118,
+          "responseStartMs": 70.321
+        }
+      ]
+    },
+    {
+      "iteration": 4,
+      "saveMs": 413.74138700000003,
+      "refreshMs": 391.7762839999996,
+      "vaultRevision": 6,
+      "objectCount": 1000,
+      "saveWire": [
+        {
+          "path": "/api/v1/vault/batches",
+          "method": "POST",
+          "status": 200,
+          "durationMs": 79.537,
+          "responseStartMs": 73.038
+        },
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 52.632,
+          "responseStartMs": 45.234
+        }
+      ],
+      "refreshWire": [
+        {
+          "path": "/api/v1/vault",
+          "method": "GET",
+          "status": 200,
+          "durationMs": 64.259,
+          "responseStartMs": 56.528
+        }
+      ]
+    }
+  ],
+  "failures": [],
+  "save": {
+    "medianMs": 436.92649300000085,
+    "minMs": 413.74138700000003,
+    "maxMs": 991.2758349999986,
+    "count": 5
+  },
+  "explicitRefresh": {
+    "medianMs": 395.4585360000001,
+    "minMs": 389.7791849999994,
+    "maxMs": 435.5909530000008,
+    "count": 5
+  },
+  "profile": {
+    "method": "Separate Chromium trace of one actual 1000-record explicit refresh, excluded from latency samples.",
+    "threads": [
+      {
+        "name": "CrRendererMain",
+        "durationMs": 174.24099999999993,
+        "tasks": 79
+      },
+      {
+        "name": "ThreadPoolForegroundWorker",
+        "durationMs": 82.451,
+        "tasks": 55
+      },
+      {
+        "name": "DedicatedWorker thread",
+        "durationMs": 55.062000000000026,
+        "tasks": 19
+      },
+      {
+        "name": "ThreadPoolForegroundWorker",
+        "durationMs": 36.68100000000001,
+        "tasks": 39
+      },
+      {
+        "name": "ThreadPoolForegroundWorker",
+        "durationMs": 30.337999999999997,
+        "tasks": 18
+      },
+      {
+        "name": "CrBrowserMain",
+        "durationMs": 14.546999999999993,
+        "tasks": 97
+      },
+      {
+        "name": "Chrome_ChildIOThread",
+        "durationMs": 7.549999999999998,
+        "tasks": 63
+      },
+      {
+        "name": "Compositor",
+        "durationMs": 7.203,
+        "tasks": 52
+      },
+      {
+        "name": "VizCompositorThread",
+        "durationMs": 6.030999999999999,
+        "tasks": 32
+      },
+      {
+        "name": "PerfettoTrace",
+        "durationMs": 4.833,
+        "tasks": 15
+      },
+      {
+        "name": "CrRendererMain",
+        "durationMs": 2.2550000000000003,
+        "tasks": 3
+      },
+      {
+        "name": "Chrome_IOThread",
+        "durationMs": 2.2029999999999985,
+        "tasks": 108
+      }
+    ],
+    "trace": "docs/evidence/p05-completion/performance/refresh-profile.json"
+  },
+  "limits": "Local Chromium/HTTPS/workerd D1 only. No physical iPhone or deployed D1 latency conclusion. Wire timings and separate trace are retained so network/Worker/UI attribution can be checked rather than inferred from a single total."
+}

@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { generateSignedCookie } from "hono/cookie";
 import { beforeAll, expect, it } from "vitest";
 import migration from "../../../migrations/0001_p03.sql?raw";
-import { p03SnapshotSchema } from "../../../src/contracts/p03";
+import { vaultSnapshotSchema } from "../../../src/contracts/vault";
 import app from "../../../src/worker/p03";
 
 const token = "fictional-p03-test-access-token-not-for-deploy";
@@ -78,13 +78,13 @@ it("keeps separate browser sessions isolated and rejects missing-object updates 
   expect(cookie).toBeTruthy();
   expect(first.headers.get("set-cookie")).toContain("HttpOnly");
   expect(first.headers.get("set-cookie")).toContain("Secure");
-  const snapshot = p03SnapshotSchema.parse(await first.json());
+  const snapshot = vaultSnapshotSchema.parse(await first.json());
   const second = await app.request(
     `${base}/api/p03/session`,
     { method: "POST", headers },
     bindings,
   );
-  expect(p03SnapshotSchema.parse(await second.json()).vaultId).not.toBe(
+  expect(vaultSnapshotSchema.parse(await second.json()).vaultId).not.toBe(
     snapshot.vaultId,
   );
   const authenticated = { ...headers, Cookie: cookie ?? "" };

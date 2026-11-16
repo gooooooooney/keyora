@@ -1,0 +1,145 @@
+import type { AccountVault } from "../../contracts/vault";
+import type { VaultIntent } from "../../contracts/vault-worker";
+import { type ObjectId, objectIdSchema } from "../crypto/protocol";
+import {
+  RETENTION_MS,
+  type VaultData,
+  type VaultRecord,
+  vaultDataSchema,
+} from "../domain/vault";
+
+export class DraftConflict extends Error {}
+export type PlainPut = {
+  kind: "record" | "folder";
+  id: ObjectId;
+  expectedRevision: number | null;
+  revision: number;
+  value: VaultRecord | VaultData["folders"][number];
+  deletedAt: number | null;
+};
+export function planVaultIntent(
+  data: VaultData,
+  snapshot: AccountVault,
+  intent: VaultIntent,
+  now: number,
+) {
+  let records = [...data.records];
+  let folders = [...data.folders];
+  switch (intent.kind) {
+    case "save-record": {
+      const current = records.find((record) => record.id === intent.id);
+      if (
+        intent.baseGenerationId !== snapshot.generationId ||
+        intent.baseKeyRevision !== snapshot.keyRevision ||
+        (current?.revision ?? null) !== intent.baseRevision ||
+        current?.deletedAt != null
+      )
+        throw new DraftConflict();
+      const record = {
+        ...intent.draft,
+        id: intent.id,
+        revision: (intent.baseRevision ?? 0) + 1,
+        deletedAt: null,
+      };
+      records = [...records.filter((item) => item.id !== intent.id), record];
+      break;
+    }
+    case "favorite":
+    case "trash":
+    case "restore":
+    case "purge": {
+      const current = records.find((record) => record.id === intent.id);
+      if (!current || current.revision !== intent.baseRevision)
+        throw new DraftConflict();
+      if (intent.kind === "trash" && current.deletedAt !== null)
+        throw new DraftConflict();
+      if (intent.kind === "favorite" && current.deletedAt !== null)
+        throw new DraftConflict();
+      if (
+        intent.kind === "restore" &&
+        (current.deletedAt === null || current.deletedAt + RETENTION_MS <= now)
+      )
+        throw new DraftConflict();
+      if (intent.kind === "purge") {
+        if (current.deletedAt === null) throw new DraftConflict();
+        records = records.filter((record) => record.id !== intent.id);
+      } else {
+        const updated = { ...current, revision: current.revision + 1 };
+        if (intent.kind === "favorite") updated.favorite = !updated.favorite;
+        if (intent.kind === "trash") updated.deletedAt = now;
+        if (intent.kind === "restore") updated.deletedAt = null;
+        records = records.map((record) =>
+          record.id === intent.id ? updated : record,
+        );
+      }
+      break;
+    }
+    case "create-folder":
+      folders.push({ id: crypto.randomUUID(), name: intent.name });
+      break;
+    case "delete-folder":
+      if (
+        snapshot.vaultRevision !== intent.baseVaultRevision ||
+        !folders.some((folder) => folder.id === intent.id)
+      )
+        throw new DraftConflict();
+      folders = folders.filter((folder) => folder.id !== intent.id);
+      records = records.map((record) =>
+        record.folderId === intent.id
+          ? { ...record, folderId: null, revision: record.revision + 1 }
+          : record,
+      );
+      break;
+    case "clean-expired":
+      records = records.filter(
+        (record) =>
+          record.deletedAt === null || record.deletedAt + RETENTION_MS > now,
+      );
+      break;
+    default: {
+      const unreachable: never = intent;
+      throw new Error(String(unreachable));
+    }
+  }
+  const next = vaultDataSchema.parse({ records, folders });
+  const metadata = new Map(
+    snapshot.objects.map((object) => [String(object.objectId), object]),
+  );
+  const previous = new Map<string, VaultRecord | VaultData["folders"][number]>([
+    ...data.records.map((record) => [record.id, record] as const),
+    ...data.folders.map((folder) => [folder.id, folder] as const),
+  ]);
+  const puts: PlainPut[] = [];
+  for (const [kind, values] of [
+    ["record", next.records],
+    ["folder", next.folders],
+  ] as const) {
+    for (const value of values) {
+      const old = previous.get(value.id);
+      if (old && JSON.stringify(old) === JSON.stringify(value)) continue;
+      const object = metadata.get(value.id);
+      const revision = (object?.revision ?? 0) + 1;
+      puts.push({
+        kind,
+        id: objectIdSchema.parse(value.id),
+        expectedRevision: object?.revision ?? null,
+        revision,
+        value,
+        deletedAt: "deletedAt" in value ? value.deletedAt : null,
+      });
+    }
+  }
+  const remaining = new Set([
+    ...next.records.map((record) => record.id),
+    ...next.folders.map((folder) => folder.id),
+  ]);
+  const deletes = snapshot.objects
+    .filter((object) => !remaining.has(object.objectId))
+    .map((object) => ({
+      kind: "delete" as const,
+      objectId: object.objectId,
+      objectKind: object.kind,
+      expectedObjectRevision: object.revision,
+    }));
+  return { data: next, puts, deletes };
+}

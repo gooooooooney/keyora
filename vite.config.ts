@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
@@ -11,24 +11,39 @@ export default defineConfig(({ mode }) => {
     mode !== "demo" &&
     mode !== "production" &&
     mode !== "p03" &&
-    mode !== "p04"
+    mode !== "p04" &&
+    mode !== "p05"
   ) {
-    throw new Error(
-      "Use --mode demo, --mode production or --mode p03/p04 explicitly.",
-    );
+    throw new Error("Use --mode demo, production, p03, p04 or p05 explicitly.");
   }
+  if (
+    mode === "p05" &&
+    (!process.env.KEYORA_P05_TEST_CONFIG || !process.env.KEYORA_P05_STATE)
+  )
+    throw new Error("P05 mode requires the isolated test environment script.");
   return {
+    ...(mode === "p05" && process.env.KEYORA_P05_TEST_CONFIG
+      ? { envDir: dirname(process.env.KEYORA_P05_TEST_CONFIG) }
+      : {}),
     plugins: [
       react(),
       cloudflare({
         configPath:
-          mode === "p04"
-            ? process.env.KEYORA_P04_DEPLOY === "1"
-              ? "wrangler.p04.deploy.jsonc"
-              : "wrangler.p04.jsonc"
-            : mode === "p03"
-              ? "wrangler.p03.jsonc"
-              : "wrangler.jsonc",
+          mode === "p05"
+            ? process.env.KEYORA_P05_TEST_CONFIG
+            : mode === "p04"
+              ? process.env.KEYORA_P04_DEPLOY === "1"
+                ? "wrangler.p04.deploy.jsonc"
+                : "wrangler.p04.jsonc"
+              : mode === "p03"
+                ? "wrangler.p03.jsonc"
+                : "wrangler.jsonc",
+        ...(mode === "p05"
+          ? {
+              persistState: { path: process.env.KEYORA_P05_STATE ?? "" },
+              remoteBindings: false,
+            }
+          : {}),
       }),
       clientBoundaryGuard({ demo: mode === "demo" }),
     ],
@@ -46,16 +61,26 @@ export default defineConfig(({ mode }) => {
     build: { sourcemap: false },
     server: { port: 5173, strictPort: true },
     preview: {
-      port: 4173,
+      port: mode === "p05" ? 4175 : 4173,
       strictPort: true,
-      ...(process.env.KEYORA_P03_TLS_DIR
+      ...(process.env.KEYORA_P05_TLS_DIR || process.env.KEYORA_P03_TLS_DIR
         ? {
             https: {
               key: readFileSync(
-                join(process.env.KEYORA_P03_TLS_DIR, "key.pem"),
+                join(
+                  process.env.KEYORA_P05_TLS_DIR ??
+                    process.env.KEYORA_P03_TLS_DIR ??
+                    "",
+                  "key.pem",
+                ),
               ),
               cert: readFileSync(
-                join(process.env.KEYORA_P03_TLS_DIR, "cert.pem"),
+                join(
+                  process.env.KEYORA_P05_TLS_DIR ??
+                    process.env.KEYORA_P03_TLS_DIR ??
+                    "",
+                  "cert.pem",
+                ),
               ),
             },
           }

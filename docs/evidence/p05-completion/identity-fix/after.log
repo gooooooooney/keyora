@@ -1,0 +1,10 @@
+$ vitest run --config vitest.unit.config.ts tests/unit/session/vault-snapshot-identity.test.ts
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+
+ Test Files  1 passed (1)
+      Tests  5 passed (5)
+   Start at  14:08:51
+   Duration  804ms (tests 72%, import 16%, transform 12%, worker 1%)
+

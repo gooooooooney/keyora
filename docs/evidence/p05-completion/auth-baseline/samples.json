@@ -1,0 +1,350 @@
+{
+  "base": "69ebecf3f2da55d47082f9e8a50c543c58290f3b",
+  "head": "1102904ab4fd229d68bdc45e814bcc472c48b35f",
+  "startedAt": "2026-11-15T02:33:48.881Z",
+  "passed": true,
+  "sourceCleanAtStart": true,
+  "system": {
+    "node": "v26.13.0",
+    "cores": 2,
+    "uptime": "02:33:48 up 22 days, 23:02,  3 users,  load average: 0.09, 0.51, 0.98"
+  },
+  "lockfiles": {
+    "base": "893b0033dfe7873af099e4627e88bda14ec31098",
+    "head": "893b0033dfe7873af099e4627e88bda14ec31098"
+  },
+  "claim": "Capture five alternating local HTTPS login and public-session reference samples for trunk and head. This does not establish a speedup or deployed Worker/browser performance.",
+  "method": "Both source versions run as bundled Node app adapters behind one localhost HTTPS listener and keep-alive agent, with the same isolated real workerd D1 database. Two equal-shaped fictional member accounts are invited through the real API and use its generated real passwords and cookies. Setup, one warmup per version, D1 session-count checks, API-absence probes and a separate inspector profile are outside latency samples. Production login limits remain active.",
+  "samples": [
+    {
+      "iteration": 0,
+      "variant": "base",
+      "loginMs": 354.9885089999998,
+      "sessionMs": 53.46783300000061,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-base@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 1,
+      "sessionsAfter": 2
+    },
+    {
+      "iteration": 0,
+      "variant": "head",
+      "loginMs": 304.8503529999998,
+      "sessionMs": 94.0012200000001,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-head@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 1,
+      "sessionsAfter": 2
+    },
+    {
+      "iteration": 1,
+      "variant": "base",
+      "loginMs": 339.8799139999992,
+      "sessionMs": 54.1178060000002,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-base@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 2,
+      "sessionsAfter": 3
+    },
+    {
+      "iteration": 1,
+      "variant": "head",
+      "loginMs": 277.6720759999989,
+      "sessionMs": 52.92641000000003,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-head@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 2,
+      "sessionsAfter": 3
+    },
+    {
+      "iteration": 2,
+      "variant": "base",
+      "loginMs": 287.25852999999915,
+      "sessionMs": 79.77393699999993,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-base@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 3,
+      "sessionsAfter": 4
+    },
+    {
+      "iteration": 2,
+      "variant": "head",
+      "loginMs": 335.1072379999987,
+      "sessionMs": 74.01072099999874,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-head@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 3,
+      "sessionsAfter": 4
+    },
+    {
+      "iteration": 3,
+      "variant": "base",
+      "loginMs": 289.1409870000007,
+      "sessionMs": 67.8189999999995,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-base@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 4,
+      "sessionsAfter": 5
+    },
+    {
+      "iteration": 3,
+      "variant": "head",
+      "loginMs": 293.74210700000003,
+      "sessionMs": 76.22725600000012,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-head@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 4,
+      "sessionsAfter": 5
+    },
+    {
+      "iteration": 4,
+      "variant": "base",
+      "loginMs": 270.8550379999997,
+      "sessionMs": 46.80417099999977,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-base@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 5,
+      "sessionsAfter": 6
+    },
+    {
+      "iteration": 4,
+      "variant": "head",
+      "loginMs": 309.1313620000001,
+      "sessionMs": 81.51698099999885,
+      "loginStatus": 200,
+      "sessionStatus": 200,
+      "publicSession": {
+        "user": {
+          "email": "fictional-reference-head@example.com",
+          "role": "member"
+        },
+        "vault": "locked"
+      },
+      "sessionsBefore": 5,
+      "sessionsAfter": 6
+    }
+  ],
+  "failures": [],
+  "limits": "Node HTTPS transport and local workerd D1 only. Native crypto threads and the separate D1 process are outside the Node CPU profile. No deployed Worker, browser, physical-device or vault speedup claim. Different lockfiles, scheduling noise and account-specific salts can confound comparisons.",
+  "apiBoundary": {
+    "baseAuthenticated": 404,
+    "baseAnonymous": 404,
+    "headAuthenticated": 200,
+    "headAnonymous": 401,
+    "headAuthenticatedBody": null
+  },
+  "beforeSamples": {
+    "uptime": "02:33:54 up 22 days, 23:02,  3 users,  load average: 0.16, 0.52, 0.98",
+    "warmups": [
+      {
+        "iteration": "warmup",
+        "variant": "base",
+        "loginMs": 338.55020499999955,
+        "sessionMs": 103.39561000000049,
+        "loginStatus": 200,
+        "sessionStatus": 200,
+        "publicSession": {
+          "user": {
+            "email": "fictional-reference-base@example.com",
+            "role": "member"
+          },
+          "vault": "locked"
+        },
+        "sessionsBefore": 0,
+        "sessionsAfter": 1
+      },
+      {
+        "iteration": "warmup",
+        "variant": "head",
+        "loginMs": 300.4104899999993,
+        "sessionMs": 120.4755240000004,
+        "loginStatus": 200,
+        "sessionStatus": 200,
+        "publicSession": {
+          "user": {
+            "email": "fictional-reference-head@example.com",
+            "role": "member"
+          },
+          "vault": "locked"
+        },
+        "sessionsBefore": 0,
+        "sessionsAfter": 1
+      }
+    ]
+  },
+  "summary": {
+    "base": {
+      "login": {
+        "count": 5,
+        "medianMs": 289.1409870000007,
+        "minMs": 270.8550379999997,
+        "maxMs": 354.9885089999998
+      },
+      "publicSession": {
+        "count": 5,
+        "medianMs": 54.1178060000002,
+        "minMs": 46.80417099999977,
+        "maxMs": 79.77393699999993
+      }
+    },
+    "head": {
+      "login": {
+        "count": 5,
+        "medianMs": 304.8503529999998,
+        "minMs": 277.6720759999989,
+        "maxMs": 335.1072379999987
+      },
+      "publicSession": {
+        "count": 5,
+        "medianMs": 76.22725600000012,
+        "minMs": 52.92641000000003,
+        "maxMs": 94.0012200000001
+      }
+    }
+  },
+  "profile": {
+    "excludedFromSamples": true,
+    "artifact": "docs/evidence/p05-completion/auth-baseline/auth-reference.cpuprofile",
+    "topFrames": [
+      {
+        "function": "(idle)",
+        "url": "",
+        "line": 0,
+        "samples": 207
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 20
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 19
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 18
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 18
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 18
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 16
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 11
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 10
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 9
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 9
+      },
+      {
+        "function": "receiveReply",
+        "url": "file:///root/.t3/projects/keyora/node_modules/.pnpm/miniflare@5.20261104.0-beta_@types+node@26.6.6/node_modules/miniflare/dist/src/index.js",
+        "line": 123125,
+        "samples": 9
+      }
+    ],
+    "attribution": "Inconclusive. Main-process samples do not attribute native password crypto threads or the separate workerd D1 process, so they cannot establish the causal latency limiter."
+  },
+  "sourceCleanAtEnd": true,
+  "verdict": "Reference behavior and work checks passed. No comparative speedup claim; attribution remains inconclusive.",
+  "finishedAt": "2026-11-15T02:33:59.909Z"
+}

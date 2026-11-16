@@ -29,5 +29,8 @@
   ],
   "vars": {
     "AUTH_ORIGIN": "https://keyora.gooney.app"
+  },
+  "triggers": {
+    "crons": ["0 * * * *"]
   }
 }

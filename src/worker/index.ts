@@ -16,6 +16,11 @@ app.all("/api/v1/auth/*", async (context) => {
   const { authRoutes } = await import("./auth/routes");
   return authRoutes.fetch(context.req.raw, context.env);
 });
+for (const path of ["/api/v1/vault", "/api/v1/vault/*"])
+  app.all(path, async (context) => {
+    const { vaultRoutes } = await import("./vault/routes");
+    return vaultRoutes.fetch(context.req.raw, context.env);
+  });
 app.notFound((context) =>
   context.json({ error: { code: "NOT_FOUND", message: "接口不存在" } }, 404),
 );
@@ -26,4 +31,13 @@ app.onError((_error, context) =>
   ),
 );
 
-export default app;
+export default Object.assign(app, {
+  async scheduled(
+    _controller: ScheduledController,
+    env: AuthEnvironment,
+    context: ExecutionContext,
+  ) {
+    const { purgeExpiredTrash } = await import("./db/purge");
+    context.waitUntil(purgeExpiredTrash(env.KEYORA_DB));
+  },
+});

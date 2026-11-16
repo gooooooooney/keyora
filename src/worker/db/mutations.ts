@@ -13,10 +13,7 @@ import {
   sha256Hex,
   transactionGuard,
 } from "./guards";
-
-const receiptSchema = z
-  .object({ request_digest: z.string().length(64), response_json: z.string() })
-  .strict();
+import { readReceipt, type SavedReceipt } from "./receipts";
 
 export class VaultConflictError extends Error {
   constructor() {
@@ -49,24 +46,7 @@ function requestDigest(accountId: AccountId, command: ObjectMutation): string {
   ]);
 }
 
-async function readReceipt(
-  db: D1Database,
-  accountId: AccountId,
-  requestId: string,
-) {
-  const row = await db
-    .prepare(
-      "SELECT request_digest, response_json FROM mutation_receipts WHERE account_id = ? AND request_id = ?",
-    )
-    .bind(accountId, requestId)
-    .first();
-  return row === null ? null : receiptSchema.parse(row);
-}
-
-function receiptResult(
-  receipt: z.infer<typeof receiptSchema>,
-  digest: string,
-): MutationResult {
+function receiptResult(receipt: SavedReceipt, digest: string): MutationResult {
   if (receipt.request_digest !== digest) throw new RequestIdReuseError();
   return mutationResultSchema.parse(JSON.parse(receipt.response_json));
 }

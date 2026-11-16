@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { p03RestoreSchema, p03SnapshotSchema } from "../../contracts/p03";
+import { p03RestoreSchema } from "../../contracts/p03";
+import { vaultSnapshotSchema } from "../../contracts/vault";
 import {
   exportEncryptedBackup,
   importEncryptedBackup,
@@ -112,7 +113,7 @@ export async function runP03Checks(
   const vaultKey = crypto.getRandomValues(new Uint8Array(32));
   const passphrase = "fictional-p03-fixture-only";
   await check("手机加密与解锁", async () => {
-    const snapshot = p03SnapshotSchema.parse(
+    const snapshot = vaultSnapshotSchema.parse(
       await p03Request(token, "session", {}),
     );
     const started = performance.now();
@@ -135,7 +136,7 @@ export async function runP03Checks(
     return `Argon2id 64 MiB；单次派生与封装 ${report.keyEnvelopeMs} ms。正确口令解锁，错误口令拒绝。`;
   });
   await check("恢复密钥与密文认证", async () => {
-    const snapshot = p03SnapshotSchema.parse(
+    const snapshot = vaultSnapshotSchema.parse(
       await p03Request(token, "session", {}),
     );
     const recovery = "fictional-recovery-key-not-email";
@@ -211,7 +212,7 @@ export async function runP03Checks(
     return "加密导出与恢复一致，错误口令和篡改备份被拒绝，明文未发送到服务器。";
   });
   await check("远程数据库写入与读取", async () => {
-    const snapshot = p03SnapshotSchema.parse(
+    const snapshot = vaultSnapshotSchema.parse(
       await p03Request(token, "session", {}),
     );
     const text = `P03 虚构测试记录 ${crypto.randomUUID()}`;
@@ -243,7 +244,7 @@ export async function runP03Checks(
         object: { ...object, ciphertext: "AAAAAAAAAAAAAAAAAAAAAA" },
       }),
     );
-    const current = p03SnapshotSchema.parse(
+    const current = vaultSnapshotSchema.parse(
       await p03Request(token, "snapshot"),
     );
     ensure(
@@ -261,7 +262,7 @@ export async function runP03Checks(
     return `已在 Cloudflare D1 写入并读回密文，库版本 ${current.vaultRevision}，重复请求没有重复提交。`;
   });
   await check("过期版本与并发冲突", async () => {
-    const snapshot = p03SnapshotSchema.parse(
+    const snapshot = vaultSnapshotSchema.parse(
       await p03Request(token, "snapshot"),
     );
     const object = await encryptObject({
@@ -302,7 +303,7 @@ export async function runP03Checks(
       ),
       "失败请求没有返回版本冲突，可能是网络错误",
     );
-    const current = p03SnapshotSchema.parse(
+    const current = vaultSnapshotSchema.parse(
       await p03Request(token, "snapshot"),
     );
     ensure(
@@ -312,7 +313,7 @@ export async function runP03Checks(
     return "同一旧版本的两个并发请求，仅一个成功，库版本只增加一次。";
   });
   await check("100 条记录分块恢复", async () => {
-    const current = p03SnapshotSchema.parse(
+    const current = vaultSnapshotSchema.parse(
       await p03Request(token, "snapshot"),
     );
     const restore = p03RestoreSchema.parse(
@@ -345,7 +346,7 @@ export async function runP03Checks(
     );
     ensure(
       JSON.stringify(
-        p03SnapshotSchema.parse(await p03Request(token, "snapshot")),
+        vaultSnapshotSchema.parse(await p03Request(token, "snapshot")),
       ) === JSON.stringify(current),
       "暂存上传改变了当前快照",
     );
@@ -361,7 +362,9 @@ export async function runP03Checks(
         JSON.stringify(committed),
       "恢复提交重试结果不一致",
     );
-    const after = p03SnapshotSchema.parse(await p03Request(token, "snapshot"));
+    const after = vaultSnapshotSchema.parse(
+      await p03Request(token, "snapshot"),
+    );
     ensure(
       after.generationId === restore.generationId &&
         after.objects.length === 100,
@@ -400,7 +403,9 @@ export async function runP03Checks(
     return "100 条密文恢复与重试通过，暂存时旧快照不变，切换后旧代次拒写。";
   });
   await check("冻结后并发编辑拒绝恢复", async () => {
-    const before = p03SnapshotSchema.parse(await p03Request(token, "snapshot"));
+    const before = vaultSnapshotSchema.parse(
+      await p03Request(token, "snapshot"),
+    );
     const restore = p03RestoreSchema.parse(
       await p03Request(token, "restores", {}),
     );
@@ -438,7 +443,7 @@ export async function runP03Checks(
     return "冻结后的新编辑被保留，过期恢复提交返回 409，快照不变。";
   });
   await check("分组上传失败完整回滚", async () => {
-    const current = p03SnapshotSchema.parse(
+    const current = vaultSnapshotSchema.parse(
       await p03Request(token, "snapshot"),
     );
     const restore = p03RestoreSchema.parse(

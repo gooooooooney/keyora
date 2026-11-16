@@ -1,0 +1,41 @@
+{
+  "saveMs": {
+    "medianMs": 464.6850480000012,
+    "minMs": 409.03565699999854,
+    "maxMs": 1023.7500770000006
+  },
+  "refreshMs": {
+    "medianMs": 403.73981399999866,
+    "minMs": 340.3085050000009,
+    "maxMs": 453.31461000000127
+  },
+  "activityTotalsMs": [
+    [
+      "CrRendererMain",
+      171.49499999999998
+    ],
+    [
+      "ThreadPoolForegroundWorker",
+      85.54199999999999
+    ],
+    [
+      "DedicatedWorker thread",
+      53.656000000000006
+    ],
+    [
+      "ThreadPoolForegroundWorker",
+      43.650999999999996
+    ],
+    [
+      "ThreadPoolForegroundWorker",
+      27.733999999999998
+    ],
+    [
+      "CrBrowserMain",
+      13.011999999999997
+    ]
+  ],
+  "runtime-chromium.json": "599ee17affae83d241479fbbfb35d1c680da1a817675a78a38ae0433cbbba1fb",
+  "runtime-webkit.json": "599ee17affae83d241479fbbfb35d1c680da1a817675a78a38ae0433cbbba1fb",
+  "runtime-performance.json": "599ee17affae83d241479fbbfb35d1c680da1a817675a78a38ae0433cbbba1fb"
+}

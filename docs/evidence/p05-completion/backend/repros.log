@@ -1,0 +1,25 @@
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+Using secrets defined in .dev.vars
+ ↓ tests/integration/vault/batches.test.ts > commits a 1000-record folder transfer and folder deletion atomically with real ciphertext
+ ↓ tests/integration/vault/batches.test.ts > returns stable receipts for reordered identical concurrent retries and rejects cross-operation ID reuse
+ ↓ tests/integration/vault/batches.test.ts > accepts one concurrent old-version edit and leaves a stale multi-object delete unchanged
+ ↓ tests/integration/vault/batches.test.ts > rolls back every SQL boundary of a multi-chunk batch and permits the exact retry
+ ↓ tests/integration/vault/batches.test.ts > rejects per-object stale revisions, kind changes and missing deletes without a partial write
+ ↓ tests/integration/vault/batches.test.ts > rejects duplicate targets, foreign identities and invalid trash metadata before writing
+ ↓ tests/integration/vault/batches.test.ts > isolates batch deletion, ciphertext and receipts between real member and administrator sessions
+ ↓ tests/integration/vault/batches.test.ts > enforces per-object and folder capacity on batch and legacy endpoints without consuming request IDs
+ ✓ tests/integration/vault/batches.test.ts > rejects a batch exceeding total capacity without changing the vault or consuming its request ID 1503ms
+ ✓ tests/integration/vault/batches.test.ts > permits delete-only reduction of an oversized generation before accepting additional records 1559ms
+ ↓ tests/integration/vault/batches.test.ts > rechecks the legacy CAS if another writer changes capacity after its exact-revision preflight
+ ↓ tests/integration/vault/batches.test.ts > preserves a legacy trash deadline and returns consistent GC sidecar metadata
+ ↓ tests/integration/vault/batches.test.ts > scheduled cleanup removes only due current records, increments once, and is idempotent while clients are locked
+ ↓ tests/integration/vault/batches.test.ts > rolls back scheduled deletion and vault revision on a database failure
+ ✓ tests/integration/vault/batches.test.ts > skips a purge when a concurrent restore has advanced the selected vault revision 483ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed | 12 skipped (15)
+   Start at  08:57:10
+   Duration  22.21s (tests 66%, transform 26%, import 8%)
+

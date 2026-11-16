@@ -1,0 +1,54 @@
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+Using secrets defined in .dev.vars
+ ↓ tests/integration/vault/http.test.ts > requires a real account session at the production vault root
+ ↓ tests/integration/vault/http.test.ts > creates a complete empty vault with independently usable master and recovery envelopes
+ ↓ tests/integration/vault/http.test.ts > returns the original creation receipt for sequential and simultaneous retries
+ ↓ tests/integration/vault/http.test.ts > accepts exactly one of two different concurrent creations and leaves no orphan state
+ ↓ tests/integration/vault/http.test.ts > rolls all creation state back when mutation_receipts insertion fails, then permits the original retry
+ ↓ tests/integration/vault/http.test.ts > rolls all creation state back when generations insertion fails, then permits the original retry
+ ↓ tests/integration/vault/http.test.ts > rolls all creation state back when vaults insertion fails, then permits the original retry
+ ↓ tests/integration/vault/http.test.ts > rolls all creation state back when vault_key_envelopes insertion fails, then permits the original retry
+ ↓ tests/integration/vault/http.test.ts > keeps ciphertext, snapshot revisions and original receipts correct after mutation and retry
+ ↓ tests/integration/vault/http.test.ts > allows only one same-version writer and returns one coherent revision in concurrent reads
+ ↓ tests/integration/vault/http.test.ts > rejects changed creation payloads, replacing an existing vault, and cross-operation request ID reuse
+ ↓ tests/integration/vault/http.test.ts > isolates members and administrators for snapshots, ciphertext writes and receipt lookups
+ ↓ tests/integration/vault/http.test.ts > does not reveal another account's vault when client identifiers collide
+ ↓ tests/integration/vault/http.test.ts > rejects every vault operation for a revoked session
+ ↓ tests/integration/vault/http.test.ts > rejects every vault operation for a disabled-invite session
+ ↓ tests/integration/vault/http.test.ts > rejects every vault operation for a missing-role session
+ ↓ tests/integration/vault/http.test.ts > rejects untrusted origins, cross-site writes, unknown methods and malformed JSON without writing
+ ↓ tests/integration/vault/http.test.ts > rejects plaintext fields and invalid envelope identity, purpose, key revision or encoding
+ ↓ tests/integration/vault/http.test.ts > enforces initialization and mutation body caps without persisting partial data
+ ↓ tests/integration/vault/http.test.ts > fails closed for missing stored envelopes instead of presenting a new-user vault
+ ↓ tests/integration/vault/http.test.ts > fails closed for malformed stored envelopes instead of presenting a new-user vault
+ ↓ tests/integration/vault/http.test.ts > fails closed for wrong-revision stored envelopes instead of presenting a new-user vault
+ ↓ tests/integration/vault/http.test.ts > fails closed for malformed, unsupported and misidentified stored receipts
+ ↓ tests/integration/vault/http.test.ts > emits no application logs containing submitted secrets or stored ciphertext
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  tests/integration/vault/http.test.ts [ tests/integration/vault/http.test.ts ]
+CompileError: WebAssembly.compile(): Wasm code generation disallowed by embedder
+ ❯ node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js:253:45
+    251|                 const asm = decodeBase64(binary.data);
+    252|                 // decodeBase64 allocates a complete, non-shared Array…
+    253|                 const promise = WebAssembly.compile(asm.buffer);
+       |                                             ^
+    254|                 wasmModuleCache.set(binary.name, promise);
+    255|             }
+ ❯ node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js:39:71
+ ❯ __awaiter node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js:35:12
+ ❯ node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js:249:58
+ ❯ Mutex.<anonymous> node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js:63:46
+ ❯ fulfilled node_modules/.pnpm/hash-wasm@4.13.0/node_modules/hash-wasm/dist/index.esm.js:36:58
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  24 skipped (24)
+   Start at  08:16:22
+   Duration  7.59s (tests 64%, transform 28%, import 8%)
+

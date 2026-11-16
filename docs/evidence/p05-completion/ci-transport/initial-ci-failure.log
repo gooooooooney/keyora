@@ -1,0 +1,135 @@
+verify	Run pnpm test:e2e:sync	﻿2026-11-15T02:42:51.2066093Z ##[group]Run pnpm test:e2e:sync
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:51.2066480Z [36;1mpnpm test:e2e:sync[0m
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:51.2114219Z shell: /usr/bin/bash -e {0}
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:51.2114462Z env:
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:51.2114653Z   WRANGLER_SEND_METRICS: false
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:51.2114922Z   PNPM_HOME: /home/runner/setup-pnpm/node_modules/.bin
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:51.2115200Z ##[endgroup]
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:51.2368079Z $ node scripts/verify-p05.mjs
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.0284093Z [36mvite v8.3.6 [32mbuilding keyora_p05_test environment for p05...[36m[39m
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.0382720Z transforming...
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.2147242Z ✓ 771 modules transformed.
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.2634190Z rendering chunks...
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3180610Z computing gzip size...
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3368978Z dist/keyora_p05_test/wrangler.json                                        1.65 kB │ gzip:   0.84 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3370406Z dist/keyora_p05_test/.vite/manifest.json                                  6.78 kB │ gzip:   0.93 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3371853Z dist/keyora_p05_test/assets/kysely-adapter-BrFPQXrY.js                    0.08 kB │ gzip:   0.09 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3373083Z dist/keyora_p05_test/index.js                                             1.31 kB │ gzip:   0.70 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3374251Z dist/keyora_p05_test/assets/password-B4KULRxl.js                          1.57 kB │ gzip:   0.82 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3375592Z dist/keyora_p05_test/assets/provision-SDlSh-1y.js                         2.07 kB │ gzip:   0.91 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3376821Z dist/keyora_p05_test/assets/purge-DNTSw5MK.js                             2.14 kB │ gzip:   0.82 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3378069Z dist/keyora_p05_test/assets/bun-sqlite-dialect-DN2jcl8c-EI-WANbz.js       3.21 kB │ gzip:   1.14 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3379548Z dist/keyora_p05_test/assets/node-sqlite-dialect-BRo8i_lr.js               3.21 kB │ gzip:   1.13 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3380725Z dist/keyora_p05_test/assets/routes-C2zyGp8W.js                            4.68 kB │ gzip:   1.97 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3381936Z dist/keyora_p05_test/assets/d1-sqlite-dialect-BgJMzZQp-Dqzymg8c.js        5.32 kB │ gzip:   1.80 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3383161Z dist/keyora_p05_test/assets/session-5Ausvo0i.js                           5.50 kB │ gzip:   2.19 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3384279Z dist/keyora_p05_test/assets/dist-CTl5lxfK.js                             14.91 kB │ gzip:   4.15 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3385514Z dist/keyora_p05_test/assets/routes-BhvtcDrV.js                           34.13 kB │ gzip:   7.84 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3386621Z dist/keyora_p05_test/assets/dist-BOULJcOt.js                             57.68 kB │ gzip:  15.81 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3387749Z dist/keyora_p05_test/assets/protocol-Dqn7KZCz.js                        187.55 kB │ gzip:  41.54 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3388902Z dist/keyora_p05_test/assets/sqlite-introspector-_wy6Ac6e-q5VNTytz.js    285.00 kB │ gzip:  47.64 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3390077Z dist/keyora_p05_test/assets/service-DX2TVD9o.js                       1,262.91 kB │ gzip: 277.96 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3390725Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3391142Z [32m✓ built in 308ms[39m
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3391880Z [36mvite v8.3.6 [32mbuilding client environment for p05...[36m[39m
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.3446248Z transforming...
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.7535176Z ✓ 2241 modules transformed.
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8002864Z rendering chunks...
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8689022Z computing gzip size...
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8760554Z dist/client/.assetsignore                                   0.02 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8762294Z dist/client/index.html                                      0.59 kB │ gzip:   0.41 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8763073Z dist/client/assets/geist-latin-400-normal-B40WzpMT.woff2   12.95 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8766198Z dist/client/assets/geist-latin-500-normal-CTWBw9NS.woff2   13.29 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8767199Z dist/client/assets/geist-latin-600-normal-CSETrqM2.woff2   13.37 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8768216Z dist/client/assets/geist-latin-400-normal-akEymXtG.woff    16.76 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8769062Z dist/client/assets/geist-latin-500-normal-BDXIbFrL.woff    17.10 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8770487Z dist/client/assets/geist-latin-600-normal-DsPlZH-9.woff    17.14 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8771332Z dist/client/assets/vault.worker-Dwv_noDQ.js               141.22 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8772443Z dist/client/assets/index-CTHmO2CW.css                      26.83 kB │ gzip:   5.78 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8773521Z dist/client/assets/index-Cagtcj8Z.js                      457.80 kB │ gzip: 139.79 kB
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8774046Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:54.8777323Z [32m✓ built in 539ms[39m
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:58.6946128Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:58.6947266Z Running 24 tests using 1 worker
+verify	Run pnpm test:e2e:sync	2026-11-15T02:42:58.6947561Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:06.3493200Z   ✓   1 [chromium] › tests/e2e/sync/flows.spec.ts:27:1 › setup requires saved recovery confirmation and stores only real ciphertext (6.3s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:10.3877992Z   ✓   2 [chromium] › tests/e2e/sync/flows.spec.ts:150:1 › two devices keep the editor base through refresh and require an explicit conflict decision (4.0s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:14.1040702Z   ✓   3 [chromium] › tests/e2e/sync/flows.spec.ts:203:1 › a committed response loss retains one encrypted command and one server write (3.7s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:17.8764520Z   ✓   4 [chromium] › tests/e2e/sync/flows.spec.ts:284:1 › offline and failed focus checks preserve a draft until lock clears it (3.7s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:21.6187359Z   ✓   5 [chromium] › tests/e2e/sync/flows.spec.ts:323:1 › a delayed real decryption reply cannot reopen the vault after manual lock (3.8s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:26.8023170Z   ✓   6 [chromium] › tests/e2e/sync/flows.spec.ts:374:1 › folders and trash restore, permanently delete and clean expired records (5.2s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:38.0247912Z   ✓   7 [chromium] › tests/e2e/sync/flows.spec.ts:443:1 › navigation, reload, cross-tab, idle and session revocation obey locking (11.2s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:41.3872720Z   ✓   8 [chromium] › tests/e2e/sync/flows.spec.ts:563:1 › another authenticated account cannot read, write, delete or query this vault (3.4s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:44.0987852Z   ✓   9 [chromium] › tests/e2e/sync/flows.spec.ts:651:1 › an admitted save blocks category changes until acknowledgement without stale editor resurrection (2.7s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:46.7822570Z   ✓  10 [chromium] › tests/e2e/sync/flows.spec.ts:727:1 › a typed folder draft blocks header navigation until explicitly discarded (2.7s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:47.2702414Z   -  11 [chromium] › tests/e2e/sync/performance.spec.ts:145:1 › performance of actual save acknowledgement and second-device explicit refresh with 1000 encrypted records
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:47.5303956Z   -  12 [chromium] › tests/e2e/sync/recording.spec.ts:15:1 › review recording shows a confirmed save, offline draft and lock cleanup
+verify	Run pnpm test:e2e:sync	2026-11-15T02:43:56.9147976Z   ✓  13 [webkit] › tests/e2e/sync/flows.spec.ts:27:1 › setup requires saved recovery confirmation and stores only real ciphertext (8.0s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:03.6147814Z   ✓  14 [webkit] › tests/e2e/sync/flows.spec.ts:150:1 › two devices keep the editor base through refresh and require an explicit conflict decision (6.7s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:08.4080496Z   ✓  15 [webkit] › tests/e2e/sync/flows.spec.ts:203:1 › a committed response loss retains one encrypted command and one server write (4.8s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:13.2667563Z   ✓  16 [webkit] › tests/e2e/sync/flows.spec.ts:284:1 › offline and failed focus checks preserve a draft until lock clears it (4.8s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:17.3349712Z   ✓  17 [webkit] › tests/e2e/sync/flows.spec.ts:323:1 › a delayed real decryption reply cannot reopen the vault after manual lock (4.1s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:23.4730736Z   ✓  18 [webkit] › tests/e2e/sync/flows.spec.ts:374:1 › folders and trash restore, permanently delete and clean expired records (6.1s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:24.3066484Z   ✘  19 [webkit] › tests/e2e/sync/flows.spec.ts:443:1 › navigation, reload, cross-tab, idle and session revocation obey locking (777ms)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:31.0622614Z   ✓  20 [webkit] › tests/e2e/sync/flows.spec.ts:563:1 › another authenticated account cannot read, write, delete or query this vault (5.4s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:34.7433762Z   ✓  21 [webkit] › tests/e2e/sync/flows.spec.ts:651:1 › an admitted save blocks category changes until acknowledgement without stale editor resurrection (3.7s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:39.1030268Z   ✓  22 [webkit] › tests/e2e/sync/flows.spec.ts:727:1 › a typed folder draft blocks header navigation until explicitly discarded (4.3s)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:39.7692870Z   -  23 [webkit] › tests/e2e/sync/performance.spec.ts:145:1 › performance of actual save acknowledgement and second-device explicit refresh with 1000 encrypted records
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.3431384Z   -  24 [webkit] › tests/e2e/sync/recording.spec.ts:15:1 › review recording shows a confirmed save, offline draft and lock cleanup
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4751717Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4762900Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4764634Z   1) [webkit] › tests/e2e/sync/flows.spec.ts:443:1 › navigation, reload, cross-tab, idle and session revocation obey locking 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4767511Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4768095Z     Error: apiRequestContext.post: socket hang up (ECONNRESET)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4768843Z     Call log:
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4769606Z       - → POST https://localhost:4175/api/v1/auth/admin/invite
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4770829Z         - user-agent: Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4773768Z         - accept: */*
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4774443Z         - accept-encoding: gzip,deflate,br
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4775183Z         - Origin: https://localhost:4175
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4778795Z         - CF-Connecting-IP: p05-admin-webkit
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4779551Z         - content-type: application/json
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4780108Z         - content-length: 44
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4782980Z         - cookie: [redacted fictional session]
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4784004Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4784177Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4786234Z        at helpers.ts:54
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4786725Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4787042Z       52 |       .digest("hex")
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4787614Z       53 |       .slice(0, 16);
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4788670Z     > 54 |     const response = await administration.post("/api/v1/auth/admin/invite", {
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4789477Z          |                                           ^
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4792197Z       55 |       data: { email: `p05-${id}@example.com` },
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4792957Z       56 |     });
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4795492Z       57 |     expect(response.status(), await response.text()).toBe(201);
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4796607Z         at Object.member (/home/runner/work/keyora/keyora/tests/e2e/sync/helpers.ts:54:43)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4798906Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4799699Z     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4802666Z     test-results/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-webkit/test-failed-1.png
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4805786Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4806440Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4808918Z     attachment #2: video (video/webm) ──────────────────────────────────────────────────────────────
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4811727Z     test-results/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-webkit/video.webm
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4813058Z     ────────────────────────────────────────────────────────────────────────────────────────────────
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4815295Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4818096Z     Error Context: test-results/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-webkit/error-context.md
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4821104Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4821978Z     Error Context: test-results/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-webkit/error-context.md
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4824405Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4824738Z   1 failed
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4827766Z     [webkit] › tests/e2e/sync/flows.spec.ts:443:1 › navigation, reload, cross-tab, idle and session revocation obey locking 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4828987Z   4 skipped
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.4829422Z   19 passed (1.7m)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5766250Z file:///home/runner/work/keyora/keyora/scripts/verify-p05.mjs:59
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5768679Z       else reject(new Error(`P05 command failed (${signal ?? code}).`));
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5769391Z                   ^
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5771929Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5772137Z Error: P05 command failed (1).
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5773015Z     at ChildProcess.<anonymous> (file:///home/runner/work/keyora/keyora/scripts/verify-p05.mjs:59:19)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5773834Z     at ChildProcess.emit (node:events:514:28)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5774339Z     at ChildProcess.emit (node:domain:489:12)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5774912Z     at ChildProcess._handle.onexit (node:internal/child_process:324:12)
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5775260Z 
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.5775811Z Node.js v24.22.2
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.6037855Z [ELIFECYCLE] Command failed with exit code 1.
+verify	Run pnpm test:e2e:sync	2026-11-15T02:44:40.6070961Z ##[error]Process completed with exit code 1.

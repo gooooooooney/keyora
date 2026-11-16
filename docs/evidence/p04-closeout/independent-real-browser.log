@@ -1,0 +1,2 @@
+chromium PASS real HTTPS/D1 root login, secure cookie, reload, invite, member login, UI/API role denial, mismatch, change password, old password rejection, other-session revocation, revoke all, logout, empty browser storage
+webkit PASS real HTTPS/D1 root login, secure cookie, reload, invite, member login, UI/API role denial, mismatch, change password, old password rejection, other-session revocation, revoke all, logout, empty browser storage

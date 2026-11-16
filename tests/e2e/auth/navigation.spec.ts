@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { lockedVault } from "./vault-fixture";
+
+test.beforeEach(async ({ context }) => {
+  await lockedVault(context);
+});
 
 for (const role of ["member", "superadmin"]) {
   test(`${role} opens the shared vault without a password change prompt`, async ({

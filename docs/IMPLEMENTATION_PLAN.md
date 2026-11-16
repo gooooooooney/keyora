@@ -5,9 +5,9 @@
 产品范围以 [PLAN.md](PLAN.md) 为准。设计依据见 [ARCHITECTURE.md](ARCHITECTURE.md)。
 2026-11-09 当前进度。P01、P02 和 P03 功能补全已合入主线。P03 的专用 Worker 与线上 Chromium、WebKit 八组功能验证已通过，硬件性能由用户后续真机验证，最终 KDF 参数仍未冻结。最新范围以 [P03 功能补全](P03_FUNCTIONAL_COMPLETION.md) 为准，历史验收结论不代表后续实现仍然缺失。
 
-P04 已实现管理员邀请、密码登录、改密、会话撤销和独立账户导航，并部署至 `https://keyora.gooney.app`。最新线上九组结果见 [P04 导航修复](P04_NAVIGATION_FIX.md)。[PR #5](https://github.com/gooooooooney/keyora/pull/5) 正在收尾 CI 与独立审阅，尚未合并。当前状态统一记录在 [P04 验证记录](P04_VERIFICATION.md)。
+P04 已实现管理员邀请、密码登录、改密、会话撤销和独立账户导航，并部署至 `https://keyora.gooney.app`。最新线上九组结果见 [P04 导航修复](P04_NAVIGATION_FIX.md)。[PR #5](https://github.com/gooooooooney/keyora/pull/5) 已通过当前提交的 CI 和独立 Codex 执行审阅，并于 2026-11-09 合并至主线，合并提交为 `69ebecf`。当前状态统一记录在 [P04 验证记录](P04_VERIFICATION.md)。
 
-用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
+用户已授权先修复 CI、同步 P04 验收记录，经独立审阅合并后启动 P05。独立审阅获准使用未参与修改的 Codex 子代理。P05 已从该主线启动。首个认证密文 API 单元的源码提交已通过本地回归、独立 Codex PASS+NOTES 与 CI，[PR #6](https://github.com/gooooooooney/keyora/pull/6) 保持打开，见 [P05 验证记录](P05_VERIFICATION.md)。完整客户端、UI、批量同步、回收站和本地验收现已接入，首轮完整独立审阅发现快照身份校验缺口，已补修复和先失败后通过回归，源码 ba07780 已通过独立复核 PASS+NOTES 和完整 CI，当前仅归档提交 CI 与用户交互审阅待完成。P05 使用虚构数据开发，不自动部署或开放真实密码数据。P06 和 P07 仍为计划。
 
 ## How to read this
 
@@ -252,7 +252,7 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 - [x] 归档密码登录与导航修复的截图和录屏，见 P04 验证记录。用户已授权经独立审阅合并。
 - [x] 远程 P04 数据库、管理员初始化、真实 HTTPS 登录与九组线上功能检查通过，见 P04 导航修复。
 - [ ] 远程 D1 认证并发、故障注入与认证 API 区域性能验收。保持待验证，不用本地测试替代。
-- [ ] CI 通过，独立执行者审阅通过后合并 PR #5。当前仅修复测试初始化，不改变已部署应用。
+- [x] 当前 head 的 CI 通过，独立 Codex 执行者给出 PASS+NOTES，PR #5 已合并，详见 P04 收尾记录。收尾仅修复测试初始化，不改变已部署应用。
 
 用户此次授权先完成功能审阅与合并，再进入 P05 虚构数据开发。上述性能和远程压力验证保留为未完成项，不宣称 P04 全部性能验收通过。真实数据开放仍由 P07 单独把关。
 
@@ -260,58 +260,60 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 **Depends on.** P04. 对应 PRD 阶段 B。
 
+完整客户端与批量同步已经接入。设计见 [P05 完成设计](P05_COMPLETION_DESIGN.md)，实际结果与剩余门槛见 [验证记录](P05_VERIFICATION.md)。原 API 单元的历史验收见 [API 记录](P05_API_VERIFICATION.md)。本轮不自动合并或部署。
+
 **Files.**
 
-- [ ] 创建或修改 `src/worker/vault/**、src/worker/db/**、migrations/**`。证据为实际 diff。
-- [ ] 创建或修改 `src/adapters/http/**、src/core/sync/**、src/web/session/**、src/web/features/vault/**`。证据为实际 diff。
-- [ ] 创建或修改 `tests/integration/vault/**、tests/e2e/sync/**`。证据为实际 diff。
+- [x] 创建或修改 `src/worker/vault/**、src/worker/db/**、migrations/**`。原子批量写、容量限制、GC 迁移和定时处理器均已实现并通过真实 D1 验证。
+- [x] 创建或修改 `src/adapters/http/**、src/core/sync/**、src/web/session/**、src/web/features/vault/**`。证据为实际 diff。
+- [x] 创建或修改 `tests/integration/vault/**、tests/e2e/sync/**`。证据为实际 diff。
 
 **Build.**
 
-- [ ] 实现客户端建库、解锁、记录与文件夹加密，以及当前代次的一致快照读取。
-- [ ] 按 P03 协议实现记录条件写、幂等结果查询、回收站和文件夹批量修改。
-- [ ] 接入前台更新检查和焦点刷新。保留正在编辑的内容，冲突必须由用户处理。
-- [ ] 统一锁定清理与异步结果失效，明确保存超时的结果未知状态。
-- [ ] 通过请求与数据库检查证明 API、持久化存储、日志中不存在明文秘密。
+- [x] 实现客户端建库、解锁、记录与文件夹加密，以及当前代次的一致快照读取。
+- [x] 按 P03 协议实现记录条件写、幂等结果查询、回收站和文件夹批量修改。
+- [x] 接入前台更新检查和焦点刷新。保留正在编辑的内容，冲突必须由用户处理。
+- [x] 统一锁定清理与异步结果失效，明确保存超时的结果未知状态。
+- [x] 通过请求与数据库检查证明 API、持久化存储、日志中不存在明文秘密。
 
 **You see.**
 
-- [ ] 两个独立浏览器可访问同一虚构密码库。保存确认后另一设备读取更新，同条并发修改显示冲突。 保存运行记录与实际 head SHA。
+- [x] 两个独立浏览器可访问同一虚构密码库。保存确认后另一设备读取更新，同条并发修改显示冲突。 保存运行记录与实际 head SHA。
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] 执行 `pnpm check && pnpm test:unit -- sync session && pnpm test:integration -- vault && pnpm test:e2e -- sync`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
+- [x] 实际执行完整 `pnpm check`、`test:unit`、`test:integration`、`test:vectors`、`test:p03:acceptance`、构建边界及所有相关浏览器回归。P05 入口为 `pnpm test:e2e:sync --project chromium` 与 `--project webkit`。原始命令、通过、失败和环境见验证记录。
 
-**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
+**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. 原定模型当前不可用，用户已授权 Codex 设计、实现和独立审阅。十条 lane 用真实 HTTPS、Cookie、浏览器 Worker 和隔离 D1 执行，独立审阅状态单列；不冒充异模型交叉审查。
 
-- [ ] Lane 1. Regression lane against trunk. trunk 已验证认证可用，head 登录解锁并新增记录，两边共有登录行为不退化。Save `artifacts/P05/lane-1/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 2. 两个浏览器读取同一条已保存的虚构记录。Save `artifacts/P05/lane-2/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 3. 同时修改同一版本只能一次成功，另一次显示冲突。Save `artifacts/P05/lane-3/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 4. 响应丢失后使用同一 requestId 重试不重复新增。Save `artifacts/P05/lane-4/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 5. 断网保留草稿，锁定后草稿清理。Save `artifacts/P05/lane-5/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 6. 锁定前开始的迟到解密结果不能重新显示秘密。Save `artifacts/P05/lane-6/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 7. 跨账户读、写、删除和 requestId 查询全部失败。Save `artifacts/P05/lane-7/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 8. 删除文件夹后账号未分类，相关并发编辑使批量提交失败。Save `artifacts/P05/lane-8/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 9. 回收站恢复与重复到期清理结果正确。Save `artifacts/P05/lane-9/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 10. 刷新、多个标签页与会话撤销均遵守锁定规则。Save `artifacts/P05/lane-10/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 1. Regression lane against trunk. trunk 已验证认证可用，head 登录解锁并新增记录，两边共有登录行为不退化。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/detail.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 2. 两个浏览器读取同一条已保存的虚构记录。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/detail.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 3. 同时修改同一版本只能一次成功，另一次显示冲突。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/conflict.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 4. 响应丢失后使用同一 requestId 重试不重复新增。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/unknown-save.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 5. 断网保留草稿，锁定后草稿清理。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/offline-draft.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 6. 锁定前开始的迟到解密结果不能重新显示秘密。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/late-reply-locked.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 7. 跨账户读、写、删除和 requestId 查询全部失败。账户隔离以 `flows.spec.ts` 的真实 HTTP 拒绝结果及 `batches.test.ts` 的数据库断言为证，不用截图代替服务端断言。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 8. 删除文件夹后账号未分类，相关并发编辑使批量提交失败。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/trash.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 9. 回收站恢复与重复到期清理结果正确。截图见 `docs/evidence/p05-completion/review/{chromium,webkit}/trash.png`，断言见双浏览器运行记录。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 10. 刷新、多个标签页与会话撤销均遵守锁定规则。证据见双浏览器运行记录及 `docs/evidence/p05-completion/logs/navigation-webkit-date-only-scheduling.json` 的实际 Worker 生命周期。 Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. 固定 1000 条虚构记录的保存确认与跨设备刷新耗时。
-- [ ] Probe. 同网络交替测共有登录与快照 API，head 测实际提交和第二设备显式刷新，不混用自动轮询等待。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。
-- [ ] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
-- [ ] Rule. 提议预算为 保存确认及显式刷新各五次样本中位数不超过 2 秒；失败样本与重试单列。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。
+- [x] Metric. 固定 1000 条虚构记录的保存确认与跨设备刷新耗时。
+- [x] Probe. 同网络交替测共有登录与快照 API，head 测实际提交和第二设备显式刷新，不混用自动轮询等待。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。共用登录基线由独立的 Node HTTPS 适配器执行，密码库预算由实际构建的 Worker/浏览器执行，不能混成同一性能结论。
+- [x] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
+- [x] Rule. 提议预算为 保存确认及显式刷新各五次样本中位数不超过 2 秒；失败样本与重试单列。本地实测保存确认中位数437ms、显式刷新395ms，各五次，失败为0，满足本地预算。原始值、范围、trace和环境限制见验证记录，不代表远程或真机预算。
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] 将关键 screenshot 放入 `artifacts/P05/review/`，由 operator 在聊天中审阅。
-- [ ] 录制 30 至 60 秒 video 到 `artifacts/P05/review/flow.mp4`，展示成功和至少一个失败场景。
+- [x] 将关键 screenshot 放入 `docs/evidence/p05-completion/review/`，由 operator 在聊天中审阅。
+- [x] 录制 30 至 60 秒 video 到 `docs/evidence/p05-completion/review/flow.mp4`，展示成功和至少一个失败场景。
 - [ ] 等待用户审阅交互变更后再合并。
 
 **Merge.**
 
-- [ ] 实际 head SHA 的单元、现场场景、性能证据与未完成事项均可审阅。
-- [ ] 审查意见已处理，独立安全评审状态单列，不能由 AI 自验替代。
+- [x] 实际源码提交 ba07780 的单元、现场场景、17项独立身份探针、性能证据与未完成事项均可审阅；后续仅归档文档和证据。
+- [x] 审查意见已处理，独立复核 PASS+NOTES；独立安全评审状态单列，不能由 AI 自验替代。
 - [ ] 按 autopilot-stack 交回用户决定合并，不自动部署或启用真实数据。
 
 ## 完成备份恢复与安全账户操作 (P06)

@@ -1,14 +1,12 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { z } from "zod";
 import {
   inviteSchema,
   loginSchema,
   passwordChangeSchema,
-  roleSchema,
 } from "../../contracts/auth";
-import { invited } from "./invitations";
 import type { AuthEnvironment } from "./service";
+import { readAccountIdentity } from "./session";
 
 const endpoints = new Map([
   ["/sign-in/email", "POST"],
@@ -121,23 +119,15 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         return fail(429);
       return forward(parsed.data);
     }
-    const session = await auth.api.getSession({
+    const account = await readAccountIdentity({
+      auth,
+      db: c.env.KEYORA_DB,
       headers: c.req.raw.headers,
-      query: { disableCookieCache: true },
     });
-    if (!session || !(await invited(c.env.KEYORA_DB, session.user.email)))
-      return path === "/get-session" ? c.json(null) : fail(401);
-    const access = await c.env.KEYORA_DB.prepare(
-      "SELECT role FROM auth_access WHERE userId=?",
-    )
-      .bind(session.user.id)
-      .first();
-    const parsedRole = z.object({ role: roleSchema }).safeParse(access);
-    if (!parsedRole.success)
-      return path === "/get-session" ? c.json(null) : fail(401);
+    if (!account) return path === "/get-session" ? c.json(null) : fail(401);
     if (path === "/get-session")
       return c.json({
-        user: { email: session.user.email, role: parsedRole.data.role },
+        user: { email: account.email, role: account.role },
         vault: "locked",
       });
     if (path === "/change-password") {
@@ -146,11 +136,16 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
       return forward({ ...parsed.data, revokeOtherSessions: true });
     }
     if (path === "/admin/invite") {
-      if (parsedRole.data.role !== "superadmin") return fail(403);
+      if (account.role !== "superadmin") return fail(403);
       const parsed = inviteSchema.safeParse(body);
       if (!parsed.success) return fail(400);
       if (
-        !(await permit(c.env.KEYORA_DB, `invite:${session.user.id}`, 30, 3600))
+        !(await permit(
+          c.env.KEYORA_DB,
+          `invite:${account.accountId}`,
+          30,
+          3600,
+        ))
       )
         return fail(429);
       const { provisionAccount, generateInitialPassword } = await import(
@@ -163,8 +158,8 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
           password: initialPassword,
           authority: {
             kind: "session",
-            userId: session.user.id,
-            sessionId: session.session.id,
+            userId: account.accountId,
+            sessionId: account.sessionId,
           },
         });
       } catch {

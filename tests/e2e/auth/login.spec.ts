@@ -1,4 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { lockedVault } from "./vault-fixture";
+
+test.beforeEach(async ({ context }) => {
+  await lockedVault(context);
+});
 
 test("superadmin invites a member, changes their password and keeps the vault locked", async ({
   page,
@@ -93,7 +98,10 @@ test("superadmin invites a member, changes their password and keeps the vault lo
       local: { ...localStorage },
       session: { ...sessionStorage },
     })),
-  ).toEqual({ local: {}, session: {} });
+  ).toEqual({
+    local: { "keyora-idle-minutes": "5", "keyora-theme": "light" },
+    session: {},
+  });
   await page.getByRole("button", { name: "退出所有设备" }).click();
   await expect(
     page.getByRole("heading", { name: "登录 Keyora" }),

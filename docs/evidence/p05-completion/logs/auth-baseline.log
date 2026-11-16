@@ -1,0 +1,45 @@
+{
+  "passed": true,
+  "base": "69ebecf3f2da55d47082f9e8a50c543c58290f3b",
+  "head": "1102904ab4fd229d68bdc45e814bcc472c48b35f",
+  "summary": {
+    "base": {
+      "login": {
+        "count": 5,
+        "medianMs": 289.1409870000007,
+        "minMs": 270.8550379999997,
+        "maxMs": 354.9885089999998
+      },
+      "publicSession": {
+        "count": 5,
+        "medianMs": 54.1178060000002,
+        "minMs": 46.80417099999977,
+        "maxMs": 79.77393699999993
+      }
+    },
+    "head": {
+      "login": {
+        "count": 5,
+        "medianMs": 304.8503529999998,
+        "minMs": 277.6720759999989,
+        "maxMs": 335.1072379999987
+      },
+      "publicSession": {
+        "count": 5,
+        "medianMs": 76.22725600000012,
+        "minMs": 52.92641000000003,
+        "maxMs": 94.0012200000001
+      }
+    }
+  },
+  "apiBoundary": {
+    "baseAuthenticated": 404,
+    "baseAnonymous": 404,
+    "headAuthenticated": 200,
+    "headAnonymous": 401,
+    "headAuthenticatedBody": null
+  },
+  "failures": [],
+  "attribution": "Inconclusive. Main-process samples do not attribute native password crypto threads or the separate workerd D1 process, so they cannot establish the causal latency limiter.",
+  "artifact": "/root/.t3/projects/keyora/docs/evidence/p05-completion/auth-baseline/samples.json"
+}

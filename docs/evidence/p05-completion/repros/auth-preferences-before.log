@@ -1,0 +1,112 @@
+$ playwright test --config playwright.p04.config.ts
+[WebServer] $ vite preview --host 0.0.0.0
+[WebServer] (node:528464) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 12 tests using 1 worker
+
+(node:528492) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   1 [chromium] › tests/e2e/auth/login.spec.ts:8:1 › superadmin invites a member, changes their password and keeps the vault locked (3.0s)
+(node:528645) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   2 [chromium] › tests/e2e/auth/login.spec.ts:108:1 › members can change passwords and cannot see administrator controls (824ms)
+  ✓   3 [chromium] › tests/e2e/auth/navigation.spec.ts:9:3 › member opens the shared vault without a password change prompt (998ms)
+  ✓   4 [chromium] › tests/e2e/auth/navigation.spec.ts:9:3 › superadmin opens the shared vault without a password change prompt (1.1s)
+  ✓   5 [chromium] › tests/e2e/auth/navigation.spec.ts:35:1 › password mismatch is beside confirmation and sends no password change request (1.0s)
+  ✓   6 [chromium] › tests/e2e/auth/navigation.spec.ts:83:1 › member direct navigation cannot open user management (607ms)
+(node:528808) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✘   7 [webkit] › tests/e2e/auth/login.spec.ts:8:1 › superadmin invites a member, changes their password and keeps the vault locked (5.1s)
+(node:528896) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ✓   8 [webkit] › tests/e2e/auth/login.spec.ts:108:1 › members can change passwords and cannot see administrator controls (1.0s)
+  ✓   9 [webkit] › tests/e2e/auth/navigation.spec.ts:9:3 › member opens the shared vault without a password change prompt (1.6s)
+  ✓  10 [webkit] › tests/e2e/auth/navigation.spec.ts:9:3 › superadmin opens the shared vault without a password change prompt (1.5s)
+  ✓  11 [webkit] › tests/e2e/auth/navigation.spec.ts:35:1 › password mismatch is beside confirmation and sends no password change request (1.6s)
+  ✓  12 [webkit] › tests/e2e/auth/navigation.spec.ts:83:1 › member direct navigation cannot open user management (756ms)
+
+
+  1) [chromium] › tests/e2e/auth/login.spec.ts:8:1 › superadmin invites a member, changes their password and keeps the vault locked 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+      Object {
+    -   "local": Object {},
+    +   "local": Object {
+    +     "keyora-idle-minutes": "5",
+    +     "keyora-theme": "light",
+    +   },
+        "session": Object {},
+      }
+
+       99 |       session: { ...sessionStorage },
+      100 |     })),
+    > 101 |   ).toEqual({ local: {}, session: {} });
+          |     ^
+      102 |   await page.getByRole("button", { name: "退出所有设备" }).click();
+      103 |   await expect(
+      104 |     page.getByRole("heading", { name: "登录 Keyora" }),
+        at /root/.t3/projects/keyora/tests/e2e/auth/login.spec.ts:101:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-chromium/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2) [webkit] › tests/e2e/auth/login.spec.ts:8:1 › superadmin invites a member, changes their password and keeps the vault locked 
+
+    Error: expect(received).toEqual(expected) // deep equality
+
+    - Expected  - 1
+    + Received  + 4
+
+      Object {
+    -   "local": Object {},
+    +   "local": Object {
+    +     "keyora-idle-minutes": "5",
+    +     "keyora-theme": "light",
+    +   },
+        "session": Object {},
+      }
+
+       99 |       session: { ...sessionStorage },
+      100 |     })),
+    > 101 |   ).toEqual({ local: {}, session: {} });
+          |     ^
+      102 |   await page.getByRole("button", { name: "退出所有设备" }).click();
+      103 |   await expect(
+      104 |     page.getByRole("heading", { name: "登录 Keyora" }),
+        at /root/.t3/projects/keyora/tests/e2e/auth/login.spec.ts:101:5
+
+    attachment #1: video (video/webm) ──────────────────────────────────────────────────────────────
+    test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-webkit/video.webm
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+    Error Context: test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-webkit/error-context.md
+
+    attachment #3: trace (application/zip) ─────────────────────────────────────────────────────────
+    test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-webkit/trace.zip
+    Usage:
+
+        pnpm exec playwright show-trace test-results/login-superadmin-invites-a-d5b97--and-keeps-the-vault-locked-webkit/trace.zip
+
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+
+  2 failed
+    [chromium] › tests/e2e/auth/login.spec.ts:8:1 › superadmin invites a member, changes their password and keeps the vault locked 
+    [webkit] › tests/e2e/auth/login.spec.ts:8:1 › superadmin invites a member, changes their password and keeps the vault locked 
+  10 passed (26.0s)
+[ELIFECYCLE] Command failed with exit code 1.

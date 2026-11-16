@@ -1,0 +1,117 @@
+[
+  {
+    "at": 1794708553710,
+    "kind": "worker-created",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708553845,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708555793,
+    "kind": "response",
+    "detail": "POST /api/v1/vault 201"
+  },
+  {
+    "at": 1794708555833,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708556677,
+    "kind": "response",
+    "detail": "POST /api/v1/vault/batches 200"
+  },
+  {
+    "at": 1794708556821,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708557753,
+    "kind": "worker-closed",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708557947,
+    "kind": "worker-created",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708558022,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708558270,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708559113,
+    "kind": "worker-closed",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708559433,
+    "kind": "worker-created",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708559534,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708559827,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708563338,
+    "kind": "worker-closed",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708563782,
+    "kind": "worker-created",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708563920,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708564724,
+    "kind": "before-idle",
+    "detail": "workers=1"
+  },
+  {
+    "at": 1794708565722,
+    "kind": "worker-closed",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708566139,
+    "kind": "idle-locked",
+    "detail": "workers=0"
+  },
+  {
+    "at": 1794708566307,
+    "kind": "worker-created",
+    "detail": "https://localhost:4175/assets/vault.worker-Dwv_noDQ.js"
+  },
+  {
+    "at": 1794708566458,
+    "kind": "response",
+    "detail": "GET /api/v1/vault 200"
+  },
+  {
+    "at": 1794708567228,
+    "kind": "post-idle-unlocked",
+    "detail": "workers=1"
+  }
+]

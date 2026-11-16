@@ -1,0 +1,13 @@
+$ vitest run --config vitest.unit.config.ts
+
+ RUN  v5.1.0 /root/.t3/projects/keyora
+
+
+ Test Files  4 passed (4)
+      Tests  24 passed (24)
+   Start at  08:19:33
+   Duration  5.89s (tests 90%, import 8%, transform 2%)
+
+    Isolate  4 workers spawned · ~149ms startup each (spawn + environment, per file)
+             at least ~446ms faster with isolate: false — reuses workers across files instead of one per file
+
