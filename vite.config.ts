@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { clientBoundaryGuard } from "./scripts/client-boundary-guard.ts";
@@ -27,6 +28,7 @@ export default defineConfig(({ mode }) => {
       : {}),
     plugins: [
       react(),
+      tailwindcss(),
       cloudflare({
         configPath:
           mode === "p05"
@@ -50,6 +52,7 @@ export default defineConfig(({ mode }) => {
     worker: { plugins: () => [clientBoundaryGuard({ demo: mode === "demo" })] },
     resolve: {
       alias: {
+        "@": fileURLToPath(new URL("./src", import.meta.url)),
         "#app-entry": fileURLToPath(
           new URL(
             `./src/web/app/${mode === "demo" ? "demo" : mode === "p03" ? "p03" : "production"}-app.tsx`,

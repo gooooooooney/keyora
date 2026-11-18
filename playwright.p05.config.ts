@@ -4,7 +4,9 @@ import { p05Origin } from "./tests/e2e/sync/environment";
 if (!process.env.KEYORA_P05_RUN_ROOT || !process.env.KEYORA_P05_TEST_CONFIG)
   throw new Error("Run P05 browser checks with pnpm test:e2e:sync.");
 
+const reportProject = process.env.KEYORA_P05_REPORT_PROJECT;
 export default defineConfig({
+  ...(reportProject ? { outputDir: `test-results/${reportProject}` } : {}),
   testDir: "./tests/e2e/sync",
   timeout: 120_000,
   expect: { timeout: 20_000 },
@@ -15,7 +17,7 @@ export default defineConfig({
     [
       "json",
       {
-        outputFile: `docs/evidence/p05-completion/results-${process.env.KEYORA_P05_PERF === "1" ? "performance" : process.env.KEYORA_P05_RECORD === "1" ? "recording" : "browser"}.json`,
+        outputFile: `docs/evidence/p05-completion/results-${process.env.KEYORA_P05_PERF === "1" ? "performance" : process.env.KEYORA_P05_RECORD === "1" ? "recording" : "browser"}${reportProject ? `-${reportProject}` : ""}.json`,
       },
     ],
   ],

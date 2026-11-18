@@ -19,6 +19,7 @@
       "@cloudflare/workers-types"
     ],
     "paths": {
+      "@/*": ["./src/*"],
       "#app-entry": ["./src/web/app/production-app.tsx"]
     },
     "allowImportingTsExtensions": true

@@ -1,7 +1,6 @@
 import {
   ArrowLeft,
   Check,
-  ChevronRight,
   Copy,
   Download,
   Folder,
@@ -29,6 +28,7 @@ import { DevicePreview } from "./device";
 import { RecordEditor } from "./editor";
 import { Settings } from "./settings";
 import { ConfirmDialog } from "./shared";
+import { VaultRecordTable } from "./vault/record-table";
 
 export function Workspace({ app }: { app: DemoController }) {
   const [scope, setScope] = useState<VaultScope>("all");
@@ -383,47 +383,35 @@ export function Workspace({ app }: { app: DemoController }) {
                   <kbd>/</kbd>
                 </div>
                 {records.length ? (
-                  <ul>
-                    {records.map((record) => (
-                      <li key={record.id}>
-                        <Link
-                          className={
-                            record.id === selected?.id
-                              ? "record-link selected"
-                              : "record-link"
-                          }
-                          to={`/vault/items/${record.id}`}
-                          aria-disabled={app.busy}
-                          onClick={(event) => {
-                            if (app.busy) event.preventDefault();
-                          }}
-                          aria-current={
-                            record.id === selected?.id ? "page" : undefined
-                          }
-                        >
-                          <span className="record-avatar">
-                            {record.name.slice(0, 1)}
-                          </span>
-                          <span className="record-summary">
-                            <strong>{record.name}</strong>
-                            <span>
-                              {record.username ||
-                                record.website ||
-                                "未填写用户名"}
-                            </span>
-                          </span>
-                          {record.favorite ? (
-                            <Star
-                              className="list-star"
-                              size={12}
-                              fill="currentColor"
-                            />
-                          ) : null}
-                          <ChevronRight size={14} className="record-chevron" />
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
+                  <VaultRecordTable
+                    key={JSON.stringify([scope, query])}
+                    records={records}
+                    folders={data.folders}
+                    busy={app.busy}
+                    selectedId={selected?.id}
+                    renderName={(record, name) => (
+                      <Link
+                        className="vault-table-name"
+                        to={`/vault/items/${record.id}`}
+                        aria-current={
+                          selected?.id === record.id ? "page" : undefined
+                        }
+                        aria-disabled={app.busy}
+                        onClick={(event) => {
+                          if (app.busy) event.preventDefault();
+                        }}
+                      >
+                        {name}
+                      </Link>
+                    )}
+                    onView={(record) => navigate(`/vault/items/${record.id}`)}
+                    onEdit={(record) =>
+                      navigate(`/vault/items/${record.id}/edit`)
+                    }
+                    onCopy={(record, field) => {
+                      void copyDemoRecord(app, record, field, () => {});
+                    }}
+                  />
                 ) : (
                   <div className="empty-state">
                     <Search size={24} />
@@ -454,10 +442,6 @@ export function Workspace({ app }: { app: DemoController }) {
                     ) : null}
                   </div>
                 )}
-                <div className="list-footer">
-                  <span>{records.length} 条记录</span>
-                  <span>本地演示</span>
-                </div>
               </section>
               {selected ? (
                 <RecordDetail
@@ -550,6 +534,32 @@ export function Workspace({ app }: { app: DemoController }) {
   );
 }
 
+async function copyDemoRecord(
+  app: DemoController,
+  record: VaultRecord,
+  kind: "username" | "password",
+  onCopied: () => void,
+) {
+  await app.run(
+    async (current) => {
+      if (app.scenario === "copy-failed")
+        throw new Error("复制失败：剪贴板权限被拒绝。请允许权限后重试。");
+      if (!navigator.clipboard)
+        throw new Error("当前浏览器不支持剪贴板，请主动显示后手动复制。");
+      if (!current()) return;
+      try {
+        await navigator.clipboard.writeText(record[kind]);
+      } catch {
+        throw new Error("复制失败，请检查浏览器剪贴板权限。");
+      }
+    },
+    () => {
+      onCopied();
+      app.setNotice(kind === "username" ? "用户名已复制。" : "密码已复制。");
+    },
+  );
+}
+
 function RecordDetail({
   app,
   record,
@@ -563,25 +573,8 @@ function RecordDetail({
 }) {
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState<"username" | "password" | null>(null);
-  async function copy(kind: "username" | "password") {
-    await app.run(
-      async (current) => {
-        if (app.scenario === "copy-failed")
-          throw new Error("复制失败：剪贴板权限被拒绝。请允许权限后重试。");
-        if (!navigator.clipboard)
-          throw new Error("当前浏览器不支持剪贴板，请主动显示后手动复制。");
-        if (!current()) return;
-        try {
-          await navigator.clipboard.writeText(record[kind]);
-        } catch {
-          throw new Error("复制失败，请检查浏览器剪贴板权限。");
-        }
-      },
-      () => {
-        setCopied(kind);
-        app.setNotice(kind === "username" ? "用户名已复制。" : "密码已复制。");
-      },
-    );
+  function copy(kind: "username" | "password") {
+    return copyDemoRecord(app, record, kind, () => setCopied(kind));
   }
   return (
     <section className="record-detail" aria-label="账号详情">

@@ -7,7 +7,7 @@ import {
   Sun,
   X,
 } from "lucide-react";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import {
   createBrowserRouter,
   Link,
@@ -16,8 +16,11 @@ import {
 } from "react-router";
 import { SCENARIOS } from "../../adapters/demo/seed";
 import { AuthScreen } from "../features/auth";
-import { Workspace } from "../features/workspace";
 import { useDemoSession } from "../session/use-demo-session";
+
+const Workspace = lazy(async () => ({
+  default: (await import("../features/workspace")).Workspace,
+}));
 
 function DemoRoot() {
   const app = useDemoSession();
@@ -157,7 +160,9 @@ function DemoRoot() {
         </div>
       ) : null}
       {app.phase.kind === "unlocked" ? (
-        <Workspace app={app} />
+        <Suspense fallback={<p role="status">正在加载密码库…</p>}>
+          <Workspace app={app} />
+        </Suspense>
       ) : (
         <AuthScreen key={app.phase.kind} app={app} />
       )}

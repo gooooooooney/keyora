@@ -169,15 +169,15 @@ test("performance of actual save acknowledgement and second-device explicit refr
   expect(
     before?.objects.filter((object) => object.kind === "record"),
   ).toHaveLength(1000);
+  const records = page.getByRole("region", { name: "账号列表", exact: true });
+  await expect(records.getByText("1000 条记录", { exact: true })).toBeVisible();
+  await expect(records.getByRole("table").locator("tbody tr")).toHaveCount(20);
+  await page
+    .getByRole("searchbox", { name: "搜索账号" })
+    .fill(fixture.records[999].name);
   await expect(
-    page.getByRole("region", { name: "账号列表", exact: true }).locator("li"),
-  ).toHaveCount(1000);
-  await expect(
-    page.getByText(fixture.records[0].name, { exact: true }),
-  ).toHaveCount(1);
-  await expect(
-    page.getByText(fixture.records[999].name, { exact: true }),
-  ).toHaveCount(1);
+    records.getByText(fixture.records[999].name, { exact: true }),
+  ).toBeVisible();
   await selectRecord(page, fixture.records[0].name);
   const device = await otherDevice(browser, page, member);
   const samples: Array<{

@@ -16,10 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useBlocker } from "react-router";
-import {
-  type OpenVaultView,
-  recordDraftSchema,
-} from "../../../contracts/vault-worker";
+import type { OpenVaultView } from "../../../contracts/vault-worker";
 import { objectIdSchema } from "../../../core/crypto/protocol";
 import {
   RETENTION_MS,
@@ -37,6 +34,7 @@ import { VaultBackupExport } from "./backup-export";
 import { VaultBackupRestore } from "./backup-restore";
 import { type EditorState, VaultRecordEditor } from "./editor";
 import { VaultEntry } from "./entry";
+import { VaultRecordTable } from "./record-table";
 
 function draftFor(record?: VaultRecord): RecordDraft {
   return {
@@ -299,14 +297,9 @@ function VaultWorkspace({
       setRevealed(false);
     });
   }
-  async function save() {
+  async function save(draft: RecordDraft) {
     if (!editor || conflict || unknown) return;
-    const validDraft = recordDraftSchema.safeParse(editor.draft);
-    if (!validDraft.success) {
-      app.setNotice("请检查名称、密码和文件夹后重试。");
-      return;
-    }
-    const submitted = { ...editor, draft: validDraft.data };
+    const submitted = { ...editor, draft };
     const token = app.epoch;
     pendingEditor.current = submitted;
     const reply = await app.perform(
@@ -378,11 +371,12 @@ function VaultWorkspace({
       conflict: false,
     });
   }
-  function keepMine() {
+  function keepMine(draft: RecordDraft) {
     pendingEditor.current = null;
     if (!editor) return;
     setEditor({
       ...editor,
+      draft,
       id: current?.id ?? crypto.randomUUID(),
       baseRevision: current?.revision ?? null,
       baseGenerationId: view.generationId,
@@ -530,11 +524,7 @@ function VaultWorkspace({
         <div className="vault-heading">
           <div>
             <h1>{title}</h1>
-            <p>
-              {scope === "trash"
-                ? "删除的账号保留 30 天，到期后自动清理。"
-                : "集中整理，随时取用。"}
-            </p>
+            {scope === "trash" && <p>删除的账号保留 30 天，到期后自动清理。</p>}
           </div>
           <div className="button-row">
             <VaultBackupExport app={app} />
@@ -574,10 +564,7 @@ function VaultWorkspace({
             current={current}
             folders={view.data.folders}
             busy={app.busy || unknown}
-            update={(draft) => {
-              setEditor({ ...editor, draft });
-            }}
-            save={() => void save()}
+            save={(draft) => void save(draft)}
             cancel={() =>
               guarded(() => {
                 closeEditor();
@@ -627,38 +614,25 @@ function VaultWorkspace({
                   )}
                 </div>
               ) : (
-                <ul>
-                  {records.map((record) => (
-                    <li key={record.id}>
-                      <button
-                        type="button"
-                        disabled={app.busy || unknown}
-                        className={`record-link ${selectedId === record.id ? "selected" : ""}`}
-                        onClick={() => {
-                          setSelectedId(record.id);
-                          setRevealed(false);
-                        }}
-                      >
-                        <span className="record-avatar">
-                          {record.name.slice(0, 1)}
-                        </span>
-                        <span className="record-summary">
-                          <strong>{record.name}</strong>
-                          <span>
-                            {record.username ||
-                              record.website ||
-                              "未填写用户名"}
-                          </span>
-                        </span>
-                        {record.favorite && (
-                          <Star size={13} fill="currentColor" />
-                        )}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+                <VaultRecordTable
+                  key={JSON.stringify([scope, query])}
+                  records={records}
+                  folders={view.data.folders}
+                  busy={app.busy || unknown}
+                  selectedId={selectedId ?? undefined}
+                  onView={(record) => {
+                    setSelectedId(record.id);
+                    setRevealed(false);
+                  }}
+                  onEdit={openEditor}
+                  onCopy={(record, field) =>
+                    void copy(
+                      record[field],
+                      field === "password" ? "密码" : "用户名",
+                    )
+                  }
+                />
               )}
-              <p className="list-footer">{records.length} 条记录</p>
             </section>
             {selected ? (
               <section
@@ -861,12 +835,7 @@ function VaultWorkspace({
                 </dl>
                 <p className="detail-footer">版本 {selected.revision}</p>
               </section>
-            ) : (
-              <section className="detail-placeholder">
-                <h2>选择一条账号</h2>
-                <p>查看详情，或新增账号开始整理。</p>
-              </section>
-            )}
+            ) : null}
           </div>
         )}
       </section>
