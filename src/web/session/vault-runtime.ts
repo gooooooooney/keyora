@@ -13,11 +13,13 @@ import {
   VAULT_LIMITS,
 } from "../../contracts/vault";
 import type {
+  BackupExportTask,
   VaultProblem,
   VaultReply,
   VaultTask,
   VaultView,
 } from "../../contracts/vault-worker";
+import { exportEncryptedBackup } from "../../core/backup/format";
 import { randomBytes } from "../../core/crypto/aead";
 import {
   decodeUtf8,
@@ -307,7 +309,46 @@ export function createVaultRuntime(
       );
     await dispatch({ kind: "batch", command });
   }
-  async function handle(task: VaultTask) {
+  async function exportBackup(
+    id: string,
+    task: BackupExportTask,
+  ): Promise<VaultReply> {
+    if (!key || !data || pending)
+      throw new VaultRuntimeError("invalid", "请先解锁并核对保存结果。");
+    if (task.masterPassword === task.passphrase)
+      throw new VaultRuntimeError("invalid", "备份口令需与主密码不同。");
+
+    await load();
+    const current = view();
+    if (current.kind !== "open" || !snapshot || !key)
+      throw new VaultRuntimeError("locked", "请先解锁密码库。");
+    const verifiedKey = await unwrapVaultKey(
+      task.masterPassword,
+      snapshot.masterEnvelope,
+    ).catch(() => null);
+    const verified = verifiedKey?.every((byte, index) => byte === key?.[index]);
+    verifiedKey?.fill(0);
+    alive();
+    if (!verified)
+      throw new VaultRuntimeError("invalid", "主密码不正确，无法导出备份。");
+
+    try {
+      const encryptedFile = await exportEncryptedBackup(
+        current.data,
+        task.passphrase,
+      );
+      alive();
+      return { kind: "backup", id, view: current, encryptedFile };
+    } catch (error) {
+      if (error instanceof RangeError)
+        throw new VaultRuntimeError(
+          "capacity",
+          "密码库内容超过单个备份的大小限制。",
+        );
+      throw error;
+    }
+  }
+  async function handle(task: Exclude<VaultTask, BackupExportTask>) {
     alive();
     switch (task.kind) {
       case "inspect":
@@ -442,6 +483,8 @@ export function createVaultRuntime(
     execute(id: string, task: VaultTask): Promise<VaultReply> {
       const operation = tail.then(async (): Promise<VaultReply> => {
         try {
+          if (task.kind === "export-backup")
+            return await exportBackup(id, task);
           return { kind: "result", id, view: await handle(task) };
         } catch (error) {
           if (error instanceof DraftConflict)

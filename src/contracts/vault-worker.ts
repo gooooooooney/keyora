@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_BACKUP_BYTES } from "../core/backup/format";
 import {
   generationIdSchema,
   objectIdSchema,
@@ -83,7 +84,17 @@ export const vaultViewSchema = z.discriminatedUnion("kind", [
 export type VaultView = z.infer<typeof vaultViewSchema>;
 export type OpenVaultView = z.infer<typeof openViewSchema>;
 
+const backupExportTaskSchema = z
+  .object({
+    kind: z.literal("export-backup"),
+    masterPassword: z.string().min(1).max(4096),
+    passphrase: z.string().min(12).max(2000),
+  })
+  .strict();
+export type BackupExportTask = z.infer<typeof backupExportTaskSchema>;
+
 export const vaultTaskSchema = z.discriminatedUnion("kind", [
+  backupExportTaskSchema,
   z.object({ kind: z.literal("inspect") }).strict(),
   z
     .object({
@@ -123,6 +134,14 @@ export const vaultProblemSchema = z.enum([
 ]);
 export type VaultProblem = z.infer<typeof vaultProblemSchema>;
 export const vaultReplySchema = z.discriminatedUnion("kind", [
+  z
+    .object({
+      kind: z.literal("backup"),
+      id: z.string().uuid(),
+      view: openViewSchema,
+      encryptedFile: z.string().min(1).max(MAX_BACKUP_BYTES),
+    })
+    .strict(),
   z
     .object({
       kind: z.literal("result"),

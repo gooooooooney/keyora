@@ -33,6 +33,7 @@ import {
   type VaultController,
 } from "../../session/use-vault-session";
 import { ConfirmDialog } from "../shared";
+import { VaultBackupExport } from "./backup-export";
 import { type EditorState, VaultRecordEditor } from "./editor";
 import { VaultEntry } from "./entry";
 
@@ -535,6 +536,7 @@ function VaultWorkspace({
             </p>
           </div>
           <div className="button-row">
+            <VaultBackupExport app={app} />
             <button
               className="button secondary small"
               type="button"
