@@ -13,6 +13,7 @@ import authMigration from "../../../migrations/0002_p04.sql?raw";
 import passwordMigration from "../../../migrations/0003_p04_password.sql?raw";
 import vaultMigration from "../../../migrations/0004_p05_vault.sql?raw";
 import syncMigration from "../../../migrations/0005_p05_sync.sql?raw";
+import deletionMigration from "../../../migrations/0006_p06_account_deletion.sql?raw";
 import {
   accountVaultSchema,
   batchResultSchema,
@@ -186,6 +187,7 @@ beforeAll(async () => {
     passwordMigration,
     vaultMigration,
     syncMigration,
+    deletionMigration,
   ]
     .join("\n")
     .split(";")

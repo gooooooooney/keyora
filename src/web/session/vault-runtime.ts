@@ -17,6 +17,7 @@ import {
 import type {
   BackupExportTask,
   BackupRestoreTask,
+  DeleteAccountTask,
   KeyChangeTask,
   VaultProblem,
   VaultReply,
@@ -675,10 +676,52 @@ export function createVaultRuntime(
       throw error;
     }
   }
+  async function deleteAccount(
+    id: string,
+    task: DeleteAccountTask,
+  ): Promise<VaultReply> {
+    if (pending || keyChange || recoveryKey)
+      throw new VaultRuntimeError("invalid", "请先完成当前操作。");
+    let expectedVault = null;
+    if (task.masterPassword === null) {
+      const base = await transport.snapshot();
+      alive();
+      if (base)
+        throw new VaultRuntimeError("locked", "请先解锁密码库并验证主密码。");
+    } else {
+      const { base } = await verifyMaster(
+        task.masterPassword,
+        "主密码不正确，无法删除账户。",
+      );
+      expectedVault = {
+        vaultId: base.vaultId,
+        generationId: base.generationId,
+        keyRevision: base.keyRevision,
+      };
+    }
+    try {
+      await transport.deleteAccount({
+        expectedVault,
+        accountPassword: task.accountPassword,
+      });
+    } catch (error) {
+      if (error instanceof VaultHttpError && error.kind !== "unknown")
+        throw error;
+      clear();
+      alive();
+      throw new VaultRuntimeError(
+        "unknown",
+        "删除结果尚未确认，请重新登录核对账户状态。",
+      );
+    }
+    clear();
+    alive();
+    return { kind: "account-deleted", id };
+  }
   async function handle(
     task: Exclude<
       VaultTask,
-      BackupExportTask | BackupRestoreTask | KeyChangeTask
+      BackupExportTask | BackupRestoreTask | KeyChangeTask | DeleteAccountTask
     >,
   ) {
     alive();
@@ -815,6 +858,8 @@ export function createVaultRuntime(
     execute(id: string, task: VaultTask): Promise<VaultReply> {
       const operation = tail.then(async (): Promise<VaultReply> => {
         try {
+          if (task.kind === "delete-account")
+            return await deleteAccount(id, task);
           if (
             task.kind === "prepare-key-change" ||
             task.kind === "confirm-key-change" ||

@@ -19,7 +19,9 @@ export async function readAccountIdentity(input: {
     .object({ role: roleSchema })
     .safeParse(
       await input.db
-        .prepare("SELECT role FROM auth_access WHERE userId=?")
+        .prepare(
+          "SELECT role FROM auth_access WHERE userId=? AND NOT EXISTS (SELECT 1 FROM account_deletions WHERE account_id = auth_access.userId)",
+        )
         .bind(session.user.id)
         .first(),
     );

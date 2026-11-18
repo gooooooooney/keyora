@@ -2,6 +2,7 @@ import { env } from "cloudflare:test";
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import migration from "../../../migrations/0002_p04.sql?raw";
 import passwordMigration from "../../../migrations/0003_p04_password.sql?raw";
+import deletionMigration from "../../../migrations/0006_p06_account_deletion.sql?raw";
 import {
   accountStatements,
   provisionAccount,
@@ -42,7 +43,8 @@ async function login(address = email, password = rootPassword) {
 }
 beforeAll(async () => {
   await import("../../../src/worker/auth/service");
-  for (const sql of `${migration}\n${passwordMigration}`
+  for (const sql of `${migration}\n${passwordMigration}
+${deletionMigration}`
     .split(";")
     .map((s) => s.trim())
     .filter(Boolean))

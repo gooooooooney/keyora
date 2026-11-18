@@ -59,6 +59,7 @@ function boundary() {
   const transport: VaultTransport = {
     restore: createVaultTransport().restore,
     rotateKeys: createVaultTransport().rotateKeys,
+    deleteAccount: createVaultTransport().deleteAccount,
     snapshot: async () => current,
     create: async (command) => ({
       kind: "vault-created",
