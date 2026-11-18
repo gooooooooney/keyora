@@ -228,3 +228,66 @@
     display: none;
   }
 }
+
+@media (max-width: 600px) {
+  .account-header,
+  .account-nav,
+  .account-content {
+    padding-inline: 16px;
+  }
+
+  .account-header {
+    min-height: 0;
+    gap: 5px 12px;
+    padding-block: 10px;
+  }
+
+  .account-nav a {
+    padding-block: 8px;
+  }
+
+  .account-content:has(.vault-surface) {
+    padding-top: 12px;
+  }
+
+  .vault-tools {
+    gap: 8px;
+    padding-bottom: 10px;
+  }
+
+  .vault-tools > .button-row {
+    gap: 6px;
+  }
+
+  .vault-sidebar {
+    padding-block: 8px;
+  }
+
+  .vault-scopes > button,
+  .vault-folder-row > button:first-child {
+    padding-block: 6px;
+  }
+
+  .vault-folder-heading {
+    margin-block: 4px 2px;
+  }
+
+  .vault-main > .vault-heading {
+    gap: 8px;
+    padding-block: 12px;
+  }
+
+  .vault-heading > .button-row {
+    gap: 6px;
+  }
+
+  .vault-columns .vault-record-list,
+  .vault-panels .record-list {
+    padding-block: 10px 20px;
+  }
+
+  .vault-columns .vault-search,
+  .vault-panels .search-wrap {
+    margin-bottom: 10px;
+  }
+}

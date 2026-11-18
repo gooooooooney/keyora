@@ -7,6 +7,7 @@ test("table pages, masks passwords, and edits an account from its row", async ({
   await setup(page, member);
   const { records } = await seedRecords(page, 22, { folder: true });
   await refresh(page);
+  await page.getByRole("button", { name: "关闭密码库提示" }).click();
   const table = page.getByRole("table", { name: "账号表格" });
   await expect(table.getByRole("row")).toHaveCount(21);
   await expect(
@@ -23,6 +24,7 @@ test("table pages, masks passwords, and edits an account from its row", async ({
   await page.getByRole("button", { name: "上一页" }).click();
   await expect(table.getByRole("row")).toHaveCount(21);
   await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(table.getByRole("row").nth(1)).toBeInViewport({ ratio: 0.35 });
   await page.screenshot({ path: info.outputPath("vault-table.png") });
 
   const name = records[0].name;
