@@ -82,7 +82,8 @@ export function withoutFolder(data: VaultData, id: string): VaultData {
 export function csvFor(data: VaultData): string {
   function escapeCell(value: string) {
     const safe =
-      /^[=+@\-\t\r\n]/.test(value) || /^\s+[=+@-]/.test(value)
+      /^[\t\r\n]/.test(value) ||
+      /^[\s\p{Cf}\p{Cc}]*[=+@-]/u.test(value.normalize("NFKC"))
         ? `'${value}`
         : value;
     return `"${safe.replaceAll('"', '""')}"`;

@@ -31,7 +31,10 @@ test("backup download encrypts the saved vault with an independent passphrase", 
   page.on("request", (request) => {
     if (request.method() === "POST") posts.push(request.postData() ?? "");
   });
-  await page.getByRole("button", { name: "导出加密备份", exact: true }).click();
+  await page.getByRole("button", { name: "导出", exact: true }).click();
+  await page
+    .getByRole("menuitem", { name: "导出加密备份", exact: true })
+    .click();
   const dialog = page.getByRole("dialog", { name: "导出加密备份" });
   await dialog.getByLabel("验证主密码").fill(member.password);
   await dialog.getByLabel("独立备份口令").fill(passphrase);

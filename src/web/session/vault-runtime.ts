@@ -41,6 +41,7 @@ import {
   wrapVaultKey,
 } from "../../core/crypto/vault";
 import {
+  csvFor,
   folderSchema,
   RETENTION_MS,
   recordSchema,
@@ -508,13 +509,23 @@ export function createVaultRuntime(
   ): Promise<VaultReply> {
     if (!key || !data || pending)
       throw new VaultRuntimeError("invalid", "请先解锁并核对保存结果。");
-    if (task.masterPassword === task.passphrase)
+    if (
+      task.kind === "export-backup" &&
+      task.masterPassword === task.passphrase
+    )
       throw new VaultRuntimeError("invalid", "备份口令需与主密码不同。");
 
     const { current, base } = await verifyMaster(
       task.masterPassword,
       "主密码不正确，无法导出备份。",
     );
+    if (task.kind === "export-csv")
+      return {
+        kind: "csv-export",
+        id,
+        view: current,
+        csv: csvFor(current.data),
+      };
     try {
       const encryptedFile = await exportEncryptedBackup(
         current.data,
@@ -812,7 +823,7 @@ export function createVaultRuntime(
             return await changeKeys(id, task);
           if (task.kind === "preview-backup" || task.kind === "restore-backup")
             return await restoreBackup(id, task);
-          if (task.kind === "export-backup")
+          if (task.kind === "export-backup" || task.kind === "export-csv")
             return await exportBackup(id, task);
           return { kind: "result", id, view: await handle(task) };
         } catch (error) {
