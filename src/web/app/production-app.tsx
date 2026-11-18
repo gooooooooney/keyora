@@ -39,6 +39,7 @@ function AccountApp() {
   const [state, setState] = useState<AccountState>({ kind: "checking" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [deletionNotice, setDeletionNotice] = useState(false);
   const revision = useRef(0);
   const activeEmail = useRef("");
   const navigate = useNavigate();
@@ -75,9 +76,15 @@ function AccountApp() {
   useEffect(() => {
     if (state.kind !== "authenticated") return;
     const refresh = () => void checkSession();
+    const deleted = () => {
+      setDeletionNotice(true);
+      void checkSession();
+    };
+    window.addEventListener("keyora-account-deleted", deleted);
     window.addEventListener("focus", refresh);
     window.addEventListener("keyora-account-expired", refresh);
     return () => {
+      window.removeEventListener("keyora-account-deleted", deleted);
       window.removeEventListener("focus", refresh);
       window.removeEventListener("keyora-account-expired", refresh);
     };
@@ -107,12 +114,20 @@ function AccountApp() {
             <LockKeyhole size={24} aria-hidden="true" />
           </div>
           {state.kind === "login" ? (
-            <AccountLogin
-              onLogin={async () => {
-                await checkSession();
-                navigate("/vault", { replace: true });
-              }}
-            />
+            <>
+              {deletionNotice && (
+                <p role="status">
+                  账户已停用，所有设备已退出。在线数据清理已启动。
+                </p>
+              )}
+              <AccountLogin
+                onLogin={async () => {
+                  setDeletionNotice(false);
+                  await checkSession();
+                  navigate("/vault", { replace: true });
+                }}
+              />
+            </>
           ) : (
             <>
               <h1 id="auth-title">Keyora</h1>
@@ -204,6 +219,18 @@ function AccountApp() {
                   >
                     退出所有设备
                   </button>
+                </section>
+                <section
+                  className="account-panel account-sessions"
+                  aria-labelledby="delete-account-title"
+                >
+                  <h2 id="delete-account-title">删除账户</h2>
+                  <p className="auth-description">
+                    前往密码库，解锁后即可永久删除账户。尚未创建密码库的账户可以直接删除。
+                  </p>
+                  <NavLink className="button secondary" to="/vault">
+                    前往密码库
+                  </NavLink>
                 </section>
               </>
             }

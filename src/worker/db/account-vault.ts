@@ -8,7 +8,12 @@ import {
 } from "../../contracts/vault";
 import { decodeUtf8 } from "../../core/crypto/encoding";
 import { type AccountId, keyEnvelopeAad } from "../../core/crypto/protocol";
-import { guardedBatch, sha256Hex } from "./guards";
+import {
+  clearTransactionGuard,
+  guardedBatch,
+  sha256Hex,
+  transactionGuard,
+} from "./guards";
 import { RequestIdReuseError, VaultConflictError } from "./mutations";
 import { readReceipt, type SavedReceipt } from "./receipts";
 
@@ -77,7 +82,15 @@ export async function createAccountVault(
   };
   const now = Date.now();
   try {
+    const guard = crypto.randomUUID();
     await guardedBatch(db, [
+      transactionGuard(
+        db,
+        guard,
+        "EXISTS (SELECT 1 FROM auth_user WHERE id = ?) AND NOT EXISTS (SELECT 1 FROM account_deletions WHERE account_id = ?)",
+        [accountId, accountId],
+      ),
+      clearTransactionGuard(db, guard),
       db
         .prepare(
           "INSERT INTO mutation_receipts(account_id,request_id,request_digest,response_json,created_at) VALUES (?,?,?,?,?)",

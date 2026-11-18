@@ -16,7 +16,7 @@ app.all("/api/v1/auth/*", async (context) => {
   const { authRoutes } = await import("./auth/routes");
   return authRoutes.fetch(context.req.raw, context.env);
 });
-for (const path of ["/api/v1/vault", "/api/v1/vault/*"])
+for (const path of ["/api/v1/vault", "/api/v1/vault/*", "/api/v1/account"])
   app.all(path, async (context) => {
     const { vaultRoutes } = await import("./vault/routes");
     return vaultRoutes.fetch(context.req.raw, context.env);
@@ -37,10 +37,14 @@ export default Object.assign(app, {
     env: AuthEnvironment,
     context: ExecutionContext,
   ) {
+    const { cleanPendingAccountDeletions } = await import(
+      "./db/account-deletion"
+    );
     const { purgeExpiredTrash } = await import("./db/purge");
     const { purgeExpiredRestores } = await import("./db/restore");
     context.waitUntil(
       Promise.all([
+        cleanPendingAccountDeletions(env.KEYORA_DB),
         purgeExpiredTrash(env.KEYORA_DB),
         purgeExpiredRestores(env.KEYORA_DB),
       ]),

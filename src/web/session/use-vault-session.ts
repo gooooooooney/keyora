@@ -77,6 +77,12 @@ export function useVaultSession(email: string) {
           window.dispatchEvent(new Event("keyora-account-expired"));
           return reply;
         }
+        if (reply.kind === "account-deleted") {
+          lock(false);
+          channel.current?.postMessage("logout");
+          window.dispatchEvent(new Event("keyora-account-deleted"));
+          return reply;
+        }
         const next: View =
           reply.kind === "error" &&
           (currentView.current.kind === "checking" ||
@@ -222,6 +228,8 @@ export function useVaultSession(email: string) {
     channel.current = shared;
     shared.onmessage = (event: MessageEvent<unknown>) => {
       if (event.data === "lock" || event.data === "logout") lock(false);
+      if (event.data === "logout")
+        window.dispatchEvent(new Event("keyora-account-expired"));
       if (event.data === "update") refreshInBackground();
     };
     return () => {
@@ -327,6 +335,7 @@ export function useVaultSession(email: string) {
         (current.kind === "open" && current.write === "unknown") ||
         activeTask.current === "apply" ||
         activeTask.current === "restore-backup" ||
+        activeTask.current === "delete-account" ||
         activeTask.current === "confirm-setup"
       );
     },

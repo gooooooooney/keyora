@@ -30,6 +30,7 @@ import {
   type VaultController,
 } from "../../session/use-vault-session";
 import { ConfirmDialog } from "../shared";
+import { VaultAccountDeletion } from "./account-deletion";
 import { VaultBackupExport } from "./backup-export";
 import { VaultBackupRestore } from "./backup-restore";
 import { type EditorState, VaultRecordEditor } from "./editor";
@@ -87,6 +88,12 @@ export function VaultSurface({ email }: { email: string }) {
           >
             {app.theme === "light" ? <Moon size={17} /> : <Sun size={17} />}
           </button>
+          {(app.view.kind === "open" || app.view.kind === "absent") && (
+            <VaultAccountDeletion
+              app={app}
+              hasVault={app.view.kind === "open"}
+            />
+          )}
           {app.canLock() && (
             <button
               type="button"

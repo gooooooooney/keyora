@@ -2,6 +2,7 @@ import { APIError } from "better-auth/api";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
+import { deleteAccountSchema } from "../../contracts/account-deletion";
 import {
   restoreChunkSchema,
   restoreCommitSchema,
@@ -18,6 +19,10 @@ import { generationIdSchema } from "../../core/crypto/protocol";
 import { permit } from "../auth/limits";
 import { type AuthEnvironment, createAuth } from "../auth/service";
 import { readAccountIdentity } from "../auth/session";
+import {
+  cleanDeletedAccount,
+  requestAccountDeletion,
+} from "../db/account-deletion";
 import { createAccountVault, readCommittedRequest } from "../db/account-vault";
 import { commitObjectBatch } from "../db/batches";
 import {
@@ -49,6 +54,14 @@ vaultRoutes.use(
       c.json({ error: { code: "VAULT_413", message: "请求内容过大" } }, 413),
   }),
 );
+vaultRoutes.use(
+  "/api/v1/account",
+  bodyLimit({
+    maxSize: 2048,
+    onError: (c) =>
+      c.json({ error: { code: "VAULT_413", message: "请求内容过大" } }, 413),
+  }),
+);
 vaultRoutes.use("/api/v1/vault/*", async (c, next) => {
   const size =
     new URL(c.req.url).pathname === "/api/v1/vault/batches"
@@ -69,6 +82,7 @@ vaultRoutes.all("*", async (c) => {
   const restoreStart = path === "/api/v1/vault/restores";
   const restore =
     /^\/api\/v1\/vault\/restores\/([^/]+)\/(chunks|freeze|commit)$/.exec(path);
+  const deletion = path === "/api/v1/account";
   const keys = path === "/api/v1/vault/keys";
   const mutation = path === "/api/v1/vault/mutations";
   const batch = path === "/api/v1/vault/batches";
@@ -94,7 +108,8 @@ vaultRoutes.all("*", async (c) => {
       ((mutation || batch || restoreStart || restore) &&
         c.req.method === "POST") ||
       (request && c.req.method === "GET") ||
-      (keys && c.req.method === "PUT")
+      (keys && c.req.method === "PUT") ||
+      (deletion && c.req.method === "DELETE")
     )
   )
     return fail(404);
@@ -120,6 +135,32 @@ vaultRoutes.all("*", async (c) => {
       headers: c.req.raw.headers,
     });
     if (!account) return fail(401);
+    const identity = account;
+    async function reauthenticate(operation: string, password: string) {
+      if (
+        !(await permit(
+          c.env.KEYORA_DB,
+          `${operation}:${identity.accountId}`,
+          5,
+          300,
+        ))
+      )
+        return 429 as const;
+      try {
+        const verified = await auth.api.verifyPassword({
+          headers: c.req.raw.headers,
+          body: { password: password },
+        });
+        if (!verified.status) return 403 as const;
+      } catch (error) {
+        if (error instanceof APIError && error.status === "BAD_REQUEST")
+          return 403 as const;
+        if (error instanceof APIError && error.status === "UNAUTHORIZED")
+          return 401 as const;
+        throw error;
+      }
+      return null;
+    }
     if (root && c.req.method === "GET")
       return c.json(await readAccountVault(c.env.KEYORA_DB, account.accountId));
     if (request) {
@@ -138,6 +179,24 @@ vaultRoutes.all("*", async (c) => {
     } catch {
       return fail(400);
     }
+    if (deletion) {
+      const input = deleteAccountSchema.safeParse(body);
+      if (!input.success) return fail(400);
+      const rejection = await reauthenticate(
+        "delete-account",
+        input.data.accountPassword,
+      );
+      if (rejection) return fail(rejection);
+      const accepted = await requestAccountDeletion(c.env.KEYORA_DB, {
+        ...account,
+        expectedVault: input.data.expectedVault,
+      });
+      if (!accepted) return fail(409);
+      await cleanDeletedAccount(c.env.KEYORA_DB, account.accountId).catch(
+        () => {},
+      );
+      return c.json({ status: "deleted" });
+    }
     if (keys) {
       const input = z
         .strictObject({
@@ -146,28 +205,11 @@ vaultRoutes.all("*", async (c) => {
         })
         .safeParse(body);
       if (!input.success) return fail(400);
-      if (
-        !(await permit(
-          c.env.KEYORA_DB,
-          `vault-keys:${account.accountId}`,
-          5,
-          300,
-        ))
-      )
-        return fail(429);
-      try {
-        const verified = await auth.api.verifyPassword({
-          headers: c.req.raw.headers,
-          body: { password: input.data.accountPassword },
-        });
-        if (!verified.status) return fail(403);
-      } catch (error) {
-        if (error instanceof APIError && error.status === "BAD_REQUEST")
-          return fail(403);
-        if (error instanceof APIError && error.status === "UNAUTHORIZED")
-          return fail(401);
-        throw error;
-      }
+      const rejection = await reauthenticate(
+        "vault-keys",
+        input.data.accountPassword,
+      );
+      if (rejection) return fail(rejection);
       return c.json(
         await rotateVaultKeys(
           c.env.KEYORA_DB,

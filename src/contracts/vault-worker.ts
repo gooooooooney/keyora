@@ -127,9 +127,16 @@ const keyChangeTaskSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("cancel-key-change") }),
 ]);
 export type KeyChangeTask = z.infer<typeof keyChangeTaskSchema>;
+const deleteAccountTaskSchema = z.strictObject({
+  kind: z.literal("delete-account"),
+  accountPassword: z.string().min(1).max(128),
+  masterPassword: z.string().min(1).max(4096).nullable(),
+});
+export type DeleteAccountTask = z.infer<typeof deleteAccountTaskSchema>;
 export const vaultTaskSchema = z.discriminatedUnion("kind", [
   ...backupRestoreTaskSchema.options,
   ...keyChangeTaskSchema.options,
+  deleteAccountTaskSchema,
   backupExportTaskSchema,
   csvExportTaskSchema,
   z.object({ kind: z.literal("inspect") }).strict(),
@@ -171,6 +178,10 @@ export const vaultProblemSchema = z.enum([
 ]);
 export type VaultProblem = z.infer<typeof vaultProblemSchema>;
 export const vaultReplySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("account-deleted"),
+    id: z.string().uuid(),
+  }),
   z.strictObject({
     kind: z.literal("csv-export"),
     id: z.string().uuid(),

@@ -1,4 +1,8 @@
 import type { z } from "zod";
+import {
+  accountDeletedSchema,
+  type deleteAccountSchema,
+} from "../../../contracts/account-deletion";
 import { p03RestoreSchema } from "../../../contracts/p03";
 import {
   restoreChunkResultSchema,
@@ -39,11 +43,12 @@ export function createVaultTransport(request: typeof fetch = fetch) {
     path: string,
     body?: object,
     method = body ? "POST" : "GET",
+    base = "/api/v1/vault",
   ) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await request(`/api/v1/vault${path}`, {
+      const response = await request(`${base}${path}`, {
         method,
         credentials: "same-origin",
         cache: "no-store",
@@ -70,9 +75,9 @@ export function createVaultTransport(request: typeof fetch = fetch) {
           "capacity",
           "密码库或本次修改超过容量限制，请减少内容后重试。",
         );
-      if (path === "/keys" && response.status === 403)
+      if ((path === "/keys" || path === "/account") && response.status === 403)
         throw new VaultHttpError("invalid", "请核对当前账户的登录密码。");
-      if (path === "/keys" && response.status === 429)
+      if ((path === "/keys" || path === "/account") && response.status === 429)
         throw new VaultHttpError("invalid", "尝试次数过多，请稍后再试。");
       if (body && response.status >= 400 && response.status < 500)
         throw new VaultHttpError(
@@ -98,6 +103,11 @@ export function createVaultTransport(request: typeof fetch = fetch) {
     }
   }
   return {
+    async deleteAccount(command: z.infer<typeof deleteAccountSchema>) {
+      return accountDeletedSchema.parse(
+        (await read("/account", command, "DELETE", "/api/v1")).value,
+      );
+    },
     async rotateKeys(command: RotateVaultKeys, accountPassword: string) {
       return vaultKeysRotatedSchema.parse(
         (await read("/keys", { accountPassword, command }, "PUT")).value,
