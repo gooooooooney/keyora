@@ -103,6 +103,7 @@ export async function setup(page: Page, member: Member) {
     page.getByRole("button", { name: "新增账号", exact: true }).first(),
   ).toBeVisible();
   await expect(recovery).toHaveCount(0);
+  return phrase;
 }
 
 export async function unlock(page: Page) {

@@ -34,6 +34,7 @@ import { VaultBackupExport } from "./backup-export";
 import { VaultBackupRestore } from "./backup-restore";
 import { type EditorState, VaultRecordEditor } from "./editor";
 import { VaultEntry } from "./entry";
+import { VaultKeyChange } from "./key-change";
 import { VaultRecordTable } from "./record-table";
 
 function draftFor(record?: VaultRecord): RecordDraft {
@@ -527,6 +528,11 @@ function VaultWorkspace({
             {scope === "trash" && <p>删除的账号保留 30 天，到期后自动清理。</p>}
           </div>
           <div className="button-row">
+            <VaultKeyChange
+              app={app}
+              method="master"
+              disabled={unknown || editor !== null || folderName.length > 0}
+            />
             <VaultBackupExport app={app} />
             <VaultBackupRestore
               app={app}

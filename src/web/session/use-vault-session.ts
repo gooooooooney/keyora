@@ -38,6 +38,7 @@ export function useVaultSession(email: string) {
   const activeTask = useRef<VaultTask["kind"] | null>(null);
   const currentView = useRef<View>(view);
   const dirty = useRef(false);
+  const keyPrepared = useRef(false);
   const activity = useRef(Date.now());
   const channel = useRef<BroadcastChannel | null>(null);
   currentView.current = view;
@@ -56,6 +57,7 @@ export function useVaultSession(email: string) {
     backgroundRead.current = null;
     activeTask.current = null;
     dirty.current = false;
+    keyPrepared.current = false;
     currentView.current = next;
     setBusy(false);
     setView(next);
@@ -82,13 +84,23 @@ export function useVaultSession(email: string) {
           reply.code === "unavailable"
             ? { kind: "unavailable" }
             : reply.view;
+        if (reply.kind === "key-change-prepared") keyPrepared.current = true;
+        if (
+          task.kind === "cancel-key-change" ||
+          (task.kind === "confirm-key-change" &&
+            (reply.kind === "result" ||
+              (reply.kind === "error" && reply.code === "conflict")))
+        )
+          keyPrepared.current = false;
+        if (task.kind === "confirm-key-change" && reply.kind === "result")
+          channel.current?.postMessage("update");
         const previous = currentView.current;
         if (
           (previous.kind === "open" || previous.kind === "recovery") &&
           next.kind !== "open" &&
           next.kind !== "recovery"
         )
-          lock();
+          lock(task.kind !== "confirm-key-change");
         currentView.current = next;
         setView(next);
         if (reply.kind === "error") setNotice(reply.message);
@@ -143,7 +155,9 @@ export function useVaultSession(email: string) {
   const checkIdle = useCallback(() => {
     const current = currentView.current;
     if (
-      (current.kind === "open" || current.kind === "recovery") &&
+      (current.kind === "open" ||
+        current.kind === "recovery" ||
+        keyPrepared.current) &&
       Date.now() - activity.current >= idleMinutes * 60000
     ) {
       lock();
@@ -240,6 +254,7 @@ export function useVaultSession(email: string) {
       const current = currentView.current;
       if (
         dirty.current ||
+        keyPrepared.current ||
         current.kind === "recovery" ||
         (current.kind === "open" && current.write === "unknown")
       )
@@ -297,6 +312,9 @@ export function useVaultSession(email: string) {
         currentView.current.kind === "open" ||
         currentView.current.kind === "recovery" ||
         activeTask.current === "prepare-setup" ||
+        keyPrepared.current ||
+        activeTask.current === "prepare-key-change" ||
+        activeTask.current === "confirm-key-change" ||
         activeTask.current === "unlock"
       );
     },
@@ -304,6 +322,7 @@ export function useVaultSession(email: string) {
       const current = currentView.current;
       return (
         dirty.current ||
+        keyPrepared.current ||
         current.kind === "recovery" ||
         (current.kind === "open" && current.write === "unknown") ||
         activeTask.current === "apply" ||

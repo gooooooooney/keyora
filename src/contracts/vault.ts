@@ -302,7 +302,44 @@ export const restoreResultSchema = z
     objectCount: z.number().int().nonnegative(),
   })
   .strict();
+export const rotateVaultKeysSchema = z
+  .strictObject({
+    requestId: z.string().uuid(),
+    vaultId: vaultIdSchema,
+    generationId: generationIdSchema,
+    expectedKeyRevision: z
+      .number()
+      .int()
+      .min(1)
+      .max(Number.MAX_SAFE_INTEGER - 1),
+    masterEnvelope: masterEnvelopeSchema,
+    recoveryEnvelope: recoveryEnvelopeSchema,
+  })
+  .superRefine((command, context) => {
+    for (const field of ["masterEnvelope", "recoveryEnvelope"] as const) {
+      const envelope = command[field];
+      if (
+        envelope.vaultId !== command.vaultId ||
+        envelope.keyRevision !== command.expectedKeyRevision + 1
+      )
+        context.addIssue({
+          code: "custom",
+          path: [field],
+          message: "Envelope identity does not match the next key revision.",
+        });
+    }
+  });
+export type RotateVaultKeys = z.infer<typeof rotateVaultKeysSchema>;
+
+export const vaultKeysRotatedSchema = z.strictObject({
+  kind: z.literal("vault-keys-rotated"),
+  requestId: z.string().uuid(),
+  vaultId: vaultIdSchema,
+  generationId: generationIdSchema,
+  keyRevision: z.number().int().positive(),
+});
 export const committedRequestSchema = z.union([
+  vaultKeysRotatedSchema,
   restoreResultSchema,
   vaultCreatedSchema,
   mutationResultSchema,

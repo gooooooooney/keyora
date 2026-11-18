@@ -1,6 +1,7 @@
 import { LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import type { VaultController } from "../../session/use-vault-session";
+import { VaultKeyChange } from "./key-change";
 
 export function VaultEntry({ app }: { app: VaultController }) {
   const [password, setPassword] = useState("");
@@ -183,6 +184,7 @@ export function VaultEntry({ app }: { app: VaultController }) {
           )}
         </form>
       )}
+      {view.kind === "locked" && <VaultKeyChange app={app} method="recovery" />}
     </section>
   );
 }
