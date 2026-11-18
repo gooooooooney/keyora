@@ -147,44 +147,48 @@ test("setup requires saved recovery confirmation and stores only real ciphertext
   await selectRecord(page, "虚构中文账号");
 });
 
-test("background sync keeps the focused draft editable", async ({
-  page,
-  member,
-}) => {
-  await setup(page, member);
-  await page
-    .getByRole("button", { name: "新增账号", exact: true })
-    .first()
-    .click();
-  const name = page.getByLabel("名称", { exact: true });
-  await name.fill("刷新期间编辑");
-  await name.focus();
-  let release = () => {};
-  let requested = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const started = new Promise<void>((resolve) => {
-    requested = resolve;
-  });
-  await page.context().route("**/api/v1/vault", async (route) => {
-    if (route.request().method() === "GET") {
-      requested();
-      await held;
+for (const trigger of ["focus", "timer"] as const) {
+  test(`background sync on ${trigger} keeps the focused draft editable`, async ({
+    page,
+    member,
+  }) => {
+    if (trigger === "timer") await page.clock.install();
+    await setup(page, member);
+    await page
+      .getByRole("button", { name: "新增账号", exact: true })
+      .first()
+      .click();
+    const name = page.getByLabel("名称", { exact: true });
+    await name.fill("刷新期间编辑");
+    await name.focus();
+    let release = () => {};
+    let requested = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const started = new Promise<void>((resolve) => {
+      requested = resolve;
+    });
+    await page.context().route("**/api/v1/vault", async (route) => {
+      if (route.request().method() === "GET") {
+        requested();
+        await held;
+      }
+      await route.continue();
+    });
+    try {
+      if (trigger === "timer") await page.clock.fastForward(31_000);
+      else await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+      await started;
+      await expect(name).toBeEnabled({ timeout: 2000 });
+      await expect(name).toBeFocused();
+      await page.keyboard.type(" OK");
+      await expect(name).toHaveValue("刷新期间编辑 OK");
+    } finally {
+      release();
     }
-    await route.continue();
   });
-  try {
-    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await started;
-    await expect(name).toBeEnabled({ timeout: 2000 });
-    await expect(name).toBeFocused();
-    await page.keyboard.type(" OK");
-    await expect(name).toHaveValue("刷新期间编辑 OK");
-  } finally {
-    release();
-  }
-});
+}
 
 test("two devices keep the editor base through refresh and require an explicit conflict decision", async ({
   page,

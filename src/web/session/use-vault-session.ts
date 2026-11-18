@@ -158,8 +158,9 @@ export function useVaultSession(email: string) {
     enabled: view.kind === "open" && view.write === "idle" && !busy,
     initialData: null,
     gcTime: 0,
+    staleTime: Infinity,
     refetchInterval: 30000,
-    refetchOnMount: false,
+    refetchOnReconnect: "always",
     refetchOnWindowFocus: false,
     retry: false,
     queryFn: async () => {
