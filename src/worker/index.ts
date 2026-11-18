@@ -38,6 +38,12 @@ export default Object.assign(app, {
     context: ExecutionContext,
   ) {
     const { purgeExpiredTrash } = await import("./db/purge");
-    context.waitUntil(purgeExpiredTrash(env.KEYORA_DB));
+    const { purgeExpiredRestores } = await import("./db/restore");
+    context.waitUntil(
+      Promise.all([
+        purgeExpiredTrash(env.KEYORA_DB),
+        purgeExpiredRestores(env.KEYORA_DB),
+      ]),
+    );
   },
 });

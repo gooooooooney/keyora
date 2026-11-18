@@ -14,12 +14,16 @@ import {
 } from "../../contracts/vault";
 import type {
   BackupExportTask,
+  BackupRestoreTask,
   VaultProblem,
   VaultReply,
   VaultTask,
   VaultView,
 } from "../../contracts/vault-worker";
-import { exportEncryptedBackup } from "../../core/backup/format";
+import {
+  exportEncryptedBackup,
+  importEncryptedBackup,
+} from "../../core/backup/format";
 import { randomBytes } from "../../core/crypto/aead";
 import {
   decodeUtf8,
@@ -41,6 +45,7 @@ import {
   vaultDataSchema,
 } from "../../core/domain/vault";
 import { DraftConflict, planVaultIntent } from "../../core/sync/plan";
+import { prepareRestore } from "./prepare-restore";
 
 type Pending =
   | { kind: "create"; command: CreateVault }
@@ -63,6 +68,8 @@ export function createVaultRuntime(
   let recoveryKey = "";
   let prepared: CreateVault | null = null;
   let pending: Pending | null = null;
+  let replacement: Awaited<ReturnType<typeof prepareRestore>> | null = null;
+  let safetyBackup: AccountVault | null = null;
   let disposed = false;
   let tail: Promise<unknown> = Promise.resolve();
   function alive() {
@@ -75,6 +82,8 @@ export function createVaultRuntime(
     recoveryKey = "";
     prepared = null;
     pending = null;
+    replacement = null;
+    safetyBackup = null;
   }
   function view(): VaultView {
     if (recoveryKey)
@@ -309,6 +318,185 @@ export function createVaultRuntime(
       );
     await dispatch({ kind: "batch", command });
   }
+  async function verifyMaster(masterPassword: string, message: string) {
+    await load();
+    const current = view();
+    if (current.kind !== "open" || !snapshot || !key)
+      throw new VaultRuntimeError("locked", "请先解锁密码库。");
+    const verifiedKey = await unwrapVaultKey(
+      masterPassword,
+      snapshot.masterEnvelope,
+    ).catch(() => null);
+    const verified = verifiedKey?.every((byte, index) => byte === key?.[index]);
+    verifiedKey?.fill(0);
+    alive();
+    if (!verified) throw new VaultRuntimeError("invalid", message);
+
+    return { current, base: snapshot, vaultKey: key };
+  }
+  async function restoreBackup(
+    id: string,
+    task: BackupRestoreTask,
+  ): Promise<VaultReply> {
+    const prepared = replacement;
+    replacement = null;
+    if (!key || !data || pending)
+      throw new VaultRuntimeError("invalid", "请先解锁并核对保存结果。");
+    if (task.kind === "preview-backup") {
+      const { current, base, vaultKey } = await verifyMaster(
+        task.masterPassword,
+        "主密码不正确，无法还原。",
+      );
+      if (
+        safetyBackup?.generationId !== base.generationId ||
+        safetyBackup.vaultRevision !== base.vaultRevision ||
+        safetyBackup.keyRevision !== base.keyRevision
+      )
+        throw new VaultRuntimeError("conflict", "请先导出当前版本的加密备份。");
+      try {
+        const imported = await importEncryptedBackup(
+          task.file,
+          task.passphrase,
+        );
+        alive();
+        replacement = await prepareRestore(imported, base, vaultKey, alive);
+        const trash = imported.records.filter(
+          (record) => record.deletedAt !== null,
+        ).length;
+        return {
+          kind: "backup-preview",
+          id,
+          view: current,
+          generationId: replacement.generationId,
+          records: imported.records.length - trash,
+          folders: imported.folders.length,
+          trash,
+        };
+      } catch (error) {
+        alive();
+        throw new VaultRuntimeError(
+          error instanceof RangeError ? "capacity" : "invalid",
+          "无法校验备份，请检查文件、口令和容量限制。",
+        );
+      }
+    }
+    if (!prepared || prepared.generationId !== task.generationId)
+      throw new VaultRuntimeError("invalid", "请重新校验备份。");
+    const {
+      generationId,
+      manifestDigest,
+      objectCount,
+      expectedVaultRevision,
+      expectedKeyRevision,
+    } = prepared;
+    await load();
+    if (
+      snapshot?.generationId !== prepared.baseGenerationId ||
+      snapshot.vaultRevision !== expectedVaultRevision ||
+      snapshot.keyRevision !== expectedKeyRevision
+    )
+      throw new VaultRuntimeError(
+        "conflict",
+        "密码库已更新，请备份当前版本后重试。",
+      );
+    try {
+      const stage = await transport.restore.start(generationId);
+      alive();
+      if (
+        stage.generationId !== generationId ||
+        stage.expectedVaultRevision !== expectedVaultRevision ||
+        stage.expectedKeyRevision !== expectedKeyRevision
+      )
+        throw new VaultRuntimeError(
+          "conflict",
+          "密码库已更新，请备份当前版本后重试。",
+        );
+      for (const chunk of prepared.chunks) {
+        const result = await transport.restore.upload(generationId, chunk);
+        alive();
+        if (
+          result.generationId !== generationId ||
+          result.chunkId !== chunk.chunkId ||
+          result.stagingRevision !== chunk.expectedStagingRevision + 1 ||
+          result.objectCount !== chunk.objects.length
+        )
+          throw new VaultRuntimeError(
+            "invalid",
+            "暂存回执不一致，请重新校验备份。",
+          );
+      }
+      const frozen = await transport.restore.freeze(generationId);
+      alive();
+      if (
+        frozen.generationId !== generationId ||
+        frozen.manifestDigest !== manifestDigest ||
+        frozen.objectCount !== objectCount
+      )
+        throw new VaultRuntimeError(
+          "invalid",
+          "暂存摘要不一致，请重新校验备份。",
+        );
+    } catch (error) {
+      if (error instanceof VaultHttpError && error.kind === "unknown")
+        throw new VaultRuntimeError(
+          "unavailable",
+          "暂存中断，当前密码库未替换。请重新校验备份后重试。",
+        );
+      throw error;
+    }
+    const requestId = crypto.randomUUID();
+    try {
+      const result = await transport.restore
+        .commit(generationId, {
+          requestId,
+          manifestDigest,
+          expectedVaultRevision,
+          expectedKeyRevision,
+        })
+        .catch(async (error: unknown) => {
+          if (!(error instanceof VaultHttpError) || error.kind !== "unknown")
+            throw error;
+          return await transport.receipt(requestId);
+        });
+      alive();
+      if (
+        !result ||
+        !("manifestDigest" in result) ||
+        result.requestId !== requestId ||
+        result.generationId !== generationId ||
+        result.manifestDigest !== manifestDigest ||
+        result.objectCount !== objectCount ||
+        result.vaultRevision !== expectedVaultRevision + 1
+      )
+        throw new VaultRuntimeError(
+          "unknown",
+          "还原结果尚未确认。请重新解锁并核对当前密码库。",
+        );
+      const next = await transport.snapshot();
+      alive();
+      if (
+        !next ||
+        next.generationId !== generationId ||
+        next.vaultId !== snapshot?.vaultId ||
+        next.keyRevision !== expectedKeyRevision
+      )
+        throw new VaultRuntimeError("locked", "请重新解锁以读取当前密码库。");
+      data = await decode(next);
+      alive();
+      snapshot = next;
+      safetyBackup = null;
+      return { kind: "result", id, view: view() };
+    } catch (error) {
+      if (
+        error instanceof VaultHttpError &&
+        ["conflict", "invalid", "capacity", "expired"].includes(error.kind)
+      )
+        throw error;
+      clear();
+      alive();
+      throw new VaultRuntimeError("unknown", "请重新解锁并核对还原结果。");
+    }
+  }
   async function exportBackup(
     id: string,
     task: BackupExportTask,
@@ -318,26 +506,17 @@ export function createVaultRuntime(
     if (task.masterPassword === task.passphrase)
       throw new VaultRuntimeError("invalid", "备份口令需与主密码不同。");
 
-    await load();
-    const current = view();
-    if (current.kind !== "open" || !snapshot || !key)
-      throw new VaultRuntimeError("locked", "请先解锁密码库。");
-    const verifiedKey = await unwrapVaultKey(
+    const { current, base } = await verifyMaster(
       task.masterPassword,
-      snapshot.masterEnvelope,
-    ).catch(() => null);
-    const verified = verifiedKey?.every((byte, index) => byte === key?.[index]);
-    verifiedKey?.fill(0);
-    alive();
-    if (!verified)
-      throw new VaultRuntimeError("invalid", "主密码不正确，无法导出备份。");
-
+      "主密码不正确，无法导出备份。",
+    );
     try {
       const encryptedFile = await exportEncryptedBackup(
         current.data,
         task.passphrase,
       );
       alive();
+      safetyBackup = base;
       return { kind: "backup", id, view: current, encryptedFile };
     } catch (error) {
       if (error instanceof RangeError)
@@ -348,7 +527,9 @@ export function createVaultRuntime(
       throw error;
     }
   }
-  async function handle(task: Exclude<VaultTask, BackupExportTask>) {
+  async function handle(
+    task: Exclude<VaultTask, BackupExportTask | BackupRestoreTask>,
+  ) {
     alive();
     switch (task.kind) {
       case "inspect":
@@ -483,6 +664,8 @@ export function createVaultRuntime(
     execute(id: string, task: VaultTask): Promise<VaultReply> {
       const operation = tail.then(async (): Promise<VaultReply> => {
         try {
+          if (task.kind === "preview-backup" || task.kind === "restore-backup")
+            return await restoreBackup(id, task);
           if (task.kind === "export-backup")
             return await exportBackup(id, task);
           return { kind: "result", id, view: await handle(task) };

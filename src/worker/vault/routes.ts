@@ -2,11 +2,17 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import {
+  restoreChunkSchema,
+  restoreCommitSchema,
+  restoreStartSchema,
+} from "../../contracts/restore";
+import {
   createVaultSchema,
   objectBatchSchema,
   objectMutationSchema,
   VAULT_LIMITS,
 } from "../../contracts/vault";
+import { generationIdSchema } from "../../core/crypto/protocol";
 import { type AuthEnvironment, createAuth } from "../auth/service";
 import { readAccountIdentity } from "../auth/session";
 import { createAccountVault, readCommittedRequest } from "../db/account-vault";
@@ -16,6 +22,13 @@ import {
   VaultCapacityError,
 } from "../db/capacity";
 import { RequestIdReuseError, VaultConflictError } from "../db/mutations";
+import {
+  commitRestoreGeneration,
+  createRestoreGeneration,
+  freezeRestoreGeneration,
+  RestoreStateError,
+  uploadRestoreChunk,
+} from "../db/restore";
 import { readAccountVault } from "../db/snapshot";
 
 export const vaultRoutes = new Hono<{ Bindings: AuthEnvironment }>();
@@ -49,6 +62,9 @@ vaultRoutes.use("/api/v1/vault/*", async (c, next) => {
 vaultRoutes.all("*", async (c) => {
   const path = new URL(c.req.url).pathname;
   const root = path === "/api/v1/vault";
+  const restoreStart = path === "/api/v1/vault/restores";
+  const restore =
+    /^\/api\/v1\/vault\/restores\/([^/]+)\/(chunks|freeze|commit)$/.exec(path);
   const mutation = path === "/api/v1/vault/mutations";
   const batch = path === "/api/v1/vault/batches";
   const request = /^\/api\/v1\/vault\/requests\/([^/]+)$/.exec(path);
@@ -70,7 +86,8 @@ vaultRoutes.all("*", async (c) => {
   if (
     !(
       (root && (c.req.method === "GET" || c.req.method === "POST")) ||
-      ((mutation || batch) && c.req.method === "POST") ||
+      ((mutation || batch || restoreStart || restore) &&
+        c.req.method === "POST") ||
       (request && c.req.method === "GET")
     )
   )
@@ -114,6 +131,61 @@ vaultRoutes.all("*", async (c) => {
     } catch {
       return fail(400);
     }
+    if (restoreStart) {
+      const parsed = restoreStartSchema.safeParse(body);
+      if (!parsed.success) return fail(400);
+      const { generationId } = parsed.data;
+      return c.json(
+        await createRestoreGeneration(
+          c.env.KEYORA_DB,
+          account.accountId,
+          generationId,
+          Date.now(),
+          true,
+        ),
+        201,
+      );
+    }
+    if (restore) {
+      const generation = generationIdSchema.safeParse(restore[1]);
+      if (!generation.success) return fail(400);
+      const generationId = generation.data;
+      if (restore[2] === "chunks") {
+        const parsed = restoreChunkSchema.safeParse(body);
+        if (!parsed.success) return fail(400);
+        const { chunkId, expectedStagingRevision, objects, trash } =
+          parsed.data;
+        return c.json(
+          await uploadRestoreChunk(
+            c.env.KEYORA_DB,
+            account.accountId,
+            generationId,
+            chunkId,
+            expectedStagingRevision,
+            objects,
+            trash,
+          ),
+        );
+      }
+      if (restore[2] === "freeze") {
+        if (!z.strictObject({}).safeParse(body).success) return fail(400);
+        return c.json(
+          await freezeRestoreGeneration(
+            c.env.KEYORA_DB,
+            account.accountId,
+            generationId,
+          ),
+        );
+      }
+      const parsed = restoreCommitSchema.safeParse(body);
+      if (!parsed.success) return fail(400);
+      return c.json(
+        await commitRestoreGeneration(c.env.KEYORA_DB, account.accountId, {
+          ...parsed.data,
+          generationId,
+        }),
+      );
+    }
     if (root) {
       const parsed = createVaultSchema.safeParse(body);
       if (!parsed.success) return fail(400);
@@ -147,6 +219,7 @@ vaultRoutes.all("*", async (c) => {
       ),
     );
   } catch (error) {
+    if (restore && error instanceof TypeError) return fail(400);
     if (error instanceof VaultCapacityError)
       return c.json(
         {
@@ -159,7 +232,8 @@ vaultRoutes.all("*", async (c) => {
       );
     if (
       error instanceof VaultConflictError ||
-      error instanceof RequestIdReuseError
+      error instanceof RequestIdReuseError ||
+      error instanceof RestoreStateError
     )
       return fail(409);
     return fail(503);

@@ -309,6 +309,7 @@ export function useVaultSession(email: string) {
         current.kind === "recovery" ||
         (current.kind === "open" && current.write === "unknown") ||
         activeTask.current === "apply" ||
+        activeTask.current === "restore-backup" ||
         activeTask.current === "confirm-setup"
       );
     },

@@ -3,6 +3,11 @@ import type {
   D1PreparedStatement,
 } from "@cloudflare/workers-types";
 import { z } from "zod";
+import {
+  restoreResultSchema,
+  type trashMetadataSchema,
+  VAULT_LIMITS,
+} from "../../contracts/vault";
 import { encodeUtf8 } from "../../core/crypto/encoding";
 import {
   type AccountId,
@@ -39,17 +44,7 @@ const chunkReceiptSchema = z
   })
   .strict();
 
-const restoreCommitResultSchema = z
-  .object({
-    requestId: z.string().uuid(),
-    generationId: generationIdSchema,
-    vaultRevision: z.number().int().nonnegative(),
-    objectCount: z.number().int().nonnegative(),
-    manifestDigest: z.string().length(64),
-  })
-  .strict();
-
-export type RestoreCommitResult = z.infer<typeof restoreCommitResultSchema>;
+export type RestoreCommitResult = z.infer<typeof restoreResultSchema>;
 
 export class RestoreStateError extends Error {
   constructor(message: string) {
@@ -91,6 +86,7 @@ export async function createRestoreGeneration(
   accountId: AccountId,
   generationId: GenerationId,
   now = Date.now(),
+  production = false,
 ): Promise<{
   generationId: GenerationId;
   expectedVaultRevision: number;
@@ -100,9 +96,9 @@ export async function createRestoreGeneration(
   await guardedBatch(db, [
     db
       .prepare(
-        "INSERT INTO generations (vault_id, generation_id, state, expected_vault_revision, expected_key_revision, created_at, transaction_marker) SELECT vault_id, ?, 'uploading', vault_revision, key_revision, ?, ? FROM vaults WHERE account_id = ? ON CONFLICT (vault_id, generation_id) DO NOTHING",
+        "INSERT INTO generations (vault_id, generation_id, state, expected_vault_revision, expected_key_revision, created_at, transaction_marker) SELECT vault_id, ?, 'uploading', vault_revision, key_revision, ?, ? FROM vaults WHERE account_id = ? AND (? = 0 OR (SELECT COUNT(*) FROM generations g WHERE g.vault_id = vaults.vault_id AND g.state IN ('uploading','frozen')) < 4) ON CONFLICT (vault_id, generation_id) DO NOTHING",
       )
-      .bind(generationId, now, guardId, accountId),
+      .bind(generationId, now, guardId, accountId, Number(production)),
     transactionGuard(
       db,
       guardId,
@@ -133,6 +129,7 @@ export async function uploadRestoreChunk(
   chunkId: string,
   expectedStagingRevision: number,
   rawObjects: unknown,
+  trash?: z.infer<typeof trashMetadataSchema>[],
 ): Promise<{
   generationId: GenerationId;
   chunkId: string;
@@ -158,7 +155,33 @@ export async function uploadRestoreChunk(
   if (objects.some((object) => object.vaultId !== ownerState.vault_id))
     throw new TypeError("Every chunk object must belong to the target vault.");
 
-  const digest = await sha256Hex(encodeUtf8(objectDigestInput(objects)));
+  const metadata = new Map(trash?.map((item) => [item.objectId, item]));
+  if (
+    trash &&
+    (metadata.size !== trash.length ||
+      trash.some(
+        (item) =>
+          !objects.some(
+            (object) =>
+              object.objectId === item.objectId && object.kind === "record",
+          ),
+      ))
+  )
+    throw new TypeError("Invalid restore trash metadata.");
+  if (
+    trash &&
+    objects.some(
+      (object) => object.ciphertext.length > VAULT_LIMITS.objectCiphertextBytes,
+    )
+  )
+    throw new RestoreStateError("Restore object exceeds capacity.");
+  const digest = await sha256Hex(
+    encodeUtf8(
+      trash
+        ? JSON.stringify([objectDigestInput(objects), trash])
+        : objectDigestInput(objects),
+    ),
+  );
   const prior = await db
     .prepare(
       "SELECT digest, object_count, staging_revision FROM restore_chunks WHERE vault_id = ? AND generation_id = ? AND chunk_id = ?",
@@ -182,16 +205,20 @@ export async function uploadRestoreChunk(
   const nextRevision = expectedStagingRevision + 1;
   const guardId = crypto.randomUUID();
   const maxBoundParameters = 100;
-  const columnsPerObject = 7;
+  const columnsPerObject = trash ? 9 : 7;
   const objectsPerInsert = Math.floor(maxBoundParameters / columnsPerObject);
   const objectStatements: D1PreparedStatement[] = [];
   for (let offset = 0; offset < objects.length; offset += objectsPerInsert) {
     const group = objects.slice(offset, offset + objectsPerInsert);
-    const values = group.map(() => "(?, ?, ?, ?, ?, ?, ?)").join(", ");
+    const values = group
+      .map(() =>
+        trash ? "(?, ?, ?, ?, ?, ?, ?, ?, ?)" : "(?, ?, ?, ?, ?, ?, ?)",
+      )
+      .join(", ");
     objectStatements.push(
       db
         .prepare(
-          `INSERT INTO vault_objects (vault_id, generation_id, object_id, kind, object_revision, nonce, ciphertext) VALUES ${values}`,
+          `INSERT INTO vault_objects (vault_id, generation_id, object_id, kind, object_revision, nonce, ciphertext${trash ? ", deleted_at, purge_at" : ""}) VALUES ${values}`,
         )
         .bind(
           ...group.flatMap((object) => [
@@ -202,6 +229,12 @@ export async function uploadRestoreChunk(
             object.revision,
             object.nonce,
             object.ciphertext,
+            ...(trash
+              ? [
+                  metadata.get(object.objectId)?.deletedAt ?? null,
+                  metadata.get(object.objectId)?.purgeAt ?? null,
+                ]
+              : []),
           ]),
         ),
     );
@@ -234,6 +267,23 @@ export async function uploadRestoreChunk(
           nextRevision,
         ),
       ...objectStatements,
+      ...(trash
+        ? [
+            transactionGuard(
+              db,
+              guardId,
+              "EXISTS (SELECT COUNT(*) FROM vault_objects WHERE vault_id = ? AND generation_id = ? HAVING COUNT(*) > 0 AND SUM(kind='record') <= ? AND SUM(kind='folder') <= ? AND SUM(length(ciphertext)) <= ?)",
+              [
+                ownerState.vault_id,
+                generationId,
+                VAULT_LIMITS.records,
+                VAULT_LIMITS.folders,
+                VAULT_LIMITS.activeCiphertextBytes,
+              ],
+            ),
+            clearTransactionGuard(db, guardId),
+          ]
+        : []),
       db
         .prepare(
           "UPDATE generations SET transaction_marker = NULL WHERE generation_id = ? AND transaction_marker = ?",
@@ -346,6 +396,7 @@ export async function commitRestoreGeneration(
     generationId: GenerationId;
     expectedVaultRevision: number;
     expectedKeyRevision: number;
+    manifestDigest?: string;
   },
   now = Date.now(),
 ): Promise<RestoreCommitResult> {
@@ -355,6 +406,7 @@ export async function commitRestoreGeneration(
       generationId: generationIdSchema,
       expectedVaultRevision: z.number().int().nonnegative(),
       expectedKeyRevision: z.number().int().positive(),
+      manifestDigest: z.string().optional(),
     })
     .strict()
     .parse(input);
@@ -362,6 +414,8 @@ export async function commitRestoreGeneration(
   if (!state?.manifest_digest)
     throw new RestoreStateError("Restore generation does not exist.");
   if (
+    (parsed.manifestDigest !== undefined &&
+      state.manifest_digest !== parsed.manifestDigest) ||
     state.expected_vault_revision !== parsed.expectedVaultRevision ||
     state.expected_key_revision !== parsed.expectedKeyRevision
   ) {
@@ -396,12 +450,12 @@ export async function commitRestoreGeneration(
       .strict()
       .parse(prior);
     if (receipt.request_digest !== digest) throw new RequestIdReuseError();
-    return restoreCommitResultSchema.parse(JSON.parse(receipt.response_json));
+    return restoreResultSchema.parse(JSON.parse(receipt.response_json));
   }
   if (state.state !== "frozen")
     throw new RestoreStateError("Only a frozen restore can be committed.");
 
-  const result = restoreCommitResultSchema.parse({
+  const result = restoreResultSchema.parse({
     requestId: parsed.requestId,
     generationId: parsed.generationId,
     vaultRevision: parsed.expectedVaultRevision + 1,
@@ -450,9 +504,9 @@ export async function commitRestoreGeneration(
       clearTransactionGuard(db, switchGuardId),
       db
         .prepare(
-          "UPDATE generations SET state = 'retired', transaction_marker = ? WHERE vault_id = ? AND state = 'current'",
+          "UPDATE generations SET state = 'retired', created_at = ?, transaction_marker = ? WHERE vault_id = ? AND state = 'current'",
         )
-        .bind(currentGuardId, state.vault_id),
+        .bind(now, currentGuardId, state.vault_id),
       transactionGuard(
         db,
         currentGuardId,
@@ -512,7 +566,7 @@ export async function commitRestoreGeneration(
         .strict()
         .parse(raced);
       if (receipt.request_digest !== digest) throw new RequestIdReuseError();
-      return restoreCommitResultSchema.parse(JSON.parse(receipt.response_json));
+      return restoreResultSchema.parse(JSON.parse(receipt.response_json));
     }
     const current = await db
       .prepare(
@@ -533,4 +587,13 @@ export async function commitRestoreGeneration(
     }
     throw error;
   }
+}
+
+export async function purgeExpiredRestores(db: D1Database, now = Date.now()) {
+  await db
+    .prepare(
+      "DELETE FROM generations WHERE state IN ('uploading', 'frozen', 'aborted', 'retired') AND created_at <= ? AND NOT EXISTS (SELECT 1 FROM vaults WHERE vault_id = generations.vault_id AND active_generation_id = generations.generation_id)",
+    )
+    .bind(now - 24 * 60 * 60 * 1000)
+    .run();
 }
