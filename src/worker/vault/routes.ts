@@ -1,3 +1,4 @@
+import { APIError } from "better-auth/api";
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
@@ -10,9 +11,11 @@ import {
   createVaultSchema,
   objectBatchSchema,
   objectMutationSchema,
+  rotateVaultKeysSchema,
   VAULT_LIMITS,
 } from "../../contracts/vault";
 import { generationIdSchema } from "../../core/crypto/protocol";
+import { permit } from "../auth/limits";
 import { type AuthEnvironment, createAuth } from "../auth/service";
 import { readAccountIdentity } from "../auth/session";
 import { createAccountVault, readCommittedRequest } from "../db/account-vault";
@@ -30,6 +33,7 @@ import {
   uploadRestoreChunk,
 } from "../db/restore";
 import { readAccountVault } from "../db/snapshot";
+import { rotateVaultKeys } from "../db/vault-keys";
 
 export const vaultRoutes = new Hono<{ Bindings: AuthEnvironment }>();
 vaultRoutes.use("*", async (c, next) => {
@@ -65,10 +69,11 @@ vaultRoutes.all("*", async (c) => {
   const restoreStart = path === "/api/v1/vault/restores";
   const restore =
     /^\/api\/v1\/vault\/restores\/([^/]+)\/(chunks|freeze|commit)$/.exec(path);
+  const keys = path === "/api/v1/vault/keys";
   const mutation = path === "/api/v1/vault/mutations";
   const batch = path === "/api/v1/vault/batches";
   const request = /^\/api\/v1\/vault\/requests\/([^/]+)$/.exec(path);
-  const fail = (status: 400 | 401 | 403 | 404 | 409 | 503) =>
+  const fail = (status: 400 | 401 | 403 | 404 | 409 | 429 | 503) =>
     c.json(
       {
         error: {
@@ -88,7 +93,8 @@ vaultRoutes.all("*", async (c) => {
       (root && (c.req.method === "GET" || c.req.method === "POST")) ||
       ((mutation || batch || restoreStart || restore) &&
         c.req.method === "POST") ||
-      (request && c.req.method === "GET")
+      (request && c.req.method === "GET") ||
+      (keys && c.req.method === "PUT")
     )
   )
     return fail(404);
@@ -101,14 +107,15 @@ vaultRoutes.all("*", async (c) => {
     return fail(503);
   if (new URL(c.req.url).origin !== c.env.AUTH_ORIGIN) return fail(403);
   if (
-    c.req.method === "POST" &&
+    c.req.method !== "GET" &&
     (c.req.header("origin") !== c.env.AUTH_ORIGIN ||
       c.req.header("sec-fetch-site") === "cross-site")
   )
     return fail(403);
   try {
+    const auth = createAuth(c.env);
     const account = await readAccountIdentity({
-      auth: createAuth(c.env),
+      auth,
       db: c.env.KEYORA_DB,
       headers: c.req.raw.headers,
     });
@@ -130,6 +137,45 @@ vaultRoutes.all("*", async (c) => {
       body = await c.req.json();
     } catch {
       return fail(400);
+    }
+    if (keys) {
+      const input = z
+        .strictObject({
+          accountPassword: z.string().min(1).max(128),
+          command: rotateVaultKeysSchema,
+        })
+        .safeParse(body);
+      if (!input.success) return fail(400);
+      if (
+        !(await permit(
+          c.env.KEYORA_DB,
+          `vault-keys:${account.accountId}`,
+          5,
+          300,
+        ))
+      )
+        return fail(429);
+      try {
+        const verified = await auth.api.verifyPassword({
+          headers: c.req.raw.headers,
+          body: { password: input.data.accountPassword },
+        });
+        if (!verified.status) return fail(403);
+      } catch (error) {
+        if (error instanceof APIError && error.status === "BAD_REQUEST")
+          return fail(403);
+        if (error instanceof APIError && error.status === "UNAUTHORIZED")
+          return fail(401);
+        throw error;
+      }
+      return c.json(
+        await rotateVaultKeys(
+          c.env.KEYORA_DB,
+          account.accountId,
+          account.sessionId,
+          input.data.command,
+        ),
+      );
     }
     if (restoreStart) {
       const parsed = restoreStartSchema.safeParse(body);

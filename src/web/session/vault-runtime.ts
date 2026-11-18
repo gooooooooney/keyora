@@ -10,11 +10,14 @@ import {
   type ObjectBatch,
   type ObjectBatchChange,
   objectBatchSchema,
+  type RotateVaultKeys,
+  rotateVaultKeysSchema,
   VAULT_LIMITS,
 } from "../../contracts/vault";
 import type {
   BackupExportTask,
   BackupRestoreTask,
+  KeyChangeTask,
   VaultProblem,
   VaultReply,
   VaultTask,
@@ -66,6 +69,7 @@ export function createVaultRuntime(
   let snapshot: AccountVault | null | undefined;
   let data: VaultData | null = null;
   let recoveryKey = "";
+  let keyChange: { command: RotateVaultKeys; suffix: string } | null = null;
   let prepared: CreateVault | null = null;
   let pending: Pending | null = null;
   let replacement: Awaited<ReturnType<typeof prepareRestore>> | null = null;
@@ -80,6 +84,7 @@ export function createVaultRuntime(
     key = null;
     data = null;
     recoveryKey = "";
+    keyChange = null;
     prepared = null;
     pending = null;
     replacement = null;
@@ -527,8 +532,143 @@ export function createVaultRuntime(
       throw error;
     }
   }
+  async function changeKeys(
+    id: string,
+    task: KeyChangeTask,
+  ): Promise<VaultReply> {
+    alive();
+    if (task.kind === "cancel-key-change") {
+      keyChange = null;
+      return { kind: "result", id, view: view() };
+    }
+    if (pending || recoveryKey)
+      throw new VaultRuntimeError("invalid", "请先完成当前操作。");
+    if (task.kind === "prepare-key-change") {
+      keyChange = null;
+      if ((task.method === "master") !== Boolean(key))
+        throw new VaultRuntimeError("invalid", "请从当前密码库页面重新操作。");
+      const base = await transport.snapshot();
+      alive();
+      if (!base) throw new VaultRuntimeError("invalid", "未找到密码库。");
+      if (
+        key &&
+        snapshot &&
+        (base.vaultId !== snapshot.vaultId ||
+          base.generationId !== snapshot.generationId ||
+          base.keyRevision !== snapshot.keyRevision)
+      ) {
+        clear();
+        throw new VaultRuntimeError("locked", "密码库已更新，请重新解锁。");
+      }
+      const envelope =
+        task.method === "master" ? base.masterEnvelope : base.recoveryEnvelope;
+      const proof = await unwrapVaultKey(
+        task.method === "recovery"
+          ? task.currentSecret.trim()
+          : task.currentSecret,
+        envelope,
+      ).catch(() => null);
+      try {
+        alive();
+        if (
+          !proof ||
+          (key && !proof.every((byte, index) => byte === key?.[index]))
+        )
+          throw new VaultRuntimeError(
+            "invalid",
+            task.method === "master"
+              ? "当前主密码不正确。"
+              : "恢复密钥不正确。",
+          );
+        if (!key && base.objects[0]) {
+          try {
+            await decryptObject(proof, base.objects[0]);
+          } catch {
+            throw new VaultRuntimeError("integrity", "无法验证密码库内容。");
+          }
+        }
+        const newRecovery = encodeBase64Url(randomBytes(32));
+        const { vaultId, generationId, keyRevision } = base;
+        const wrapping = {
+          vaultKey: proof,
+          vaultId,
+          keyRevision: keyRevision + 1,
+        };
+        const masterEnvelope = await wrapVaultKey({
+          ...wrapping,
+          passphrase: task.newMaster,
+          purpose: "master",
+        });
+        alive();
+        const recoveryEnvelope = await wrapVaultKey({
+          ...wrapping,
+          passphrase: newRecovery,
+          purpose: "recovery",
+        });
+        alive();
+        keyChange = {
+          command: rotateVaultKeysSchema.parse({
+            requestId: crypto.randomUUID(),
+            vaultId,
+            generationId,
+            expectedKeyRevision: keyRevision,
+            masterEnvelope,
+            recoveryEnvelope,
+          }),
+          suffix: newRecovery.slice(-8),
+        };
+        if (!key) snapshot = base;
+        return {
+          kind: "key-change-prepared",
+          id,
+          view: view(),
+          recoveryKey: newRecovery,
+        };
+      } finally {
+        proof?.fill(0);
+      }
+    }
+    if (!keyChange || keyChange.suffix !== task.recoverySuffix)
+      throw new VaultRuntimeError(
+        "invalid",
+        "请核对新恢复密钥的末尾 8 个字符。",
+      );
+    const { command } = keyChange;
+    try {
+      const result = await transport
+        .rotateKeys(command, task.accountPassword)
+        .catch(async (error: unknown) => {
+          if (error instanceof VaultHttpError && error.kind !== "unknown")
+            throw error;
+          return await transport.receipt(command.requestId).catch(() => null);
+        });
+      alive();
+      if (
+        !result ||
+        !("kind" in result) ||
+        result.kind !== "vault-keys-rotated" ||
+        result.requestId !== command.requestId ||
+        result.vaultId !== command.vaultId ||
+        result.generationId !== command.generationId ||
+        result.keyRevision !== command.expectedKeyRevision + 1
+      )
+        throw new VaultRuntimeError(
+          "unknown",
+          "更新结果尚未确认，请保留新恢复密钥并重试确认。",
+        );
+      clear();
+      return { kind: "result", id, view: { kind: "locked" } };
+    } catch (error) {
+      if (error instanceof VaultHttpError && error.kind === "conflict")
+        keyChange = null;
+      throw error;
+    }
+  }
   async function handle(
-    task: Exclude<VaultTask, BackupExportTask | BackupRestoreTask>,
+    task: Exclude<
+      VaultTask,
+      BackupExportTask | BackupRestoreTask | KeyChangeTask
+    >,
   ) {
     alive();
     switch (task.kind) {
@@ -664,6 +804,12 @@ export function createVaultRuntime(
     execute(id: string, task: VaultTask): Promise<VaultReply> {
       const operation = tail.then(async (): Promise<VaultReply> => {
         try {
+          if (
+            task.kind === "prepare-key-change" ||
+            task.kind === "confirm-key-change" ||
+            task.kind === "cancel-key-change"
+          )
+            return await changeKeys(id, task);
           if (task.kind === "preview-backup" || task.kind === "restore-backup")
             return await restoreBackup(id, task);
           if (task.kind === "export-backup")

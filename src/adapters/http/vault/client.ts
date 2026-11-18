@@ -12,8 +12,10 @@ import {
   type CreateVault,
   committedRequestSchema,
   type ObjectBatch,
+  type RotateVaultKeys,
   restoreResultSchema,
   vaultCreatedSchema,
+  vaultKeysRotatedSchema,
 } from "../../../contracts/vault";
 import type { GenerationId } from "../../../core/crypto/protocol";
 
@@ -33,12 +35,16 @@ export class VaultHttpError extends Error {
 }
 export type VaultTransport = ReturnType<typeof createVaultTransport>;
 export function createVaultTransport(request: typeof fetch = fetch) {
-  async function read(path: string, body?: object) {
+  async function read(
+    path: string,
+    body?: object,
+    method = body ? "POST" : "GET",
+  ) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
       const response = await request(`/api/v1/vault${path}`, {
-        method: body ? "POST" : "GET",
+        method,
         credentials: "same-origin",
         cache: "no-store",
         signal: controller.signal,
@@ -64,6 +70,10 @@ export function createVaultTransport(request: typeof fetch = fetch) {
           "capacity",
           "密码库或本次修改超过容量限制，请减少内容后重试。",
         );
+      if (path === "/keys" && response.status === 403)
+        throw new VaultHttpError("invalid", "请核对当前账户的登录密码。");
+      if (path === "/keys" && response.status === 429)
+        throw new VaultHttpError("invalid", "尝试次数过多，请稍后再试。");
       if (body && response.status >= 400 && response.status < 500)
         throw new VaultHttpError(
           "invalid",
@@ -88,6 +98,11 @@ export function createVaultTransport(request: typeof fetch = fetch) {
     }
   }
   return {
+    async rotateKeys(command: RotateVaultKeys, accountPassword: string) {
+      return vaultKeysRotatedSchema.parse(
+        (await read("/keys", { accountPassword, command }, "PUT")).value,
+      );
+    },
     restore: {
       async start(generationId: GenerationId) {
         return p03RestoreSchema.parse(

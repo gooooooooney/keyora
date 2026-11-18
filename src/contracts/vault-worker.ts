@@ -106,8 +106,24 @@ const backupRestoreTaskSchema = z.discriminatedUnion("kind", [
   }),
 ]);
 export type BackupRestoreTask = z.infer<typeof backupRestoreTaskSchema>;
+const keyChangeTaskSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("prepare-key-change"),
+    method: z.enum(["master", "recovery"]),
+    currentSecret: z.string().min(1).max(4096),
+    newMaster: z.string().min(12).max(4096),
+  }),
+  z.strictObject({
+    kind: z.literal("confirm-key-change"),
+    accountPassword: z.string().min(1).max(128),
+    recoverySuffix: z.string().length(8),
+  }),
+  z.strictObject({ kind: z.literal("cancel-key-change") }),
+]);
+export type KeyChangeTask = z.infer<typeof keyChangeTaskSchema>;
 export const vaultTaskSchema = z.discriminatedUnion("kind", [
   ...backupRestoreTaskSchema.options,
+  ...keyChangeTaskSchema.options,
   backupExportTaskSchema,
   z.object({ kind: z.literal("inspect") }).strict(),
   z
@@ -148,6 +164,12 @@ export const vaultProblemSchema = z.enum([
 ]);
 export type VaultProblem = z.infer<typeof vaultProblemSchema>;
 export const vaultReplySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("key-change-prepared"),
+    id: z.string().uuid(),
+    view: vaultViewSchema,
+    recoveryKey: z.string(),
+  }),
   z.strictObject({
     kind: z.literal("backup-preview"),
     id: z.string().uuid(),
