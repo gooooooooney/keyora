@@ -34,6 +34,7 @@ import {
 } from "../../session/use-vault-session";
 import { ConfirmDialog } from "../shared";
 import { VaultBackupExport } from "./backup-export";
+import { VaultBackupRestore } from "./backup-restore";
 import { type EditorState, VaultRecordEditor } from "./editor";
 import { VaultEntry } from "./entry";
 
@@ -537,6 +538,10 @@ function VaultWorkspace({
           </div>
           <div className="button-row">
             <VaultBackupExport app={app} />
+            <VaultBackupRestore
+              app={app}
+              editing={editor !== null || folderName.length > 0}
+            />
             <button
               className="button secondary small"
               type="button"

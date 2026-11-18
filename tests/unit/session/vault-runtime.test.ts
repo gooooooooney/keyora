@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import {
+  createVaultTransport,
   VaultHttpError,
   type VaultTransport,
 } from "../../../src/adapters/http/vault/client";
@@ -56,6 +57,7 @@ const save: VaultTask = {
 function boundary() {
   let current: AccountVault | null = header;
   const transport: VaultTransport = {
+    restore: createVaultTransport().restore,
     snapshot: async () => current,
     create: async (command) => ({
       kind: "vault-created",

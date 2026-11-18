@@ -93,7 +93,21 @@ const backupExportTaskSchema = z
   .strict();
 export type BackupExportTask = z.infer<typeof backupExportTaskSchema>;
 
+const backupRestoreTaskSchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("preview-backup"),
+    file: z.string().min(1).max(MAX_BACKUP_BYTES),
+    masterPassword: backupExportTaskSchema.shape.masterPassword,
+    passphrase: z.string().min(1).max(2000),
+  }),
+  z.strictObject({
+    kind: z.literal("restore-backup"),
+    generationId: generationIdSchema,
+  }),
+]);
+export type BackupRestoreTask = z.infer<typeof backupRestoreTaskSchema>;
 export const vaultTaskSchema = z.discriminatedUnion("kind", [
+  ...backupRestoreTaskSchema.options,
   backupExportTaskSchema,
   z.object({ kind: z.literal("inspect") }).strict(),
   z
@@ -134,6 +148,15 @@ export const vaultProblemSchema = z.enum([
 ]);
 export type VaultProblem = z.infer<typeof vaultProblemSchema>;
 export const vaultReplySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("backup-preview"),
+    id: z.string().uuid(),
+    view: openViewSchema,
+    generationId: generationIdSchema,
+    records: z.number().int().nonnegative(),
+    folders: z.number().int().nonnegative(),
+    trash: z.number().int().nonnegative(),
+  }),
   z
     .object({
       kind: z.literal("backup"),

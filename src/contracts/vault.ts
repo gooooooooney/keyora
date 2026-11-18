@@ -293,7 +293,17 @@ export const accountVaultSchema = vaultSnapshotSchema
   });
 export type AccountVault = z.infer<typeof accountVaultSchema>;
 
+export const restoreResultSchema = z
+  .object({
+    requestId: z.string().uuid(),
+    generationId: generationIdSchema,
+    vaultRevision: revisionSchema,
+    manifestDigest: z.string().regex(/^[a-f0-9]{64}$/),
+    objectCount: z.number().int().nonnegative(),
+  })
+  .strict();
 export const committedRequestSchema = z.union([
+  restoreResultSchema,
   vaultCreatedSchema,
   mutationResultSchema,
   batchResultSchema,

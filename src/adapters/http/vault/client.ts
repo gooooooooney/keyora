@@ -1,11 +1,21 @@
+import type { z } from "zod";
+import { p03RestoreSchema } from "../../../contracts/p03";
+import {
+  restoreChunkResultSchema,
+  type restoreChunkSchema,
+  type restoreCommitSchema,
+  restoreFrozenSchema,
+} from "../../../contracts/restore";
 import {
   accountVaultSchema,
   batchResultSchema,
   type CreateVault,
   committedRequestSchema,
   type ObjectBatch,
+  restoreResultSchema,
   vaultCreatedSchema,
 } from "../../../contracts/vault";
+import type { GenerationId } from "../../../core/crypto/protocol";
 
 export class VaultHttpError extends Error {
   constructor(
@@ -78,6 +88,34 @@ export function createVaultTransport(request: typeof fetch = fetch) {
     }
   }
   return {
+    restore: {
+      async start(generationId: GenerationId) {
+        return p03RestoreSchema.parse(
+          (await read("/restores", { generationId })).value,
+        );
+      },
+      async upload(
+        generationId: GenerationId,
+        chunk: z.infer<typeof restoreChunkSchema>,
+      ) {
+        return restoreChunkResultSchema.parse(
+          (await read(`/restores/${generationId}/chunks`, chunk)).value,
+        );
+      },
+      async freeze(generationId: GenerationId) {
+        return restoreFrozenSchema.parse(
+          (await read(`/restores/${generationId}/freeze`, {})).value,
+        );
+      },
+      async commit(
+        generationId: GenerationId,
+        command: z.infer<typeof restoreCommitSchema>,
+      ) {
+        return restoreResultSchema.parse(
+          (await read(`/restores/${generationId}/commit`, command)).value,
+        );
+      },
+    },
     async snapshot() {
       return accountVaultSchema.nullable().parse((await read("")).value);
     },
