@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KeyRound, LockKeyhole } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -213,5 +214,10 @@ function AccountApp() {
 }
 const router = createBrowserRouter([{ path: "*", element: <AccountApp /> }]);
 export function App() {
-  return <RouterProvider router={router} />;
+  const [queryClient] = useState(() => new QueryClient());
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  );
 }

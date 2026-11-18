@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   useCallback,
   useEffect,
@@ -6,7 +7,11 @@ import {
   useState,
 } from "react";
 import { flushSync } from "react-dom";
-import type { VaultTask, VaultView } from "../../contracts/vault-worker";
+import type {
+  VaultReply,
+  VaultTask,
+  VaultView,
+} from "../../contracts/vault-worker";
 import {
   createVaultBridge,
   type VaultBridge,
@@ -31,6 +36,7 @@ export function useVaultSession(email: string) {
   const generation = useRef(0);
   const mounted = useRef(true);
   const running = useRef(false);
+  const backgroundRead = useRef<Promise<VaultReply | null> | null>(null);
   const activeTask = useRef<VaultTask["kind"] | null>(null);
   const currentView = useRef<View>(view);
   const dirty = useRef(false);
@@ -49,6 +55,7 @@ export function useVaultSession(email: string) {
     bridge.current?.close();
     bridge.current = null;
     running.current = false;
+    backgroundRead.current = null;
     activeTask.current = null;
     dirty.current = false;
     currentView.current = next;
@@ -58,15 +65,10 @@ export function useVaultSession(email: string) {
     setNotice("密码库已锁定，未保存的内容已清除。");
     if (broadcast) channel.current?.postMessage("lock");
   }, []);
-  const perform = useCallback(
-    async (task: VaultTask, success = "") => {
-      if (running.current || !mounted.current) return null;
-      running.current = true;
-      activeTask.current = task.kind;
-      const token = generation.current;
-      setBusy(true);
-      setNotice("");
+  const execute = useCallback(
+    async (task: VaultTask, token: number, success: string) => {
       try {
+        if (!mounted.current || token !== generation.current) return null;
         bridge.current ??= createVaultBridge();
         const reply = await bridge.current.run(task);
         if (!mounted.current || token !== generation.current) return null;
@@ -115,6 +117,21 @@ export function useVaultSession(email: string) {
           setNotice("暂时无法启动密码库，请重新读取后重试。");
         }
         return null;
+      }
+    },
+    [lock],
+  );
+  const perform = useCallback(
+    async (task: VaultTask, success = "") => {
+      if (running.current || !mounted.current) return null;
+      running.current = true;
+      activeTask.current = task.kind;
+      const token = generation.current;
+      setBusy(true);
+      setNotice("");
+      try {
+        if (backgroundRead.current) await backgroundRead.current;
+        return await execute(task, token, success);
       } finally {
         if (mounted.current && token === generation.current) {
           running.current = false;
@@ -123,8 +140,54 @@ export function useVaultSession(email: string) {
         }
       }
     },
-    [lock],
+    [execute],
   );
+  const checkIdle = useCallback(() => {
+    const current = currentView.current;
+    if (
+      (current.kind === "open" || current.kind === "recovery") &&
+      Date.now() - activity.current >= idleMinutes * 60000
+    ) {
+      lock();
+      return false;
+    }
+    return true;
+  }, [idleMinutes, lock]);
+  const { refetch } = useQuery({
+    queryKey: ["vault-sync", email, epoch],
+    enabled: view.kind === "open" && view.write === "idle" && !busy,
+    initialData: null,
+    gcTime: 0,
+    staleTime: Infinity,
+    refetchInterval: 30000,
+    refetchOnReconnect: "always",
+    refetchOnWindowFocus: false,
+    retry: false,
+    queryFn: async () => {
+      const current = currentView.current;
+      if (
+        epoch !== generation.current ||
+        running.current ||
+        current.kind !== "open" ||
+        current.write !== "idle" ||
+        !checkIdle()
+      )
+        return null;
+      const read = execute({ kind: "refresh", cleanup: false }, epoch, "");
+      backgroundRead.current = read;
+      try {
+        const reply = await read;
+        if (reply?.kind === "error") throw new Error(reply.message);
+        return null;
+      } finally {
+        if (backgroundRead.current === read) backgroundRead.current = null;
+      }
+    },
+  });
+  const refreshInBackground = useCallback(() => {
+    if (currentView.current.kind === "open")
+      void refetch({ cancelRefetch: false });
+  }, [refetch]);
   useLayoutEffect(() => {
     mounted.current = true;
     setEpoch(generation.current);
@@ -132,6 +195,7 @@ export function useVaultSession(email: string) {
       mounted.current = false;
       generation.current++;
       running.current = false;
+      backgroundRead.current = null;
       activeTask.current = null;
       bridge.current?.close();
       bridge.current = null;
@@ -146,14 +210,13 @@ export function useVaultSession(email: string) {
     channel.current = shared;
     shared.onmessage = (event: MessageEvent<unknown>) => {
       if (event.data === "lock" || event.data === "logout") lock(false);
-      if (event.data === "update" && currentView.current.kind === "open")
-        void perform({ kind: "refresh", cleanup: !dirty.current });
+      if (event.data === "update") refreshInBackground();
     };
     return () => {
       channel.current = null;
       shared.close();
     };
-  }, [email, lock, perform]);
+  }, [email, lock, refreshInBackground]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("keyora-theme", theme);
@@ -165,20 +228,8 @@ export function useVaultSession(email: string) {
     const touch = () => {
       activity.current = Date.now();
     };
-    const check = () => {
-      const current = currentView.current;
-      if (
-        (current.kind === "open" || current.kind === "recovery") &&
-        Date.now() - activity.current >= idleMinutes * 60000
-      ) {
-        lock();
-        return false;
-      }
-      return true;
-    };
     const focus = () => {
-      if (check() && currentView.current.kind === "open")
-        void perform({ kind: "refresh", cleanup: !dirty.current });
+      if (checkIdle()) refreshInBackground();
     };
     const visible = () => {
       if (document.visibilityState === "visible") focus();
@@ -205,15 +256,7 @@ export function useVaultSession(email: string) {
     window.addEventListener("pagehide", pagehide);
     window.addEventListener("beforeunload", beforeunload);
     window.addEventListener("keyora-vault-lock", externalLock);
-    const timer = setInterval(check, 1000);
-    const refresh = setInterval(() => {
-      if (
-        document.visibilityState === "visible" &&
-        check() &&
-        currentView.current.kind === "open"
-      )
-        void perform({ kind: "refresh", cleanup: !dirty.current });
-    }, 30000);
+    const timer = setInterval(checkIdle, 1000);
     return () => {
       window.removeEventListener("pointerdown", touch);
       window.removeEventListener("pointermove", touch);
@@ -225,9 +268,8 @@ export function useVaultSession(email: string) {
       window.removeEventListener("beforeunload", beforeunload);
       window.removeEventListener("keyora-vault-lock", externalLock);
       clearInterval(timer);
-      clearInterval(refresh);
     };
-  }, [idleMinutes, lock, perform]);
+  }, [checkIdle, lock, refreshInBackground]);
   return {
     view,
     notice,
