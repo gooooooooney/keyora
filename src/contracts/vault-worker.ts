@@ -91,7 +91,13 @@ const backupExportTaskSchema = z
     passphrase: z.string().min(12).max(2000),
   })
   .strict();
-export type BackupExportTask = z.infer<typeof backupExportTaskSchema>;
+const csvExportTaskSchema = z.strictObject({
+  kind: z.literal("export-csv"),
+  masterPassword: backupExportTaskSchema.shape.masterPassword,
+});
+export type BackupExportTask = z.infer<
+  typeof backupExportTaskSchema | typeof csvExportTaskSchema
+>;
 
 const backupRestoreTaskSchema = z.discriminatedUnion("kind", [
   z.strictObject({
@@ -125,6 +131,7 @@ export const vaultTaskSchema = z.discriminatedUnion("kind", [
   ...backupRestoreTaskSchema.options,
   ...keyChangeTaskSchema.options,
   backupExportTaskSchema,
+  csvExportTaskSchema,
   z.object({ kind: z.literal("inspect") }).strict(),
   z
     .object({
@@ -164,6 +171,12 @@ export const vaultProblemSchema = z.enum([
 ]);
 export type VaultProblem = z.infer<typeof vaultProblemSchema>;
 export const vaultReplySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("csv-export"),
+    id: z.string().uuid(),
+    view: openViewSchema,
+    csv: z.string().min(1).max(MAX_BACKUP_BYTES),
+  }),
   z.strictObject({
     kind: z.literal("key-change-prepared"),
     id: z.string().uuid(),

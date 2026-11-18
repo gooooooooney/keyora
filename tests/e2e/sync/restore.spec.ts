@@ -53,7 +53,10 @@ test("restore keeps the current vault on interruption or conflict and replaces i
   );
   const restore = page.getByRole("dialog", { name: "从备份还原" });
   async function backupCurrent() {
-    await page.getByRole("button", { name: "导出加密备份" }).click();
+    await page.getByRole("button", { name: "导出", exact: true }).click();
+    await page
+      .getByRole("menuitem", { name: "导出加密备份", exact: true })
+      .click();
     const dialog = page.getByRole("dialog", { name: "导出加密备份" });
     await dialog.getByLabel("验证主密码").fill(p05Master);
     await dialog.getByLabel("独立备份口令").fill(passphrase);

@@ -96,6 +96,7 @@ export function PasswordField({
   autoComplete = "off",
   required = true,
   minLength = 1,
+  maxLength = 2000,
 }: {
   label: string;
   value: string;
@@ -103,6 +104,7 @@ export function PasswordField({
   autoComplete?: string;
   required?: boolean;
   minLength?: number;
+  maxLength?: number;
 }) {
   return (
     <label className="field">
@@ -113,7 +115,7 @@ export function PasswordField({
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}
-        maxLength={2000}
+        maxLength={maxLength}
         onChange={(event) => onChange(event.target.value)}
       />
     </label>
