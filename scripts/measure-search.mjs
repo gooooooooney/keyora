@@ -48,12 +48,12 @@ try {
   await expect(page.getByRole("status")).toContainText("备份恢复完成");
   await page.getByRole("button", { name: /^全部账号/ }).click();
   const list = page.getByRole("region", { name: "账号列表" });
-  await expect(list.locator("li")).toHaveCount(1000);
+  await expect(list.getByText("1000 条记录", { exact: true })).toBeVisible();
   const search = page.getByRole("searchbox", { name: "搜索账号" });
   const samples = [];
   for (const index of [111, 222, 333, 444, 555]) {
     await search.fill("");
-    await expect(list.locator("li")).toHaveCount(1000);
+    await expect(list.getByText("1000 条记录", { exact: true })).toBeVisible();
     await page.evaluate(() => {
       const input = document.querySelector('input[aria-label="搜索账号"]');
       if (!input) throw new Error("Search input missing.");
@@ -62,10 +62,10 @@ try {
         "input",
         () => {
           const start = performance.now();
-          const list = document.querySelector(".record-list ul");
+          const list = document.querySelector('[aria-label="账号列表"]');
           if (!list) throw new Error("Record list missing.");
           const observer = new MutationObserver(() => {
-            if (list.querySelectorAll("li").length === 1) {
+            if (list.querySelectorAll("tbody tr").length === 1) {
               observer.disconnect();
               requestAnimationFrame(() => {
                 window.__keyoraSearchProbe = performance.now() - start;
@@ -78,7 +78,7 @@ try {
       );
     });
     await search.fill(`bulk-user-${index}@example.com`);
-    await expect(list.locator("li")).toHaveCount(1);
+    await expect(list.getByRole("table").locator("tbody tr")).toHaveCount(1);
     await expect(
       list.getByRole("link", { name: new RegExp(`示例账号 ${index}`) }),
     ).toBeVisible();

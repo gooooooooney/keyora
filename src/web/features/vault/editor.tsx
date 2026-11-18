@@ -1,6 +1,11 @@
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff, RefreshCw } from "lucide-react";
-import { useState } from "react";
-import type { OpenVaultView } from "../../../contracts/vault-worker";
+import { useEffect, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
+import {
+  type OpenVaultView,
+  recordDraftSchema,
+} from "../../../contracts/vault-worker";
 import {
   type CharacterCategory,
   generatePassword,
@@ -24,7 +29,6 @@ export function VaultRecordEditor({
   folders,
   current,
   busy,
-  update,
   save,
   cancel,
   useRemote,
@@ -34,11 +38,10 @@ export function VaultRecordEditor({
   folders: VaultData["folders"];
   current: VaultRecord | undefined;
   busy: boolean;
-  update: (draft: RecordDraft) => void;
-  save: () => void;
+  save: (draft: RecordDraft) => void;
   cancel: () => void;
   useRemote: () => void;
-  keepMine: () => void;
+  keepMine: (draft: RecordDraft) => void;
 }) {
   const characterOptions: { category: CharacterCategory; label: string }[] = [
     { category: "lower", label: "小写字母" },
@@ -54,10 +57,22 @@ export function VaultRecordEditor({
     "digits",
     "symbols",
   ]);
-  const { draft } = editor;
+  const {
+    register,
+    reset,
+    setValue,
+    control,
+    getValues,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<RecordDraft>({
+    defaultValues: editor.draft,
+    resolver: zodResolver(recordDraftSchema),
+  });
+  useEffect(() => reset(editor.draft), [editor.draft, reset]);
+  const folderId = useWatch({ control, name: "folderId" });
   const invalidFolder =
-    draft.folderId !== null &&
-    !folders.some((folder) => folder.id === draft.folderId);
+    folderId !== null && !folders.some((folder) => folder.id === folderId);
   return (
     <section className="vault-editor" aria-labelledby="record-editor-title">
       <div className="page-heading">
@@ -98,7 +113,7 @@ export function VaultRecordEditor({
             <button
               className="button secondary"
               type="button"
-              onClick={keepMine}
+              onClick={() => keepMine(getValues())}
               disabled={busy}
             >
               {current ? "保留我的修改" : "将草稿另建为新账号"}
@@ -108,10 +123,9 @@ export function VaultRecordEditor({
         </section>
       )}
       <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!invalidFolder && !editor.conflict) save();
-        }}
+        onSubmit={handleSubmit((draft) => {
+          if (!invalidFolder && !editor.conflict) save(draft);
+        })}
       >
         <fieldset disabled={busy}>
           <div className="form-grid">
@@ -119,12 +133,9 @@ export function VaultRecordEditor({
               名称
               <input
                 aria-label="名称"
-                value={draft.name}
+                {...register("name")}
                 maxLength={200}
                 required
-                onChange={(event) =>
-                  update({ ...draft, name: event.target.value })
-                }
               />
             </label>
             <label className="field">
@@ -132,11 +143,8 @@ export function VaultRecordEditor({
               <input
                 aria-label="用户名或邮箱"
                 autoComplete="off"
-                value={draft.username}
+                {...register("username")}
                 maxLength={500}
-                onChange={(event) =>
-                  update({ ...draft, username: event.target.value })
-                }
               />
             </label>
           </div>
@@ -147,12 +155,9 @@ export function VaultRecordEditor({
                 aria-label="账号密码"
                 type={visible ? "text" : "password"}
                 autoComplete="new-password"
-                value={draft.password}
+                {...register("password")}
                 maxLength={2000}
                 required
-                onChange={(event) =>
-                  update({ ...draft, password: event.target.value })
-                }
               />
               <button
                 type="button"
@@ -204,9 +209,9 @@ export function VaultRecordEditor({
                   !Number.isInteger(length)
                 }
                 onClick={() =>
-                  update({
-                    ...draft,
-                    password: generatePassword(length, categories),
+                  setValue("password", generatePassword(length, categories), {
+                    shouldDirty: true,
+                    shouldValidate: true,
                   })
                 }
               >
@@ -219,12 +224,9 @@ export function VaultRecordEditor({
             网址
             <input
               aria-label="网址"
-              value={draft.website}
+              {...register("website")}
               maxLength={2000}
               placeholder="https://example.com"
-              onChange={(event) =>
-                update({ ...draft, website: event.target.value })
-              }
             />
           </label>
           <div className="form-grid">
@@ -232,14 +234,16 @@ export function VaultRecordEditor({
               文件夹
               <select
                 aria-label="文件夹"
-                value={draft.folderId ?? ""}
+                value={folderId ?? ""}
                 onChange={(event) =>
-                  update({ ...draft, folderId: event.target.value || null })
+                  setValue("folderId", event.target.value || null, {
+                    shouldDirty: true,
+                  })
                 }
               >
                 <option value="">未分类</option>
                 {invalidFolder && (
-                  <option value={draft.folderId ?? ""}>
+                  <option value={folderId ?? ""}>
                     原文件夹已删除，请重新选择
                   </option>
                 )}
@@ -251,13 +255,7 @@ export function VaultRecordEditor({
               </select>
             </label>
             <label className="vault-check">
-              <input
-                type="checkbox"
-                checked={draft.favorite}
-                onChange={(event) =>
-                  update({ ...draft, favorite: event.target.checked })
-                }
-              />
+              <input type="checkbox" {...register("favorite")} />
               收藏账号
             </label>
           </div>
@@ -271,13 +269,15 @@ export function VaultRecordEditor({
             <textarea
               aria-label="备注"
               rows={5}
-              value={draft.notes}
+              {...register("notes")}
               maxLength={10000}
-              onChange={(event) =>
-                update({ ...draft, notes: event.target.value })
-              }
             />
           </label>
+          {Object.keys(errors).length > 0 && (
+            <p role="alert" className="form-error">
+              请检查名称、密码和其他字段后重试。
+            </p>
+          )}
           <div className="form-footer">
             <p>未保存的内容仅保留在当前解锁会话中，锁定会清除。</p>
             <div className="button-row">

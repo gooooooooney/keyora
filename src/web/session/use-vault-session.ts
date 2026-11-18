@@ -12,6 +12,7 @@ import type {
   VaultTask,
   VaultView,
 } from "../../contracts/vault-worker";
+import { idleChoices, useVaultPreferences } from "./preferences";
 import {
   createVaultBridge,
   type VaultBridge,
@@ -19,19 +20,16 @@ import {
 } from "./vault-bridge";
 
 type View = VaultView | { kind: "checking" } | { kind: "unavailable" };
-const idleChoices = [1, 5, 15] as const;
+
 export function useVaultSession(email: string) {
   const [view, setView] = useState<View>({ kind: "checking" });
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [epoch, setEpoch] = useState(0);
-  const [idleMinutes, setIdleMinutes] = useState(() => {
-    const stored = Number(localStorage.getItem("keyora-idle-minutes"));
-    return idleChoices.find((choice) => choice === stored) ?? 5;
-  });
-  const [theme, setTheme] = useState<"light" | "dark">(() =>
-    localStorage.getItem("keyora-theme") === "dark" ? "dark" : "light",
-  );
+  const idleMinutes = useVaultPreferences((state) => state.idleMinutes);
+  const setIdleMinutes = useVaultPreferences((state) => state.setIdleMinutes);
+  const theme = useVaultPreferences((state) => state.theme);
+  const setTheme = useVaultPreferences((state) => state.setTheme);
   const bridge = useRef<VaultBridge | null>(null);
   const generation = useRef(0);
   const mounted = useRef(true);

@@ -43,14 +43,19 @@ await mkdir(directory, { recursive: true });
 const startedAt = new Date().toISOString();
 const before = await sourceDigest();
 const commands = [];
-const environment = await prepareP05Environment();
-async function execute(args) {
+const browserArgs = process.argv.slice(2);
+const browserProjects = browserArgs.some(
+  (arg) => arg === "--project" || arg.startsWith("--project="),
+)
+  ? [null]
+  : ["chromium", "webkit"];
+async function execute(args, env) {
   const command = { args, startedAt: new Date().toISOString(), exitCode: null };
   commands.push(command);
   await new Promise((resolve, reject) => {
     const child = spawn("pnpm", args, {
       stdio: "inherit",
-      env: { ...process.env, ...environment.env },
+      env: { ...process.env, ...env },
     });
     child.on("error", reject);
     child.on("exit", (code, signal) => {
@@ -62,15 +67,30 @@ async function execute(args) {
 }
 let passed = false;
 try {
-  await execute(["exec", "vite", "build", "--mode", "p05"]);
-  await execute([
-    "exec",
-    "playwright",
-    "test",
-    "--config",
-    "playwright.p05.config.ts",
-    ...process.argv.slice(2),
-  ]);
+  for (const project of browserProjects) {
+    const environment = await prepareP05Environment();
+    try {
+      const env = {
+        ...environment.env,
+        ...(project ? { KEYORA_P05_REPORT_PROJECT: project } : {}),
+      };
+      await execute(["exec", "vite", "build", "--mode", "p05"], env);
+      await execute(
+        [
+          "exec",
+          "playwright",
+          "test",
+          "--config",
+          "playwright.p05.config.ts",
+          ...browserArgs,
+          ...(project ? ["--project", project] : []),
+        ],
+        env,
+      );
+    } finally {
+      await environment.dispose();
+    }
+  }
   passed = true;
 } finally {
   const after = await sourceDigest();
@@ -78,5 +98,4 @@ try {
     `${directory}/runtime-${mode}.json`,
     `${JSON.stringify({ mode, startedAt, finishedAt: new Date().toISOString(), sourceSha256: before, finalSourceSha256: after, sourceChangedDuringRun: before !== after, passed, commands, runtime: "Built Cloudflare Worker and browser assets, isolated fictional local D1, self-signed localhost HTTPS. Real .env/.dev.vars and user database state are not loaded by the p05 mode.", tls: "Only the local self-signed certificate is ignored by browser checks; no deployed TLS policy is changed." }, null, 2)}\n`,
   );
-  await environment.dispose();
 }

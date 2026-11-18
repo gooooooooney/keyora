@@ -1,6 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { KeyRound, LockKeyhole } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   createBrowserRouter,
   Navigate,
@@ -18,7 +25,10 @@ import type { AccountSession } from "../../contracts/auth";
 import { UserInvitations } from "../features/auth/invitations";
 import { AccountLogin } from "../features/auth/login";
 import { AccountSecurity } from "../features/auth/security";
-import { VaultSurface } from "../features/vault/workspace";
+
+const VaultSurface = lazy(async () => ({
+  default: (await import("../features/vault/workspace")).VaultSurface,
+}));
 
 type AccountState =
   | { kind: "checking" }
@@ -165,10 +175,12 @@ function AccountApp() {
           <Route
             path="/vault/*"
             element={
-              <VaultSurface
-                key={account.user.email}
-                email={account.user.email}
-              />
+              <Suspense fallback={<p role="status">正在加载密码库…</p>}>
+                <VaultSurface
+                  key={account.user.email}
+                  email={account.user.email}
+                />
+              </Suspense>
             }
           />
           <Route
