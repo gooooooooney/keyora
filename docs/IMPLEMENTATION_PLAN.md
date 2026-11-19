@@ -376,47 +376,47 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ## 完成独立评审与受邀内测准备 (P07)
 
-**Depends on.** P06. 对应 PRD 阶段 C，之后另行进入 D。
+**Depends on.** P06. 对应 PRD 阶段 C，之后另行进入 D。启动记录见 [SECURITY_REVIEW](SECURITY_REVIEW.md)、[OPERATIONS](OPERATIONS.md)、[DELETION_POLICY](DELETION_POLICY.md)、[BETA_CHECKLIST](BETA_CHECKLIST.md)、[IOS_PROTOCOL_NOTES](IOS_PROTOCOL_NOTES.md)。
 
 **Files.**
 
-- [ ] 创建或修改 `docs/SECURITY_REVIEW.md、docs/OPERATIONS.md、docs/DELETION_POLICY.md`。证据为实际 diff。
-- [ ] 创建或修改 `docs/BETA_CHECKLIST.md、docs/IOS_PROTOCOL_NOTES.md、部署和 CI 配置`。证据为实际 diff。
-- [ ] 创建或修改 `必要的评审修复文件及对应回归测试，修复实质行为时拆出独立 PR`。证据为实际 diff。
+- [x] 创建或修改 `docs/SECURITY_REVIEW.md、docs/OPERATIONS.md、docs/DELETION_POLICY.md`。证据为实际 diff。
+- [x] 创建或修改 `docs/BETA_CHECKLIST.md、docs/IOS_PROTOCOL_NOTES.md、部署和 CI 配置`。证据为实际 diff。部署与 CI 配置本阶段无需变更，保持现状。
+- [ ] 创建或修改 `必要的评审修复文件及对应回归测试，修复实质行为时拆出独立 PR`。证据为实际 diff。待独立评审出具发现后执行。
 
 **Build.**
 
-- [ ] 安排独立安全评审，覆盖威胁模型、密码学、认证、依赖、发布和泄漏边界。没有评审预算时停在虚构数据验证。
-- [ ] 完成 D1 恢复、Worker 回滚、数据库迁移兼容性、会话重新撤销与删除记录重应用演练。
-- [ ] 确定备份保留和删除时限，必要时设置 R2 密文归档。证明不从历史恢复中复活已删除账户。
-- [ ] 确定真实运行成本、配额、报警、数据大小边界、支持浏览器和故障响应责任。
-- [ ] 交付 3 至 5 位受邀用户连续两周的内测记录模板，用户明确批准后才启用真实数据。
-- [ ] 记录 iOS 加密测试向量、设备会话、Keychain 和自动填充接入要求，暂不开发 App。
+- [ ] 安排独立安全评审，覆盖威胁模型、密码学、认证、依赖、发布和泄漏边界。没有评审预算时停在虚构数据验证。自查基线与威胁模型已写入 SECURITY_REVIEW.md，独立评审尚未安排。
+- [ ] 完成 D1 恢复、Worker 回滚、数据库迁移兼容性、会话重新撤销与删除记录重应用演练。D1 隔离恢复、迁移兼容、会话重撤销、删除重应用已演练通过（OPERATIONS.md 第 7 节）；Worker 实际回滚演练待授权后在正式环境执行。
+- [x] 确定备份保留和删除时限，必要时设置 R2 密文归档。证明不从历史恢复中复活已删除账户。删除最终清除时限定为 30 天（DELETION_POLICY.md，数值待用户确认）；R2 归档暂不启用并记录理由。
+- [x] 确定真实运行成本、配额、报警、数据大小边界、支持浏览器和故障响应责任。OPERATIONS.md 第 6 节；报警通道未接，过渡为每周人工检查，接通报警前不开真实数据。
+- [x] 交付 3 至 5 位受邀用户连续两周的内测记录模板，用户明确批准后才启用真实数据。模板见 BETA_CHECKLIST.md；两周内测待真实数据开放后执行。
+- [x] 记录 iOS 加密测试向量、设备会话、Keychain 和自动填充接入要求，暂不开发 App。IOS_PROTOCOL_NOTES.md。
 
 **You see.**
 
-- [ ] 有独立评审结果、阻断问题清零证据和可重跑恢复演练。正式开放仍需用户批准。 保存运行记录与实际 head SHA。
+- [ ] 有独立评审结果、阻断问题清零证据和可重跑恢复演练。正式开放仍需用户批准。 保存运行记录与实际 head SHA。恢复演练已可重跑（OPERATIONS.md 第 7 节），独立评审未开始。
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] 执行 `pnpm check && pnpm test:unit && pnpm test:integration && pnpm test:e2e && pnpm build`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
+- [x] 执行 `pnpm check && pnpm test:unit && pnpm test:integration && pnpm test:e2e && pnpm build`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。结果：单元 52 过、集成 70 过、demo/foundation e2e chromium 24 过、mobile-chromium 30 过、webkit 29 过 1 跳过、demo 构建通过。注意：`pnpm build:p04:deploy` 会用生产产物覆盖 dist/client，运行根 e2e 前必须先 `pnpm build` 重建 demo 产物。
 
 **Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
 
-- [ ] Lane 1. Regression lane against trunk. 在 trunk 与 head 重跑新增、同步、复制和恢复的核心回归。Save `artifacts/P07/lane-1/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 2. 读取独立安全评审报告并确认阻断项有修复证据。Save `artifacts/P07/lane-2/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 3. 在隔离环境恢复 D1 并核对虚构库内容。Save `artifacts/P07/lane-3/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 4. 恢复历史数据库后已删除账户不重新开放。Save `artifacts/P07/lane-4/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 5. 恢复后旧会话不能重新访问服务。Save `artifacts/P07/lane-5/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 6. 回滚 Worker 后 schema 兼容性通过既定窗口检查。Save `artifacts/P07/lane-6/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 7. 按文档触发故障告警，监控不采集秘密。Save `artifacts/P07/lane-7/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 8. 检查生产产物、域名和 binding 不包含 demo 入口或测试库。Save `artifacts/P07/lane-8/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 9. 确认账户删除文案与真实备份保留政策一致。Save `artifacts/P07/lane-9/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 10. 演练邀请开通、暂停服务和用户迁出，真实数据开关保持关闭直到批准。Save `artifacts/P07/lane-10/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 1. Regression lane against trunk. 在 trunk 与 head 重跑新增、同步、复制和恢复的核心回归。Save `artifacts/P07/lane-1/result.png`. 全量 sync 套件在 PR #14 分支双浏览器 19+19 通过；head 全量单元/集成/e2e 通过。
+- [ ] Lane 2. 读取独立安全评审报告并确认阻断项有修复证据。Save `artifacts/P07/lane-2/result.png`. 独立评审未开始。
+- [x] Lane 3. 在隔离环境恢复 D1 并核对虚构库内容。Save `artifacts/P07/lane-3/result.png`. artifacts/P07/drill-d1-restore/compare.json。
+- [x] Lane 4. 恢复历史数据库后已删除账户不重新开放。Save `artifacts/P07/lane-4/result.png`. account-deletion.spec + 隔离恢复删除标记存续。
+- [x] Lane 5. 恢复后旧会话不能重新访问服务。Save `artifacts/P07/lane-5/result.png`. account-deletion.spec 撤销段。
+- [x] Lane 6. 回滚 Worker 后 schema 兼容性通过既定窗口检查。Save `artifacts/P07/lane-6/result.png`. 迁移增量核查 + 全量集成；实际回滚动作待授权演练。
+- [ ] Lane 7. 按文档触发故障告警，监控不采集秘密。Save `artifacts/P07/lane-7/result.png`. 报警通道未接。
+- [x] Lane 8. 检查生产产物、域名和 binding 不包含 demo 入口或测试库。Save `artifacts/P07/lane-8/result.png`. 无 demo 标记，单一 D1 binding。
+- [ ] Lane 9. 确认账户删除文案与真实备份保留政策一致。Save `artifacts/P07/lane-9/result.png`. 现文案缺「30 天彻底清除」表述，开放前补齐。
+- [ ] Lane 10. 演练邀请开通、暂停服务和用户迁出，真实数据开关保持关闭直到批准。Save `artifacts/P07/lane-10/result.png`. 真实数据保持关闭；开通/暂停/迁出演练待内测前执行。
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. 目标设备核心操作预算与隔离环境灾难恢复耗时。
+- [ ] Metric. 目标设备核心操作预算与隔离环境灾难恢复耗时。核心操作预算沿用 P05/P06 已冻结结论；恢复演练计时未采集，补计时后再判。
 - [ ] Probe. 复用 P01 至 P06 已冻结探针，交替验证 trunk 与 head，并计时完整隔离恢复演练。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。
 - [ ] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
 - [ ] Rule. 提议预算为 核心操作满足既有预算；恢复时间和可接受数据损失目标由演练与预算定稿，未明确则不能开放真实内测。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。

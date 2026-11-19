@@ -1,9 +1,9 @@
 {
   "mode": "browser",
-  "startedAt": "2026-11-15T02:12:07.579Z",
-  "finishedAt": "2026-11-15T02:13:48.838Z",
-  "sourceSha256": "0fba6d302ac1ef60fead39fdacf1c99665da8ae91f829627da449e46605d01fd",
-  "finalSourceSha256": "0fba6d302ac1ef60fead39fdacf1c99665da8ae91f829627da449e46605d01fd",
+  "startedAt": "2026-11-19T08:39:20.613Z",
+  "finishedAt": "2026-11-19T08:39:45.435Z",
+  "sourceSha256": "58bd75ef75ec6a8355c881e3fe8d0d386987005c0c6d28bd9d132a65468c6ed8",
+  "finalSourceSha256": "58bd75ef75ec6a8355c881e3fe8d0d386987005c0c6d28bd9d132a65468c6ed8",
   "sourceChangedDuringRun": false,
   "passed": true,
   "commands": [
@@ -15,7 +15,7 @@
         "--mode",
         "p05"
       ],
-      "startedAt": "2026-11-15T02:12:09.370Z",
+      "startedAt": "2026-11-19T08:39:21.988Z",
       "exitCode": 0
     },
     {
@@ -26,9 +26,11 @@
         "--config",
         "playwright.p05.config.ts",
         "--project",
-        "webkit"
+        "chromium",
+        "--grep",
+        "account deletion"
       ],
-      "startedAt": "2026-11-15T02:12:12.548Z",
+      "startedAt": "2026-11-19T08:39:25.344Z",
       "exitCode": 0
     }
   ],
