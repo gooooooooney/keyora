@@ -1,6 +1,14 @@
 import { useState } from "react";
 import { authenticate } from "../../../adapters/http/auth/client";
 
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../ui/card";
+
 export function AccountSecurity({
   onSessionChanged,
 }: {
@@ -34,18 +42,18 @@ export function AccountSecurity({
     }
   }
   return (
-    <section aria-labelledby="security-title">
-      <div className="page-heading">
-        <h1 id="security-title">账户安全</h1>
-        <p>按需修改登录密码，管理已登录的设备。</p>
-      </div>
-      <section className="account-panel" aria-labelledby="password-title">
-        <h2 id="password-title">修改登录密码</h2>
-        <p className="auth-description">
-          登录密码只用于账户登录，不会更改密码库主密码。
-        </p>
+    <Card>
+      <CardHeader>
+        <CardTitle>
+          <h2>修改登录密码</h2>
+        </CardTitle>
+        <CardDescription>
+          此操作只更新账户的登录密码。密码库使用独立的主密码。
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
         <form
-          className="account-form"
+          className="flex flex-col items-start [&>.field]:w-full"
           onSubmit={(event) => {
             event.preventDefault();
             void submit();
@@ -129,7 +137,7 @@ export function AccountSecurity({
             {busy ? "正在更新…" : "更新登录密码"}
           </button>
         </form>
-      </section>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

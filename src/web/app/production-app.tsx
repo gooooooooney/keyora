@@ -15,6 +15,7 @@ import {
   Route,
   RouterProvider,
   Routes,
+  useLocation,
   useNavigate,
 } from "react-router";
 import {
@@ -22,9 +23,19 @@ import {
   getAccountSession,
 } from "../../adapters/http/auth/client";
 import type { AccountSession } from "../../contracts/auth";
+import { AutoLockSetting } from "../features/auth/auto-lock";
 import { UserInvitations } from "../features/auth/invitations";
 import { AccountLogin } from "../features/auth/login";
 import { AccountSecurity } from "../features/auth/security";
+
+import { useVaultPreferences } from "../session/preferences";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../ui/card";
 
 const VaultSurface = lazy(async () => ({
   default: (await import("../features/vault/workspace")).VaultSurface,
@@ -43,6 +54,12 @@ function AccountApp() {
   const revision = useRef(0);
   const activeEmail = useRef("");
   const navigate = useNavigate();
+  const location = useLocation();
+  const theme = useVaultPreferences((state) => state.theme);
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("keyora-theme", theme);
+  }, [theme]);
   const checkSession = useCallback(async () => {
     const request = ++revision.current;
     try {
@@ -151,6 +168,8 @@ function AccountApp() {
       </main>
     );
   const { account } = state;
+  const onVault =
+    location.pathname === "/vault" || location.pathname.startsWith("/vault/");
   return (
     <div className="account-app">
       <header className="account-header">
@@ -180,59 +199,67 @@ function AccountApp() {
           <NavLink to="/admin/users">用户管理</NavLink>
         )}
       </nav>
-      <main className="account-content">
+      <main
+        className={onVault ? "account-content has-vault" : "account-content"}
+      >
         {error && (
           <p className="form-error" role="alert">
             {error}
           </p>
         )}
+        <div hidden={!onVault}>
+          <Suspense fallback={<p role="status">正在加载密码库…</p>}>
+            <VaultSurface key={account.user.email} email={account.user.email} />
+          </Suspense>
+        </div>
         <Routes>
-          <Route
-            path="/vault/*"
-            element={
-              <Suspense fallback={<p role="status">正在加载密码库…</p>}>
-                <VaultSurface
-                  key={account.user.email}
-                  email={account.user.email}
-                />
-              </Suspense>
-            }
-          />
+          <Route path="/vault/*" element={null} />
           <Route
             path="/account/security"
             element={
-              <>
+              <section
+                className="management-page mx-auto flex w-full max-w-xl flex-col gap-6"
+                aria-labelledby="security-title"
+              >
+                <h1 id="security-title">账户安全</h1>
                 <AccountSecurity onSessionChanged={checkSession} />
-                <section
-                  className="account-panel account-sessions"
-                  aria-labelledby="sessions-title"
-                >
-                  <h2 id="sessions-title">登录设备</h2>
-                  <p className="auth-description">
-                    退出所有设备后，其他设备需要重新登录。
-                  </p>
-                  <button
-                    className="button secondary"
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void logout(true)}
-                  >
-                    退出所有设备
-                  </button>
-                </section>
-                <section
-                  className="account-panel account-sessions"
-                  aria-labelledby="delete-account-title"
-                >
-                  <h2 id="delete-account-title">删除账户</h2>
-                  <p className="auth-description">
-                    前往密码库，解锁后即可永久删除账户。尚未创建密码库的账户可以直接删除。
-                  </p>
-                  <NavLink className="button secondary" to="/vault">
-                    前往密码库
-                  </NavLink>
-                </section>
-              </>
+                <AutoLockSetting />
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      <h2>登录设备</h2>
+                    </CardTitle>
+                    <CardDescription>
+                      退出所有设备后，其他设备需要重新登录。
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <button
+                      className="button secondary"
+                      type="button"
+                      disabled={busy}
+                      onClick={() => void logout(true)}
+                    >
+                      退出所有设备
+                    </button>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader>
+                    <CardTitle>
+                      <h2>删除账户</h2>
+                    </CardTitle>
+                    <CardDescription>
+                      前往密码库，解锁后即可永久删除账户。尚未创建密码库的账户可以直接删除。
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <NavLink className="button secondary" to="/vault">
+                      前往密码库
+                    </NavLink>
+                  </CardContent>
+                </Card>
+              </section>
             }
           />
           <Route

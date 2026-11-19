@@ -96,3 +96,77 @@ test("member direct navigation cannot open user management", async ({
   await expect(page.getByRole("link", { name: "用户管理" })).toHaveCount(0);
   await expect(page.getByLabel("受邀用户邮箱")).toHaveCount(0);
 });
+
+test("auto lock minutes persist and appear in the vault toolbar", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/auth/get-session", (route) =>
+    route.fulfill({
+      json: {
+        user: { email: "member@example.com", role: "member" },
+        vault: "locked",
+      },
+    }),
+  );
+  await page.goto("/account/security");
+  const minutes = page.getByLabel("闲置锁定分钟数");
+  await expect(minutes).toHaveValue("5");
+  await minutes.fill("30");
+  await page.reload();
+  await expect(minutes).toHaveValue("30");
+  await page.getByRole("link", { name: "密码库", exact: true }).click();
+  const idleSetting = page.getByLabel("闲置锁定时间", { exact: true });
+  await expect(idleSetting).toHaveValue("30");
+  await expect(
+    idleSetting.evaluate(
+      (element) =>
+        (element as unknown as HTMLSelectElement).selectedOptions[0]
+          ?.textContent,
+    ),
+  ).resolves.toBe("30 分钟（自定义）");
+  await page.getByRole("link", { name: "账户安全" }).click();
+  await minutes.fill("9999");
+  await expect(minutes).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByRole("alert")).toContainText(
+    "请输入 0–1440 之间的整数分钟",
+  );
+  await minutes.blur();
+  await expect(minutes).toHaveValue("30");
+});
+
+test("account security and user management center their cards within the viewport", async ({
+  page,
+}, info) => {
+  await page.route("**/api/v1/auth/get-session", (route) =>
+    route.fulfill({
+      json: {
+        user: { email: "admin@example.com", role: "superadmin" },
+        vault: "locked",
+      },
+    }),
+  );
+  for (const { path, heading } of [
+    { path: "/account/security", heading: "账户安全" },
+    { path: "/admin/users", heading: "用户管理" },
+  ]) {
+    await page.goto(path);
+    const section = page.getByRole("region", { name: heading });
+    await expect(section).toBeVisible();
+    const card = section.locator('[data-slot="card"]').first();
+    const bounds = await card.boundingBox();
+    if (!bounds) throw new Error("Expected a visible management card");
+    const viewportWidth = await page.evaluate(
+      () => document.documentElement.clientWidth,
+    );
+    expect(
+      Math.abs(bounds.x + bounds.width / 2 - viewportWidth / 2),
+    ).toBeLessThan(2);
+    expect(bounds.x).toBeGreaterThan(0);
+    await page.screenshot({
+      path: info.outputPath(
+        path.endsWith("users") ? "users.png" : "security.png",
+      ),
+      fullPage: true,
+    });
+  }
+});

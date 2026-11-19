@@ -15,7 +15,6 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { useBlocker } from "react-router";
 import type { OpenVaultView } from "../../../contracts/vault-worker";
 import { objectIdSchema } from "../../../core/crypto/protocol";
 import {
@@ -25,6 +24,7 @@ import {
   type VaultRecord,
   type VaultScope,
 } from "../../../core/domain/vault";
+import { idlePresets } from "../../session/preferences";
 import {
   useVaultSession,
   type VaultController,
@@ -52,10 +52,6 @@ function draftFor(record?: VaultRecord): RecordDraft {
 
 export function VaultSurface({ email }: { email: string }) {
   const app = useVaultSession(email);
-  const blocker = useBlocker(
-    ({ currentLocation, nextLocation }) =>
-      currentLocation.pathname !== nextLocation.pathname && app.hasUnsaved(),
-  );
   const unknown =
     (app.view.kind === "open" || app.view.kind === "recovery") &&
     app.view.write === "unknown";
@@ -73,9 +69,18 @@ export function VaultSurface({ email }: { email: string }) {
                 app.setIdleMinutes(Number(event.target.value))
               }
             >
-              <option value={1}>1 分钟</option>
-              <option value={5}>5 分钟</option>
-              <option value={15}>15 分钟</option>
+              {idlePresets.map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} 分钟
+                </option>
+              ))}
+              {!idlePresets.includes(app.idleMinutes) &&
+                app.idleMinutes > 0 && (
+                  <option value={app.idleMinutes}>
+                    {app.idleMinutes} 分钟（自定义）
+                  </option>
+                )}
+              <option value={0}>不自动锁定</option>
             </select>
           </label>
           <button
@@ -165,21 +170,6 @@ export function VaultSurface({ email }: { email: string }) {
         <VaultWorkspace key={app.epoch} app={app} view={app.view} />
       ) : (
         <VaultEntry key={`${app.epoch}:${app.view.kind}`} app={app} />
-      )}
-      {blocker.state === "blocked" && (
-        <ConfirmDialog
-          title="离开密码库？"
-          confirm="放弃并离开"
-          onClose={() => blocker.reset()}
-          onConfirm={() => {
-            app.lock();
-            blocker.proceed();
-          }}
-        >
-          <p>
-            离开会锁定密码库并清除未保存的内容。已提交的保存可能仍会完成，再次解锁后可核对。
-          </p>
-        </ConfirmDialog>
       )}
     </section>
   );
