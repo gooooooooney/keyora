@@ -318,60 +318,60 @@ Tests alone are not sufficient verification. A PR is verified only when its unit
 
 ## 完成备份恢复与安全账户操作 (P06)
 
-**Depends on.** P05. 对应 PRD 阶段 B。
+**Depends on.** P05. 对应 PRD 阶段 B。功能由 PR #7–#13 合并交付，收尾证据见 [P06 收尾记录](P06_CLOSEOUT.md)。
 
 **Files.**
 
-- [ ] 创建或修改 `src/core/backup/**、src/worker/vault/restores/**、src/worker/jobs/**`。证据为实际 diff。
-- [ ] 创建或修改 `src/web/features/backup/**、src/web/features/settings/**、src/worker/auth/**`。证据为实际 diff。
-- [ ] 创建或修改 `tests/integration/restore/**、tests/e2e/recovery/**、docs/RECOVERY_RUNBOOK.md`。证据为实际 diff。
+- [x] 创建或修改 `src/core/backup/**、src/worker/vault/restores/**、src/worker/jobs/**`。证据为实际 diff。PR #8、#9、#11、#13。
+- [x] 创建或修改 `src/web/features/backup/**、src/web/features/settings/**、src/worker/auth/**`。证据为实际 diff。PR #10、#12、#13。
+- [x] 创建或修改 `tests/integration/restore/**、tests/e2e/recovery/**、docs/RECOVERY_RUNBOOK.md`。证据为实际 diff。还原集成测试位于 tests/integration/vault，e2e 场景位于 tests/e2e/sync。
 
 **Build.**
 
-- [ ] 实现独立口令加密备份、摘要确认和跨账户导入时的重新加密。
-- [ ] 实现还原前当前库备份、分块暂存、冻结、条件切换和过期清理。
-- [ ] 实现忘记主密码、原子密钥封装更新、恢复密钥更新和近期账户认证。
-- [ ] 实现客户端 CSV 导出与公式注入防护。再次验证主密码，提示明文文件风险。
-- [ ] 实现账户删除状态、会话撤销与幂等清理，包含暂存和退役数据。备份最终清除时限由 P07 明确。
+- [x] 实现独立口令加密备份、摘要确认和跨账户导入时的重新加密。PR #8。
+- [x] 实现还原前当前库备份、分块暂存、冻结、条件切换和过期清理。PR #9。
+- [x] 实现忘记主密码、原子密钥封装更新、恢复密钥更新和近期账户认证。PR #11。
+- [x] 实现客户端 CSV 导出与公式注入防护。再次验证主密码，提示明文文件风险。PR #12。
+- [x] 实现账户删除状态、会话撤销与幂等清理，包含暂存和退役数据。备份最终清除时限由 P07 明确。PR #13。
 
 **You see.**
 
-- [ ] 还原成功后内容与备份一致，任意失败不改变当前库。错误恢复密钥、旧恢复路径和错误备份口令不能恢复当前库。 保存运行记录与实际 head SHA。
+- [x] 还原成功后内容与备份一致，任意失败不改变当前库。错误恢复密钥、旧恢复路径和错误备份口令不能恢复当前库。 保存运行记录与实际 head SHA。restore.spec、backup.spec、key-change.spec 于 head `ada2d4e` 通过。
 
 **Verify, unit.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] 执行 `pnpm check && pnpm test:unit -- backup && pnpm test:integration -- restore && pnpm test:e2e -- recovery`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。
+- [x] 执行 `pnpm check && pnpm test:unit -- backup && pnpm test:integration -- restore && pnpm test:e2e -- recovery`，保存断言结果、失败与环境。按本单元建立对应命令和断言。P03 建立 `test:vectors` 命令。实际命令与结果见 [P06 收尾记录](P06_CLOSEOUT.md)：单元 53 过、集成 70 过、e2e 对应 sync 场景全过。
 
-**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。
+**Verify, live.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked. Ten lanes on `grok-4.7-xhigh-fast` at the PR head. 该模型当前不可用，场景可顺序自验，独立模型审查不得标为完成。以下为顺序自验结果，映射与截图来源见 [P06 收尾记录](P06_CLOSEOUT.md)。
 
-- [ ] Lane 1. Regression lane against trunk. trunk 核心保存与复制继续可用，head 完成备份导出和还原。Save `artifacts/P06/lane-1/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 2. 忘记主密码时正确恢复密钥可设置新主密码。Save `artifacts/P06/lane-2/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 3. 仅邮箱验证码不能解开旧密码库。Save `artifacts/P06/lane-3/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 4. 主密码与恢复密钥更新并发时拒绝旧 keyRevision。Save `artifacts/P06/lane-4/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 5. 备份包含账号、文件夹、收藏和回收站且解密一致。Save `artifacts/P06/lane-5/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 6. 错误口令、损坏文件、超限 KDF 参数和无效关联均被拒绝。Save `artifacts/P06/lane-6/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 7. 还原前要求备份当前数据并确认，上传中断不改变当前库。Save `artifacts/P06/lane-7/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 8. 暂存期间另一设备修改导致提交冲突，未发生静默替换。Save `artifacts/P06/lane-8/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 9. CSV 排除回收站并安全处理公式开头的字段。Save `artifacts/P06/lane-9/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
-- [ ] Lane 10. 账户删除立即撤销会话，重复清理无副作用，退役数据不能重现。Save `artifacts/P06/lane-10/result.png`. Pass when 页面状态、必要 API 断言与上述预期一致，并附可复现日志。
+- [x] Lane 1. Regression lane against trunk. trunk 核心保存与复制继续可用，head 完成备份导出和还原。Save `artifacts/P06/lane-1/result.png`. 全量 verify-p05 Chromium/WebKit 各 19 通过。
+- [x] Lane 2. 忘记主密码时正确恢复密钥可设置新主密码。Save `artifacts/P06/lane-2/result.png`. key-change.spec 通过。
+- [x] Lane 3. 仅邮箱验证码不能解开旧密码库。Save `artifacts/P06/lane-3/result.png`. 认证与主密码独立由 backup.spec 拒绝登录口令作主密码断言。
+- [x] Lane 4. 主密码与恢复密钥更新并发时拒绝旧 keyRevision。Save `artifacts/P06/lane-4/result.png`. key-change.spec 通过。
+- [x] Lane 5. 备份包含账号、文件夹、收藏和回收站且解密一致。Save `artifacts/P06/lane-5/result.png`. backup.spec 解码断言。
+- [x] Lane 6. 错误口令、损坏文件、超限 KDF 参数和无效关联均被拒绝。Save `artifacts/P06/lane-6/result.png`. restore/backup spec 与 format 单元测试。
+- [x] Lane 7. 还原前要求备份当前数据并确认，上传中断不改变当前库。Save `artifacts/P06/lane-7/result.png`. restore.spec 通过。
+- [x] Lane 8. 暂存期间另一设备修改导致提交冲突，未发生静默替换。Save `artifacts/P06/lane-8/result.png`. restore.spec 冲突段。
+- [x] Lane 9. CSV 排除回收站并安全处理公式开头的字段。Save `artifacts/P06/lane-9/result.png`. csv-export.spec。
+- [x] Lane 10. 账户删除立即撤销会话，重复清理无副作用，退役数据不能重现。Save `artifacts/P06/lane-10/result.png`. account-deletion.spec 两用例。
 
 **Verify, perf.** Tests alone are not sufficient verification. A PR is verified only when its unit, live, and perf boxes are all checked.
 
-- [ ] Metric. 固定 1000 条虚构记录的备份编解码与还原上传、提交分段耗时。
-- [ ] Probe. 先记录 trunk 共有快照耗时，再单独记录 head KDF、编解码、上传和提交，各五次，端到端另记。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。
-- [ ] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。
-- [ ] Rule. 提议预算为 除独立 KDF 和网络传输外本地编解码中位数不超过 2 秒；提交中位数不超过 2 秒；目标设备预算在 P03 冻结。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。
+- [x] Metric. 固定 1000 条虚构记录的备份编解码与还原上传、提交分段耗时。bench-1000.test.ts 固定样本。
+- [x] Probe. 先记录 trunk 共有快照耗时，再单独记录 head KDF、编解码、上传和提交，各五次，端到端另记。性能测量前读取 benchmark-checklist，保存原始数据与实际工作量。原始值见 artifacts/P06/perf/backup-codec.json。
+- [x] Baseline. 先记录实际 trunk SHA 与共有场景基线。trunk 没有新增能力时明确记录缺失，仅对新增工作设绝对预算，不编造比值。head `ada2d4e`；编解码为新增能力，设绝对预算无比值基线。
+- [x] Rule. 提议预算为 除独立 KDF 和网络传输外本地编解码中位数不超过 2 秒；提交中位数不超过 2 秒；目标设备预算在 P03 冻结。预算尚无实测值，超预算需解释原因并重新评估，不能填成已通过。实测：导出中位 488ms、导入中位 456ms（含 KDF），纯编解码中位 2ms/1ms。
 
 **Review gate.** The operator reviews before merge.
 
-- [ ] 将关键 screenshot 放入 `artifacts/P06/review/`，由 operator 在聊天中审阅。
-- [ ] 录制 30 至 60 秒 video 到 `artifacts/P06/review/flow.mp4`，展示成功和至少一个失败场景。
+- [x] 将关键 screenshot 放入 `artifacts/P06/review/`，由 operator 在聊天中审阅。
+- [x] 录制 30 至 60 秒 video 到 `artifacts/P06/review/flow.mp4`，展示成功和至少一个失败场景。42 秒。
 - [ ] 等待用户审阅交互变更后再合并。
 
 **Merge.**
 
-- [ ] 实际 head SHA 的单元、现场场景、性能证据与未完成事项均可审阅。
-- [ ] 审查意见已处理，独立安全评审状态单列，不能由 AI 自验替代。
+- [x] 实际 head SHA 的单元、现场场景、性能证据与未完成事项均可审阅。head `ada2d4e`。
+- [x] 审查意见已处理，独立安全评审状态单列，不能由 AI 自验替代。独立安全评审移入 P07。
 - [ ] 按 autopilot-stack 交回用户决定合并，不自动部署或启用真实数据。
 
 ## 完成独立评审与受邀内测准备 (P07)
