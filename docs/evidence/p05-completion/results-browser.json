@@ -7,7 +7,9 @@
       "--config",
       "playwright.p05.config.ts",
       "--project",
-      "webkit"
+      "chromium",
+      "--grep",
+      "account deletion"
     ],
     "configFile": "/root/.t3/projects/keyora/playwright.p05.config.ts",
     "rootDir": "/root/.t3/projects/keyora/tests/e2e/sync",
@@ -68,7 +70,7 @@
         "metadata": {
           "actualWorkers": 1
         },
-        "name": "webkit",
+        "name": "chromium",
         "testDir": "/root/.t3/projects/keyora/tests/e2e/sync",
         "snapshotDir": "/root/.t3/projects/keyora/tests/e2e/sync",
         "testIgnore": [],
@@ -85,23 +87,23 @@
               "height": 800
             }
           },
-          "userAgent": "Mozilla/5.0 (iPhone; CPU iPhone OS 15_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1",
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
           "viewport": {
-            "width": 390,
-            "height": 664
+            "width": 1280,
+            "height": 720
           },
           "screen": {
-            "width": 390,
-            "height": 844
+            "width": 1920,
+            "height": 1080
           },
-          "deviceScaleFactor": 3,
-          "isMobile": true,
-          "hasTouch": true,
-          "defaultBrowserType": "webkit"
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium"
         },
         "dependencies": [],
         "ignoreSnapshots": false,
-        "__projectId": "webkit"
+        "__projectId": "chromium"
       }
     ],
     "quiet": false,
@@ -137,13 +139,13 @@
   },
   "suites": [
     {
-      "title": "flows.spec.ts",
-      "file": "flows.spec.ts",
+      "title": "account-deletion.spec.ts",
+      "file": "account-deletion.spec.ts",
       "column": 0,
       "line": 0,
       "specs": [
         {
-          "title": "setup requires saved recovery confirmation and stores only real ciphertext",
+          "title": "account deletion revokes sessions before cleanup and retries without restoring retired data",
           "ok": true,
           "tags": [],
           "tests": [
@@ -151,69 +153,25 @@
               "timeout": 120000,
               "annotations": [],
               "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
+              "projectId": "chromium",
+              "projectName": "chromium",
               "results": [
                 {
                   "workerIndex": 0,
                   "parallelIndex": 0,
                   "status": "passed",
-                  "duration": 10830,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [
-                    {
-                      "buffer": "KG5vZGU6NTI2MDY5KSBXYXJuaW5nOiBUaGUgJ05PX0NPTE9SJyBlbnYgaXMgaWdub3JlZCBkdWUgdG8gdGhlICdGT1JDRV9DT0xPUicgZW52IGJlaW5nIHNldC4KKFVzZSBgbm9kZSAtLXRyYWNlLXdhcm5pbmdzIC4uLmAgdG8gc2hvdyB3aGVyZSB0aGUgd2FybmluZyB3YXMgY3JlYXRlZCkK"
-                    }
-                  ],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:12:18.901Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-setup-requires-saved-4684b-stores-only-real-ciphertext-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-7af0b221c786942d0923",
-          "file": "flows.spec.ts",
-          "line": 27,
-          "column": 1
-        },
-        {
-          "title": "two devices keep the editor base through refresh and require an explicit conflict decision",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 8881,
+                  "duration": 12858,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-11-15T02:12:29.947Z",
+                  "startTime": "2026-11-19T08:39:32.093Z",
                   "annotations": [],
                   "attachments": [
                     {
                       "name": "video",
                       "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-two-devices-keep-the-64990--explicit-conflict-decision-webkit/video.webm"
+                      "path": "/root/.t3/projects/keyora/test-results/account-deletion-account-d-d36f4-hout-restoring-retired-data-chromium/video.webm"
                     }
                   ]
                 }
@@ -221,482 +179,8 @@
               "status": "expected"
             }
           ],
-          "id": "86d6a544053f1eb9f224-4fef45c91b6ab0fcc823",
-          "file": "flows.spec.ts",
-          "line": 150,
-          "column": 1
-        },
-        {
-          "title": "a committed response loss retains one encrypted command and one server write",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 6884,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [
-                    {
-                      "buffer": "KG5vZGU6NTI2MDY5KSBXYXJuaW5nOiBUaGUgJ05PX0NPTE9SJyBlbnYgaXMgaWdub3JlZCBkdWUgdG8gdGhlICdGT1JDRV9DT0xPUicgZW52IGJlaW5nIHNldC4KKFVzZSBgbm9kZSAtLXRyYWNlLXdhcm5pbmdzIC4uLmAgdG8gc2hvdyB3aGVyZSB0aGUgd2FybmluZyB3YXMgY3JlYXRlZCkK"
-                    }
-                  ],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:12:38.845Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-a-committed-response-1c723-ommand-and-one-server-write-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-854783320c868b702c5b",
-          "file": "flows.spec.ts",
-          "line": 203,
-          "column": 1
-        },
-        {
-          "title": "offline and failed focus checks preserve a draft until lock clears it",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 7070,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:12:45.746Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-offline-and-failed-f-2e140--draft-until-lock-clears-it-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-54ca865e9ae3810a7933",
-          "file": "flows.spec.ts",
-          "line": 284,
-          "column": 1
-        },
-        {
-          "title": "a delayed real decryption reply cannot reopen the vault after manual lock",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 4929,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:12:52.832Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-a-delayed-real-decry-b5d1f-the-vault-after-manual-lock-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-a2ebf30dd7dd6cbf44a7",
-          "file": "flows.spec.ts",
-          "line": 323,
-          "column": 1
-        },
-        {
-          "title": "folders and trash restore, permanently delete and clean expired records",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 10216,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:12:57.779Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-folders-and-trash-re-66beb-e-and-clean-expired-records-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-224c04a4e40ed888a8e6",
-          "file": "flows.spec.ts",
-          "line": 374,
-          "column": 1
-        },
-        {
-          "title": "navigation, reload, cross-tab, idle and session revocation obey locking",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 17806,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:13:08.012Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "idle-worker-scheduling",
-                      "contentType": "application/json",
-                      "body": "WwogIHsKICAgICJhdCI6IDE3OTQ3MDg3ODkzNjcsCiAgICAia2luZCI6ICJ3b3JrZXItY3JlYXRlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1Ed3Zfbm9EUS5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg3ODk0NzAsCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg3OTEzNTksCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIlBPU1QgL2FwaS92MS92YXVsdCAyMDEiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4NzkxNDQzLAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJHRVQgL2FwaS92MS92YXVsdCAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4NzkyMDExLAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJQT1NUIC9hcGkvdjEvdmF1bHQvYmF0Y2hlcyAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4NzkyMDc1LAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJHRVQgL2FwaS92MS92YXVsdCAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4NzkzMDQ5LAogICAgImtpbmQiOiAid29ya2VyLWNsb3NlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1Ed3Zfbm9EUS5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg3OTMyNzMsCiAgICAia2luZCI6ICJ3b3JrZXItY3JlYXRlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1Ed3Zfbm9EUS5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg3OTMzNTksCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg3OTM2NzEsCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg3OTQ0NDUsCiAgICAia2luZCI6ICJ3b3JrZXItY2xvc2VkIiwKICAgICJkZXRhaWwiOiAiaHR0cHM6Ly9sb2NhbGhvc3Q6NDE3NS9hc3NldHMvdmF1bHQud29ya2VyLUR3dl9ub0RRLmpzIgogIH0sCiAgewogICAgImF0IjogMTc5NDcwODc5NDc0MSwKICAgICJraW5kIjogIndvcmtlci1jcmVhdGVkIiwKICAgICJkZXRhaWwiOiAiaHR0cHM6Ly9sb2NhbGhvc3Q6NDE3NS9hc3NldHMvdmF1bHQud29ya2VyLUR3dl9ub0RRLmpzIgogIH0sCiAgewogICAgImF0IjogMTc5NDcwODc5NDg1OCwKICAgICJraW5kIjogInJlc3BvbnNlIiwKICAgICJkZXRhaWwiOiAiR0VUIC9hcGkvdjEvdmF1bHQgMjAwIgogIH0sCiAgewogICAgImF0IjogMTc5NDcwODc5NTEwNywKICAgICJraW5kIjogInJlc3BvbnNlIiwKICAgICJkZXRhaWwiOiAiR0VUIC9hcGkvdjEvdmF1bHQgMjAwIgogIH0sCiAgewogICAgImF0IjogMTc5NDcwODc5Nzk2MywKICAgICJraW5kIjogIndvcmtlci1jbG9zZWQiLAogICAgImRldGFpbCI6ICJodHRwczovL2xvY2FsaG9zdDo0MTc1L2Fzc2V0cy92YXVsdC53b3JrZXItRHd2X25vRFEuanMiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4Nzk4MzYzLAogICAgImtpbmQiOiAid29ya2VyLWNyZWF0ZWQiLAogICAgImRldGFpbCI6ICJodHRwczovL2xvY2FsaG9zdDo0MTc1L2Fzc2V0cy92YXVsdC53b3JrZXItRHd2X25vRFEuanMiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4Nzk4NTI4LAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJHRVQgL2FwaS92MS92YXVsdCAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4Nzk5Nzg0LAogICAgImtpbmQiOiAiYmVmb3JlLWlkbGUiLAogICAgImRldGFpbCI6ICJ3b3JrZXJzPTEiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk0NzA4ODAwNzg4LAogICAgImtpbmQiOiAid29ya2VyLWNsb3NlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1Ed3Zfbm9EUS5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg4MDExOTYsCiAgICAia2luZCI6ICJpZGxlLWxvY2tlZCIsCiAgICAiZGV0YWlsIjogIndvcmtlcnM9MCIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg4MDEzMTEsCiAgICAia2luZCI6ICJ3b3JrZXItY3JlYXRlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1Ed3Zfbm9EUS5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg4MDE0NDEsCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTQ3MDg4MDIyNTAsCiAgICAia2luZCI6ICJwb3N0LWlkbGUtdW5sb2NrZWQiLAogICAgImRldGFpbCI6ICJ3b3JrZXJzPTEiCiAgfQpd"
-                    },
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-webkit/video-1.webm"
-                    },
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-edccdeb60075758ffb67",
-          "file": "flows.spec.ts",
-          "line": 443,
-          "column": 1
-        },
-        {
-          "title": "another authenticated account cannot read, write, delete or query this vault",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 8513,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [
-                    {
-                      "buffer": "KG5vZGU6NTI2MDY5KSBXYXJuaW5nOiBUaGUgJ05PX0NPTE9SJyBlbnYgaXMgaWdub3JlZCBkdWUgdG8gdGhlICdGT1JDRV9DT0xPUicgZW52IGJlaW5nIHNldC4KKFVzZSBgbm9kZSAtLXRyYWNlLXdhcm5pbmdzIC4uLmAgdG8gc2hvdyB3aGVyZSB0aGUgd2FybmluZyB3YXMgY3JlYXRlZCkK"
-                    }
-                  ],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:13:25.838Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-another-authenticate-4bc9c--delete-or-query-this-vault-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-4eb75d1a476ca279893c",
-          "file": "flows.spec.ts",
-          "line": 563,
-          "column": 1
-        },
-        {
-          "title": "an admitted save blocks category changes until acknowledgement without stale editor resurrection",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 5652,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:13:34.393Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-an-admitted-save-blo-b9ce4-t-stale-editor-resurrection-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-c7a97bcb155cb5ee3dc3",
-          "file": "flows.spec.ts",
-          "line": 651,
-          "column": 1
-        },
-        {
-          "title": "a typed folder draft blocks header navigation until explicitly discarded",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [],
-              "expectedStatus": "passed",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "passed",
-                  "duration": 6159,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:13:40.079Z",
-                  "annotations": [],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/flows-a-typed-folder-draft-80246--until-explicitly-discarded-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "expected"
-            }
-          ],
-          "id": "86d6a544053f1eb9f224-f30d6d573adc1cd940f2",
-          "file": "flows.spec.ts",
-          "line": 727,
-          "column": 1
-        }
-      ]
-    },
-    {
-      "title": "performance.spec.ts",
-      "file": "performance.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [
-        {
-          "title": "performance of actual save acknowledgement and second-device explicit refresh with 1000 encrypted records",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [
-                {
-                  "type": "skip",
-                  "description": "Run the dedicated performance command after functional checks and when the machine is otherwise idle.",
-                  "location": {
-                    "file": "/root/.t3/projects/keyora/tests/e2e/sync/performance.spec.ts",
-                    "line": 150,
-                    "column": 8
-                  }
-                }
-              ],
-              "expectedStatus": "skipped",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "skipped",
-                  "duration": 1192,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:13:46.295Z",
-                  "annotations": [
-                    {
-                      "type": "skip",
-                      "description": "Run the dedicated performance command after functional checks and when the machine is otherwise idle.",
-                      "location": {
-                        "file": "/root/.t3/projects/keyora/tests/e2e/sync/performance.spec.ts",
-                        "line": 150,
-                        "column": 8
-                      }
-                    }
-                  ],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/performance-performance-of-a2f12-with-1000-encrypted-records-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "skipped"
-            }
-          ],
-          "id": "b15d6361b2fc38288977-8284deb250638eb002bf",
-          "file": "performance.spec.ts",
-          "line": 145,
-          "column": 1
-        }
-      ]
-    },
-    {
-      "title": "recording.spec.ts",
-      "file": "recording.spec.ts",
-      "column": 0,
-      "line": 0,
-      "specs": [
-        {
-          "title": "review recording shows a confirmed save, offline draft and lock cleanup",
-          "ok": true,
-          "tags": [],
-          "tests": [
-            {
-              "timeout": 120000,
-              "annotations": [
-                {
-                  "type": "skip",
-                  "description": "The review recording is generated separately from functional and performance runs.",
-                  "location": {
-                    "file": "/root/.t3/projects/keyora/tests/e2e/sync/recording.spec.ts",
-                    "line": 19,
-                    "column": 8
-                  }
-                }
-              ],
-              "expectedStatus": "skipped",
-              "projectId": "webkit",
-              "projectName": "webkit",
-              "results": [
-                {
-                  "workerIndex": 0,
-                  "parallelIndex": 0,
-                  "status": "skipped",
-                  "duration": 923,
-                  "errors": [],
-                  "stdout": [],
-                  "stderr": [],
-                  "retry": 0,
-                  "startTime": "2026-11-15T02:13:47.528Z",
-                  "annotations": [
-                    {
-                      "type": "skip",
-                      "description": "The review recording is generated separately from functional and performance runs.",
-                      "location": {
-                        "file": "/root/.t3/projects/keyora/tests/e2e/sync/recording.spec.ts",
-                        "line": 19,
-                        "column": 8
-                      }
-                    }
-                  ],
-                  "attachments": [
-                    {
-                      "name": "video",
-                      "contentType": "video/webm",
-                      "path": "/root/.t3/projects/keyora/test-results/recording-review-recording-8c292-line-draft-and-lock-cleanup-webkit/video.webm"
-                    }
-                  ]
-                }
-              ],
-              "status": "skipped"
-            }
-          ],
-          "id": "bbc9013d4370f4d06e12-9f918bdb3d9e3e3202ce",
-          "file": "recording.spec.ts",
+          "id": "b3c7116fb1a04def5939-fe99c61ccf1756524745",
+          "file": "account-deletion.spec.ts",
           "line": 15,
           "column": 1
         }
@@ -705,10 +189,10 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-11-15T02:12:13.380Z",
-    "duration": 95352.154,
-    "expected": 10,
-    "skipped": 2,
+    "startTime": "2026-11-19T08:39:26.096Z",
+    "duration": 19249.915,
+    "expected": 1,
+    "skipped": 0,
     "unexpected": 0,
     "flaky": 0
   }
