@@ -7,6 +7,8 @@
 
 @theme inline {
   --color-background: var(--paper);
+  --color-card: var(--paper);
+  --color-card-foreground: var(--ink);
   --color-foreground: var(--ink);
   --color-muted: var(--hover);
   --color-muted-foreground: var(--muted);

@@ -1356,17 +1356,9 @@ kbd,
 .account-content {
   padding-block: 36px 64px;
 }
-.account-panel {
-  padding-block: 24px;
-}
-.account-panel h2,
 .vault-locked h2 {
   font-size: 16px;
   margin-bottom: 12px;
-}
-.account-form,
-.account-panel .invitation-result {
-  max-width: 420px;
 }
 .field-help {
   font-size: 12px;
@@ -1376,10 +1368,6 @@ kbd,
 .field .form-error {
   margin: 0;
   font-weight: 400;
-}
-.account-sessions {
-  margin-top: 24px;
-  border-top: 1px solid var(--line);
 }
 .vault-locked {
   margin-top: 24px;
@@ -1414,7 +1402,7 @@ kbd,
   }
 }
 
-.account-content:has(.vault-surface) {
+.account-content.has-vault {
   max-width: 1440px;
   padding-top: 22px;
 }

@@ -532,16 +532,12 @@ test("navigation, reload, cross-tab, idle and session revocation obey locking", 
   await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel("名称", { exact: true }).fill("导航草稿");
   await page.getByRole("link", { name: "账户安全", exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "取消", exact: true }).click();
+  await expect(page).toHaveURL(/\/account\/security$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("link", { name: "密码库", exact: true }).click();
   await expect(page.getByLabel("名称", { exact: true })).toHaveValue(
     "导航草稿",
   );
-  await page.getByRole("link", { name: "账户安全", exact: true }).click();
-  await dialog.getByRole("button", { name: "放弃并离开", exact: true }).click();
-  await expect(page).toHaveURL(/\/account\/security$/);
-  await page.getByRole("link", { name: "密码库", exact: true }).click();
-  await unlock(page);
   await page.reload();
   await unlock(page);
   const tab = await page.context().newPage();
@@ -551,9 +547,23 @@ test("navigation, reload, cross-tab, idle and session revocation obey locking", 
   await expect(
     page.getByRole("heading", { name: "密码库已锁定" }),
   ).toBeVisible();
-  await tab.close();
   await unlock(page);
-  await page.getByLabel("闲置锁定时间", { exact: true }).selectOption("1");
+  const idleSetting = page.getByLabel("闲置锁定时间", { exact: true });
+  await idleSetting.selectOption({ label: "不自动锁定" });
+  await tab.bringToFront();
+  const previousTime = await page.evaluate(() => Date.now());
+  await page.clock.setFixedTime(previousTime + 16 * 60_000);
+  await page.bringToFront();
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(
+    page.getByRole("button", { name: "锁定", exact: true }),
+  ).toBeVisible();
+  await page.clock.setSystemTime(Date.now());
+  await tab.close();
+  await page.reload();
+  await expect(idleSetting).toHaveValue("0");
+  await unlock(page);
+  await idleSetting.selectOption("1");
   try {
     scheduling.push({
       at: Date.now(),
@@ -767,7 +777,7 @@ test("an admitted save blocks category changes until acknowledgement without sta
   }
 });
 
-test("a typed folder draft blocks header navigation until explicitly discarded", async ({
+test("a typed folder draft survives header navigation", async ({
   page,
   member,
 }) => {
@@ -776,25 +786,11 @@ test("a typed folder draft blocks header navigation until explicitly discarded",
   const name = page.getByLabel("文件夹名称", { exact: true });
   await name.fill("虚构未保存的文件夹");
   await page.getByRole("link", { name: "账户安全", exact: true }).click();
-  const dialog = page.getByRole("dialog", {
-    name: "离开密码库？",
-    exact: true,
-  });
-  await expect(dialog).toBeVisible();
-  await dialog.getByRole("button", { name: "取消", exact: true }).click();
-  await expect(page).toHaveURL(/\/vault$/);
-  await expect(name).toHaveValue("虚构未保存的文件夹");
-  await page.getByRole("link", { name: "账户安全", exact: true }).click();
-  await dialog.getByRole("button", { name: "放弃并离开", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/security$/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: "密码库", exact: true }).click();
-  await expect(
-    page.getByRole("heading", { name: "密码库已锁定", exact: true }),
-  ).toBeVisible();
-  await unlock(page);
-  await expect(page.getByLabel("文件夹名称", { exact: true })).toHaveCount(0);
-  await expect(
-    page.getByText("虚构未保存的文件夹", { exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByLabel("文件夹名称", { exact: true })).toHaveValue(
+    "虚构未保存的文件夹",
+  );
   expect((await snapshot(page))?.objects).toHaveLength(0);
 });

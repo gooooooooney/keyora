@@ -12,7 +12,7 @@ import type {
   VaultTask,
   VaultView,
 } from "../../contracts/vault-worker";
-import { idleChoices, useVaultPreferences } from "./preferences";
+import { clampIdleMinutes, useVaultPreferences } from "./preferences";
 import {
   createVaultBridge,
   type VaultBridge,
@@ -159,6 +159,7 @@ export function useVaultSession(email: string) {
     [execute],
   );
   const checkIdle = useCallback(() => {
+    if (idleMinutes === 0) return true;
     const current = currentView.current;
     if (
       (current.kind === "open" ||
@@ -166,7 +167,7 @@ export function useVaultSession(email: string) {
         keyPrepared.current) &&
       Date.now() - activity.current >= idleMinutes * 60000
     ) {
-      lock();
+      lock(false);
       return false;
     }
     return true;
@@ -238,13 +239,6 @@ export function useVaultSession(email: string) {
     };
   }, [email, lock, refreshInBackground]);
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("keyora-theme", theme);
-  }, [theme]);
-  useEffect(() => {
-    localStorage.setItem("keyora-idle-minutes", String(idleMinutes));
-  }, [idleMinutes]);
-  useEffect(() => {
     const touch = () => {
       activity.current = Date.now();
     };
@@ -277,7 +271,7 @@ export function useVaultSession(email: string) {
     window.addEventListener("pagehide", pagehide);
     window.addEventListener("beforeunload", beforeunload);
     window.addEventListener("keyora-vault-lock", externalLock);
-    const timer = setInterval(checkIdle, 1000);
+    const timer = idleMinutes > 0 ? setInterval(checkIdle, 1000) : undefined;
     return () => {
       window.removeEventListener("pointerdown", touch);
       window.removeEventListener("pointermove", touch);
@@ -290,7 +284,7 @@ export function useVaultSession(email: string) {
       window.removeEventListener("keyora-vault-lock", externalLock);
       clearInterval(timer);
     };
-  }, [checkIdle, lock, refreshInBackground]);
+  }, [checkIdle, idleMinutes, lock, refreshInBackground]);
   return {
     view,
     notice,
@@ -306,11 +300,8 @@ export function useVaultSession(email: string) {
       return mounted.current && token === generation.current;
     },
     setIdleMinutes(value: number) {
-      const choice = idleChoices.find((item) => item === value);
-      if (choice) {
-        activity.current = Date.now();
-        setIdleMinutes(choice);
-      }
+      activity.current = Date.now();
+      setIdleMinutes(clampIdleMinutes(value));
     },
     markDirty(value: boolean) {
       dirty.current = value;
