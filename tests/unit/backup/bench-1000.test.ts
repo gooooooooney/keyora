@@ -9,6 +9,7 @@ import {
   encryptAesGcm,
   randomBytes,
 } from "../../../src/core/crypto/aead";
+import { asArrayBuffer } from "../../../src/core/crypto/encoding";
 import { defaultKdfParameters } from "../../../src/core/crypto/protocol";
 import { vaultDataSchema } from "../../../src/core/domain/vault";
 
@@ -21,6 +22,7 @@ function buildData() {
     id: `folder-bench-${folder}`,
     name: `基准文件夹 ${folder}`,
   }));
+  const folderIds = folders.map((folder) => folder.id);
   const records = Array.from({ length: RECORD_COUNT }, (_, index) => ({
     id: `record-bench-${index}`,
     name: `基准账号 ${index}`,
@@ -28,7 +30,7 @@ function buildData() {
     password: `benchmark-password-${index}-with-realistic-length`,
     website: `https://example.com/${index}`,
     notes: "基准测试用的虚构备注，长度接近真实记录。",
-    folderId: folders[index % folders.length]!.id,
+    folderId: folderIds[index % folderIds.length] ?? null,
     favorite: index % 7 === 0,
     revision: index + 1,
     deletedAt: index % 11 === 0 ? index * 1000 : null,
@@ -38,7 +40,7 @@ function buildData() {
 
 function median(values: number[]) {
   const sorted = [...values].sort((a, b) => a - b);
-  return sorted[Math.floor(sorted.length / 2)]!;
+  return sorted.at(Math.floor(sorted.length / 2)) ?? 0;
 }
 
 describe("1000 record backup codec benchmark", () => {
@@ -65,7 +67,7 @@ describe("1000 record backup codec benchmark", () => {
       // without the passphrase KDF and without base64 envelope parsing.
       const key = await crypto.subtle.importKey(
         "raw",
-        randomBytes(32),
+        asArrayBuffer(randomBytes(32)),
         "AES-GCM",
         false,
         ["encrypt", "decrypt"],
