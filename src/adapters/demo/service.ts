@@ -146,16 +146,27 @@ export function createDemoService({
       command:
         | { type: "trash" | "restore" | "purge" | "favorite"; id: string }
         | { type: "add-folder"; name: string }
+        | { type: "rename-folder"; id: string; name: string }
         | { type: "delete-folder"; id: string },
       scenario: Scenario,
       current: StillCurrent,
     ) {
       await wait(scenario, current);
       const data = read();
-      if (command.type === "add-folder") {
+      if (command.type === "add-folder" || command.type === "rename-folder") {
         const name = command.name.trim();
         if (!name || name.length > 80)
           throw new Error("文件夹名称须为 1 至 80 个字符。");
+        if (command.type === "rename-folder") {
+          if (!data.folders.some((folder) => folder.id === command.id))
+            throw new Error("文件夹已不存在。");
+          return update({
+            ...data,
+            folders: data.folders.map((folder) =>
+              folder.id === command.id ? { ...folder, name } : folder,
+            ),
+          });
+        }
         return update({
           ...data,
           folders: [...data.folders, { id: crypto.randomUUID(), name }],

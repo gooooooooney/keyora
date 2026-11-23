@@ -5,7 +5,11 @@ import {
   objectIdSchema,
   vaultIdSchema,
 } from "../core/crypto/protocol";
-import { recordSchema, vaultDataSchema } from "../core/domain/vault";
+import {
+  folderSchema,
+  recordSchema,
+  vaultDataSchema,
+} from "../core/domain/vault";
 
 export const recordDraftSchema = recordSchema
   .omit({
@@ -35,7 +39,16 @@ export const vaultIntentSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("create-folder"),
-      name: z.string().trim().min(1).max(80),
+      name: folderSchema.shape.name,
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("rename-folder"),
+      id: objectIdSchema,
+      name: folderSchema.shape.name,
+      baseRevision: z.number().int().positive(),
+      baseGenerationId: generationIdSchema,
     })
     .strict(),
   z

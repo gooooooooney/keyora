@@ -51,6 +51,33 @@ export type RecordDraft = Omit<VaultRecord, "id" | "revision" | "deletedAt">;
 export type VaultScope = "all" | "favorites" | "trash" | `folder:${string}`;
 export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
+/** 匹配 "协议://..." 形式（如 https://、ftp://）的网址前缀。 */
+const EXPLICIT_SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//;
+
+/**
+ * 把账号网址规范化为可直接跳转的 http(s) 链接。
+ * 为空、无法解析或非 http(s) 协议（如 javascript:、ftp:）时返回 null。
+ */
+export function websiteHref(value: string): string | null {
+  const raw = value.trim();
+  if (!raw) return null;
+  // "协议://..." 形式尊重原协议并校验；其余情况尝试补全 https://（如 example.com、localhost:3000）
+  const candidates = EXPLICIT_SCHEME.test(raw)
+    ? [raw]
+    : [raw, `https://${raw}`];
+  for (const candidate of candidates) {
+    try {
+      const url = new URL(candidate);
+      if (url.protocol === "http:" || url.protocol === "https:") {
+        return url.href;
+      }
+    } catch {
+      // 解析失败则继续尝试补全协议，仍失败则视为无网址
+    }
+  }
+  return null;
+}
+
 export function selectRecords(
   data: VaultData,
   scope: VaultScope,

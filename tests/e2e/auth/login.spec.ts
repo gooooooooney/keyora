@@ -85,7 +85,9 @@ test("superadmin invites a member, changes their password and keeps the vault lo
     .fill("fictional-updated-password");
   await page.getByLabel("确认新登录密码").fill("fictional-updated-password");
   await page.getByRole("button", { name: "更新登录密码" }).click();
-  await expect(page.getByRole("status")).toContainText("登录密码已更新");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "登录密码已更新",
+  );
   expect(changed).toBe(true);
   await expect(page.getByLabel("当前登录密码")).toHaveValue("");
   await page.screenshot({

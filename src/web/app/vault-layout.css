@@ -12,11 +12,10 @@
   font-weight: 500;
 }
 
-.production-auth .auth-form,
 .vault-entry {
   padding: 28px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--paper);
 }
 
@@ -35,14 +34,16 @@
 .vault-workspace {
   grid-template-columns: 190px minmax(0, 1fr);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-xl);
   background: var(--paper);
 }
 
 .vault-sidebar {
   padding: 20px 12px;
-  background: var(--canvas);
-  border-radius: 12px 0 0 12px;
+  background: var(--sidebar);
+  color: var(--sidebar-foreground);
+  border-color: var(--sidebar-border);
+  border-radius: var(--radius-xl) 0 0 var(--radius-xl);
 }
 
 .vault-main > .vault-heading {
@@ -50,7 +51,7 @@
 }
 
 .vault-heading h1 {
-  font-size: clamp(22px, 3vw, 29px);
+  font-size: clamp(22px, 3vw, 28px);
   letter-spacing: -0.025em;
 }
 
@@ -97,39 +98,22 @@
   padding: 24px 28px;
 }
 
-.vault-table-panel {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--paper);
-}
-
 .vault-table {
   table-layout: fixed;
   border-collapse: collapse;
 }
 
-.vault-table thead {
-  background: var(--canvas);
-  color: var(--muted);
-}
-
-.vault-table thead th:first-child {
-  border-top-left-radius: 10px;
-}
-
-.vault-table thead th:last-child {
-  border-top-right-radius: 10px;
+.vault-table tr {
+  border-bottom-style: solid;
 }
 
 .vault-table th,
 .vault-table td {
-  padding: 6px 12px;
-  text-align: left;
+  padding-inline: 12px;
 }
 
 .vault-table td {
-  height: 56px;
+  height: 48px;
 }
 
 .vault-column-name {
@@ -145,39 +129,28 @@
 }
 
 .vault-table .vault-column-actions {
-  width: 96px;
+  width: 88px;
   text-align: right;
 }
 
 .vault-table-name {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-sm);
   background: transparent;
   text-align: left;
   color: var(--ink);
+  box-shadow: none;
 }
 
 .vault-table-name:hover strong {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-
-.table-monogram {
-  display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  height: 32px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--canvas);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 @media (max-width: 950px) {
@@ -214,7 +187,7 @@
   }
 
   .vault-column-password {
-    width: 31%;
+    width: 36%;
   }
 }
 
@@ -225,15 +198,11 @@
   }
 
   .vault-table .vault-column-actions {
-    width: 78px;
+    width: 76px;
   }
 
   .vault-table-name {
     gap: 6px;
-  }
-
-  .table-monogram {
-    display: none;
   }
 }
 
@@ -271,8 +240,7 @@
     padding-block: 8px;
   }
 
-  .vault-scopes > button,
-  .vault-folder-row > button:first-child {
+  .vault-scopes [data-sidebar="menu-button"] {
     padding-block: 6px;
   }
 

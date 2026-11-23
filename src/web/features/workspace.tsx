@@ -12,20 +12,23 @@ import {
   Star,
   Trash2,
   Undo2,
-  X,
 } from "lucide-react";
 import { useState } from "react";
 import { Link, useLocation, useMatch, useNavigate } from "react-router";
 import {
   RETENTION_MS,
   selectRecords,
+  type VaultFolder,
   type VaultRecord,
   type VaultScope,
 } from "../../core/domain/vault";
+import { useEditorDrawerDirection } from "../hooks/use-editor-drawer-direction";
 import type { DemoController } from "../session/use-demo-session";
+import { Drawer, DrawerContent } from "../ui/drawer";
 import { Backup } from "./backup";
 import { DevicePreview } from "./device";
 import { RecordEditor } from "./editor";
+import { FolderActions, FolderEditor } from "./folder-editor";
 import { Settings } from "./settings";
 import { ConfirmDialog } from "./shared";
 import { VaultRecordTable } from "./vault/record-table";
@@ -33,8 +36,16 @@ import { VaultRecordTable } from "./vault/record-table";
 export function Workspace({ app }: { app: DemoController }) {
   const [scope, setScope] = useState<VaultScope>("all");
   const [query, setQuery] = useState("");
-  const [newFolder, setNewFolder] = useState(false);
+  const [folderEditor, setFolderEditor] = useState<
+    | { kind: "create" }
+    | { kind: "rename-folder"; id: string; name: string }
+    | null
+  >(null);
   const [folderName, setFolderName] = useState("");
+  const editorDrawerDirection = useEditorDrawerDirection();
+  const [editing, setEditing] = useState<{ record?: VaultRecord } | null>(null);
+  const [editorDirty, setEditorDirty] = useState(false);
+  const [discardEditing, setDiscardEditing] = useState(false);
   const [confirmation, setConfirmation] = useState<
     | { kind: "purge"; record: VaultRecord }
     | { kind: "folder"; id: string; name: string }
@@ -43,8 +54,6 @@ export function Workspace({ app }: { app: DemoController }) {
   const location = useLocation();
   const navigate = useNavigate();
   const detailMatch = useMatch("/vault/items/:id");
-  const editMatch = useMatch("/vault/items/:id/edit");
-  const isNew = location.pathname === "/vault/new";
   const isSettings = location.pathname === "/settings";
   const isBackup = location.pathname === "/backup";
   const isDevice = location.pathname === "/device";
@@ -52,9 +61,6 @@ export function Workspace({ app }: { app: DemoController }) {
   const data = app.phase.data;
   const selected = data.records.find(
     (record) => record.id === detailMatch?.params.id,
-  );
-  const editing = data.records.find(
-    (record) => record.id === editMatch?.params.id,
   );
   const records = selectRecords(data, scope, query);
   const active = data.records.filter((record) => record.deletedAt === null);
@@ -85,6 +91,55 @@ export function Workspace({ app }: { app: DemoController }) {
         done?.();
       },
     );
+  }
+  function createFolder() {
+    app.setNotice("");
+    setFolderName("");
+    setFolderEditor({ kind: "create" });
+  }
+  function closeFolderEditor() {
+    setFolderEditor(null);
+    setFolderName("");
+  }
+  function editFolder(folder: VaultFolder) {
+    app.setNotice("");
+    setFolderName(folder.name);
+    setFolderEditor({
+      kind: "rename-folder",
+      id: folder.id,
+      name: folder.name,
+    });
+  }
+  function deleteFolder(folder: VaultFolder) {
+    setConfirmation({ kind: "folder", id: folder.id, name: folder.name });
+  }
+  function saveFolder() {
+    if (!folderEditor) return;
+    const creating = folderEditor.kind === "create";
+    mutate(
+      creating
+        ? { type: "add-folder", name: folderName }
+        : { type: "rename-folder", id: folderEditor.id, name: folderName },
+      creating ? "文件夹已创建。" : "文件夹已重命名。",
+      closeFolderEditor,
+    );
+  }
+  function trashRecord(record: VaultRecord) {
+    mutate({ type: "trash", id: record.id }, "账号已移至回收站。", () =>
+      navigate("/vault"),
+    );
+  }
+  function openEditor(record?: VaultRecord) {
+    setEditing({ record });
+    setEditorDirty(false);
+  }
+  function closeEditing() {
+    setEditing(null);
+    setEditorDirty(false);
+  }
+  function requestCloseEditing() {
+    if (editorDirty) setDiscardEditing(true);
+    else closeEditing();
   }
   return (
     <main className="workspace">
@@ -140,45 +195,11 @@ export function Workspace({ app }: { app: DemoController }) {
             className="icon-button"
             type="button"
             aria-label="新建文件夹"
-            onClick={() => setNewFolder(!newFolder)}
+            onClick={createFolder}
           >
             <Plus size={15} />
           </button>
         </div>
-        {newFolder ? (
-          <form
-            className="folder-create"
-            onSubmit={(event) => {
-              event.preventDefault();
-              mutate(
-                { type: "add-folder", name: folderName },
-                "文件夹已创建。",
-                () => {
-                  setFolderName("");
-                  setNewFolder(false);
-                },
-              );
-            }}
-          >
-            <input
-              autoComplete="off"
-              aria-label="文件夹名称"
-              value={folderName}
-              maxLength={80}
-              onChange={(event) => setFolderName(event.target.value)}
-              required
-              placeholder="文件夹名称"
-            />
-            <button
-              type="submit"
-              className="icon-button"
-              aria-label="创建文件夹"
-              disabled={app.busy}
-            >
-              <Check size={16} />
-            </button>
-          </form>
-        ) : null}
         <nav className="side-nav folders" aria-label="文件夹">
           {data.folders.map((item) => (
             <div className="folder-row" key={item.id}>
@@ -200,20 +221,12 @@ export function Workspace({ app }: { app: DemoController }) {
                   }
                 </span>
               </button>
-              <button
-                type="button"
-                className="folder-remove icon-button"
-                aria-label={`删除文件夹 ${item.name}`}
-                onClick={() =>
-                  setConfirmation({
-                    kind: "folder",
-                    id: item.id,
-                    name: item.name,
-                  })
-                }
-              >
-                <X size={13} />
-              </button>
+              <FolderActions
+                name={item.name}
+                disabled={app.busy}
+                onEdit={() => editFolder(item)}
+                onDelete={() => deleteFolder(item)}
+              />
             </div>
           ))}
         </nav>
@@ -271,41 +284,10 @@ export function Workspace({ app }: { app: DemoController }) {
             className="icon-button"
             type="button"
             aria-label="手机新建文件夹"
-            onClick={() => setNewFolder(!newFolder)}
+            onClick={createFolder}
           >
             <FolderPlus size={17} />
           </button>
-          {newFolder ? (
-            <form
-              className="folder-create mobile-folder-create"
-              onSubmit={(event) => {
-                event.preventDefault();
-                mutate(
-                  { type: "add-folder", name: folderName },
-                  "文件夹已创建。",
-                  () => {
-                    setFolderName("");
-                    setNewFolder(false);
-                  },
-                );
-              }}
-            >
-              <input
-                aria-label="手机文件夹名称"
-                value={folderName}
-                maxLength={80}
-                onChange={(event) => setFolderName(event.target.value)}
-                required
-              />
-              <button
-                type="submit"
-                className="icon-button"
-                aria-label="手机创建文件夹"
-              >
-                <Check size={16} />
-              </button>
-            </form>
-          ) : null}
         </nav>
         {isDevice ? (
           <DevicePreview app={app} />
@@ -313,22 +295,6 @@ export function Workspace({ app }: { app: DemoController }) {
           <Settings app={app} />
         ) : isBackup ? (
           <Backup app={app} />
-        ) : isNew || editMatch ? (
-          editing || isNew ? (
-            <RecordEditor
-              key={editing?.id ?? "new"}
-              app={app}
-              record={editing}
-              onDone={(id) => navigate(id ? `/vault/items/${id}` : "/vault")}
-            />
-          ) : (
-            <div className="empty-state">
-              <h1>此账号不存在</h1>
-              <Link to="/vault" className="text-button">
-                返回密码库
-              </Link>
-            </div>
-          )
         ) : (
           <>
             <div className="vault-heading">
@@ -345,25 +311,24 @@ export function Workspace({ app }: { app: DemoController }) {
               </div>
               <div className="button-row">
                 {folder ? (
-                  <button
-                    type="button"
-                    className="button secondary folder-delete-action"
-                    onClick={() =>
-                      setConfirmation({
-                        kind: "folder",
-                        id: folder.id,
-                        name: folder.name,
-                      })
-                    }
-                  >
-                    删除文件夹
-                  </button>
+                  <div className="mobile-folder-actions">
+                    <FolderActions
+                      name={folder.name}
+                      disabled={app.busy}
+                      onEdit={() => editFolder(folder)}
+                      onDelete={() => deleteFolder(folder)}
+                    />
+                  </div>
                 ) : null}
                 {scope !== "trash" ? (
-                  <Link className="button primary" to="/vault/new">
+                  <button
+                    type="button"
+                    className="button primary"
+                    onClick={() => openEditor()}
+                  >
                     <Plus size={15} />
                     新增账号
-                  </Link>
+                  </button>
                 ) : null}
               </div>
             </div>
@@ -405,8 +370,10 @@ export function Workspace({ app }: { app: DemoController }) {
                       </Link>
                     )}
                     onView={(record) => navigate(`/vault/items/${record.id}`)}
-                    onEdit={(record) =>
-                      navigate(`/vault/items/${record.id}/edit`)
+                    onEdit={openEditor}
+                    onTrash={trashRecord}
+                    onPurge={(record) =>
+                      setConfirmation({ kind: "purge", record })
                     }
                     onCopy={(record, field) => {
                       void copyDemoRecord(app, record, field, () => {});
@@ -436,9 +403,13 @@ export function Workspace({ app }: { app: DemoController }) {
                         清除搜索
                       </button>
                     ) : scope !== "trash" ? (
-                      <Link className="button secondary" to="/vault/new">
+                      <button
+                        type="button"
+                        className="button secondary"
+                        onClick={() => openEditor()}
+                      >
                         新增首个账号
-                      </Link>
+                      </button>
                     ) : null}
                   </div>
                 )}
@@ -452,20 +423,20 @@ export function Workspace({ app }: { app: DemoController }) {
                     data.folders.find((item) => item.id === selected.folderId)
                       ?.name ?? "未分类"
                   }
+                  onEdit={() => openEditor(selected)}
                   onAction={(type) => {
                     if (type === "purge") {
                       setConfirmation({ kind: "purge", record: selected });
                       return;
                     }
+                    if (type === "trash") {
+                      trashRecord(selected);
+                      return;
+                    }
                     mutate(
                       { type, id: selected.id },
-                      type === "trash"
-                        ? "账号已移至回收站。"
-                        : type === "restore"
-                          ? "账号已恢复。"
-                          : "收藏已更新。",
+                      type === "restore" ? "账号已恢复。" : "收藏已更新。",
                       () => {
-                        if (type === "trash") navigate("/vault");
                         if (type === "restore") setScope("all");
                       },
                     );
@@ -530,6 +501,69 @@ export function Workspace({ app }: { app: DemoController }) {
           </p>
         </ConfirmDialog>
       ) : null}
+      <Drawer
+        open={editing !== null}
+        swipeDirection={editorDrawerDirection}
+        showSwipeHandle={editorDrawerDirection === "down"}
+        onOpenChange={(open) => {
+          if (!open) requestCloseEditing();
+        }}
+      >
+        <DrawerContent className="vault-drawer editor-drawer">
+          {editing && (
+            <RecordEditor
+              key={editing.record?.id ?? "new"}
+              app={app}
+              record={editing.record}
+              onDirtyChange={setEditorDirty}
+              onDone={(id) => {
+                closeEditing();
+                navigate(id ? `/vault/items/${id}` : "/vault");
+              }}
+            />
+          )}
+          {discardEditing && (
+            <ConfirmDialog
+              title="放弃未保存的修改？"
+              confirm="放弃修改"
+              onClose={() => setDiscardEditing(false)}
+              onConfirm={() => {
+                setDiscardEditing(false);
+                // 丢弃草稿时一并取消在途保存，迟到的回复会被 epoch 守卫丢弃
+                app.cancelPending();
+                closeEditing();
+              }}
+            >
+              <p>离开后，此表单中尚未保存的修改将丢失。</p>
+            </ConfirmDialog>
+          )}
+        </DrawerContent>
+      </Drawer>
+      <FolderEditor
+        mode={
+          folderEditor
+            ? folderEditor.kind === "create"
+              ? "create"
+              : "rename"
+            : null
+        }
+        direction={editorDrawerDirection}
+        name={folderName}
+        originalName={
+          folderEditor?.kind === "rename-folder" ? folderEditor.name : undefined
+        }
+        busy={app.busy}
+        feedback={
+          app.notice && (
+            <p role="status" className="mt-4 text-sm">
+              {app.notice}
+            </p>
+          )
+        }
+        onChange={setFolderName}
+        onClose={closeFolderEditor}
+        onSave={saveFolder}
+      />
     </main>
   );
 }
@@ -565,11 +599,13 @@ function RecordDetail({
   record,
   folderName,
   onAction,
+  onEdit,
 }: {
   app: DemoController;
   record: VaultRecord;
   folderName: string;
   onAction: (action: "trash" | "restore" | "purge" | "favorite") => void;
+  onEdit: () => void;
 }) {
   const [visible, setVisible] = useState(false);
   const [copied, setCopied] = useState<"username" | "password" | null>(null);
@@ -635,12 +671,14 @@ function RecordDetail({
         </div>
       ) : (
         <div className="detail-toolbar">
-          <Link
-            to={`/vault/items/${record.id}/edit`}
+          <button
+            type="button"
             className="button secondary"
+            onClick={onEdit}
+            disabled={app.busy}
           >
             编辑账号
-          </Link>
+          </button>
           <button
             type="button"
             className="icon-button"

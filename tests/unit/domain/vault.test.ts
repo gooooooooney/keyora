@@ -19,6 +19,7 @@ import {
   type RecordDraft,
   selectRecords,
   vaultDataSchema,
+  websiteHref,
   withoutFolder,
 } from "../../../src/core/domain/vault";
 
@@ -271,5 +272,31 @@ describe("explicitly unencrypted demo backup", () => {
     await expect(
       parseDemoBackup("not JSON", "backup-pass-123"),
     ).rejects.toThrow("JSON");
+  });
+});
+
+describe("websiteHref", () => {
+  it("补全缺失协议的网址为 https", () => {
+    expect(websiteHref("example.com")).toBe("https://example.com/");
+    expect(websiteHref("  example.com/path?q=1 ")).toBe(
+      "https://example.com/path?q=1",
+    );
+  });
+
+  it("保留完整的 http(s) 网址", () => {
+    expect(websiteHref("https://mail.example.com")).toBe(
+      "https://mail.example.com/",
+    );
+    expect(websiteHref("http://example.com:8080/a/b")).toBe(
+      "http://example.com:8080/a/b",
+    );
+  });
+
+  it("拒绝非 http(s) 协议与无法解析的内容", () => {
+    expect(websiteHref("javascript:alert(1)")).toBeNull();
+    expect(websiteHref("ftp://example.com")).toBeNull();
+    expect(websiteHref("just some text")).toBeNull();
+    expect(websiteHref("")).toBeNull();
+    expect(websiteHref("   ")).toBeNull();
   });
 });

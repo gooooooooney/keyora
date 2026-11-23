@@ -2,6 +2,9 @@ import { ArrowRight, KeyRound, LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import { DEMO_MASTER, DEMO_OTP, DEMO_RECOVERY } from "../../adapters/demo/seed";
 import type { DemoController } from "../session/use-demo-session";
+import { Button } from "../ui/button";
+import { Field, FieldGroup, FieldLabel } from "../ui/field";
+import { Input } from "../ui/input";
 import { PasswordField } from "./shared";
 
 export function AuthScreen({ app }: { app: DemoController }) {
@@ -40,17 +43,46 @@ export function AuthScreen({ app }: { app: DemoController }) {
     );
   }
   return (
-    <main className="auth-page">
-      <section className="auth-form" aria-labelledby="auth-title">
-        <div className="auth-symbol">
-          {phase.kind === "key" || phase.kind === "recover" ? (
-            <KeyRound size={24} />
-          ) : (
-            <LockKeyhole size={24} />
-          )}
+    <main
+      className={
+        phase.kind === "login"
+          ? "flex min-h-[calc(100svh-94px)] flex-col items-center justify-center gap-6 bg-background p-6 md:p-10"
+          : "auth-page"
+      }
+    >
+      <section
+        className={
+          phase.kind === "login"
+            ? "flex w-full max-w-sm flex-col gap-6"
+            : "auth-form"
+        }
+        aria-labelledby="auth-title"
+      >
+        {phase.kind !== "login" && (
+          <div className="auth-symbol">
+            {phase.kind === "key" || phase.kind === "recover" ? (
+              <KeyRound size={24} />
+            ) : (
+              <LockKeyhole size={24} />
+            )}
+          </div>
+        )}
+        <div
+          className={
+            phase.kind === "login" ? "grid gap-2 text-center" : undefined
+          }
+        >
+          <h1 id="auth-title">{titles[phase.kind]}</h1>
+          <p
+            className={
+              phase.kind === "login"
+                ? "text-sm text-muted-foreground"
+                : "auth-description"
+            }
+          >
+            {descriptions[phase.kind]}
+          </p>
         </div>
-        <h1 id="auth-title">{titles[phase.kind]}</h1>
-        <p className="auth-description">{descriptions[phase.kind]}</p>
         {phase.kind === "locked" ? (
           <form
             onSubmit={(event) => {
@@ -143,20 +175,20 @@ export function AuthScreen({ app }: { app: DemoController }) {
               });
             }}
           >
-            <label className="field">
-              邮箱地址
-              <input
-                type="email"
-                autoComplete="off"
-                value={email}
-                required
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-            <button type="submit" className="button primary full">
-              发送演示验证码
-              <ArrowRight size={15} />
-            </button>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor="demo-email">邮箱地址</FieldLabel>
+                <Input
+                  id="demo-email"
+                  type="email"
+                  autoComplete="off"
+                  value={email}
+                  required
+                  onChange={(event) => setEmail(event.target.value)}
+                />
+              </Field>
+              <Button type="submit">发送演示验证码</Button>
+            </FieldGroup>
             <div className="demo-hint">
               已有账户{" "}
               <button

@@ -5,15 +5,19 @@ export async function unlock(page: Page, route = "/vault") {
   await page.goto(route);
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
   await expect(
-    page.getByRole("link", { name: "新增账号", exact: true }),
+    page.getByRole("button", { name: "新增账号", exact: true }),
   ).toBeVisible();
 }
 export async function scenario(page: Page, value: string) {
-  const menu = page.locator(".scenario-menu");
-  if ((await menu.getAttribute("open")) === null)
-    await menu.locator("summary").click();
-  await page.getByLabel("模拟异常").selectOption(value);
-  await menu.locator("summary").click();
+  // Drawer 打开时页头菜单会被遮罩挡住，直接在 select 上派发 change 事件
+  await page.evaluate((next) => {
+    const select = document.querySelector(
+      'select[aria-label="模拟异常"]',
+    ) as HTMLSelectElement | null;
+    if (!select) throw new Error("未找到模拟异常场景选择器");
+    select.value = next;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  }, value);
 }
 export async function reset(page: Page) {
   const menu = page.locator(".scenario-menu");

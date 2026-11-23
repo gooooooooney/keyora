@@ -43,6 +43,11 @@ test("review recording shows a confirmed save, offline draft and lock cleanup", 
     page.getByRole("button", { name: "重试原请求", exact: true }),
   ).toBeVisible();
   await page.waitForTimeout(6500);
+  await page.getByRole("button", { name: "取消编辑", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "放弃未保存的修改？" })
+    .getByRole("button", { name: "放弃修改", exact: true })
+    .click();
   await page.getByRole("button", { name: "锁定", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "密码库已锁定", exact: true }),

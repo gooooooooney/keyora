@@ -1,10 +1,27 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useForm } from "react-hook-form";
 import { authenticate } from "../../../adapters/http/auth/client";
 import { loginSchema } from "../../../contracts/auth";
 
-export function AccountLogin({ onLogin }: { onLogin(): Promise<void> }) {
+import { Button } from "../../ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "../../ui/card";
+import { Field, FieldGroup, FieldLabel } from "../../ui/field";
+import { Input } from "../../ui/input";
+
+export function AccountLogin({
+  onLogin,
+  notice,
+}: {
+  onLogin(): Promise<void>;
+  notice: ReactNode;
+}) {
   const {
     register,
     handleSubmit,
@@ -25,44 +42,65 @@ export function AccountLogin({ onLogin }: { onLogin(): Promise<void> }) {
       setError(error instanceof Error ? error.message : "登录失败，请重试。");
     }
   });
+  const feedback =
+    error || (errors.email || errors.password ? "请检查邮箱和登录密码。" : "");
   return (
-    <>
-      <h1 id="auth-title">登录 Keyora</h1>
-      <p className="auth-description">
-        仅限管理员邀请的用户。使用邮箱和管理员提供的初始密码登录。
-      </p>
-      <form onSubmit={submit}>
-        <label className="field">
-          邮箱
-          <input
-            type="email"
-            autoComplete="username"
-            required
-            maxLength={254}
-            {...register("email")}
-            disabled={busy}
-          />
-        </label>
-        <label className="field">
-          登录密码
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            maxLength={128}
-            {...register("password")}
-            disabled={busy}
-          />
-        </label>
-        {(error || errors.email || errors.password) && (
-          <p className="form-error" role="alert">
-            {error || "请检查邮箱和登录密码。"}
-          </p>
-        )}
-        <button className="button primary full" type="submit" disabled={busy}>
-          {busy ? "正在登录…" : "登录"}
-        </button>
-      </form>
-    </>
+    <Card className="border-solid">
+      <CardHeader>
+        <CardTitle id="auth-title" role="heading" aria-level={1}>
+          登录 Keyora
+        </CardTitle>
+        <CardDescription>使用受邀邮箱和登录密码继续。</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={submit}>
+          <FieldGroup>
+            {notice}
+            <Field data-invalid={Boolean(errors.email)} data-disabled={busy}>
+              <FieldLabel htmlFor="login-email">邮箱</FieldLabel>
+              <Input
+                id="login-email"
+                type="email"
+                autoComplete="username"
+                required
+                maxLength={254}
+                aria-invalid={Boolean(errors.email)}
+                aria-describedby={errors.email ? "login-error" : undefined}
+                {...register("email")}
+                disabled={busy}
+              />
+            </Field>
+            <Field data-invalid={Boolean(errors.password)} data-disabled={busy}>
+              <FieldLabel htmlFor="login-password">登录密码</FieldLabel>
+              <Input
+                id="login-password"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={128}
+                aria-invalid={Boolean(errors.password)}
+                aria-describedby={errors.password ? "login-error" : undefined}
+                {...register("password")}
+                disabled={busy}
+              />
+            </Field>
+            <Field>
+              {feedback && (
+                <p
+                  id="login-error"
+                  className="text-sm text-destructive"
+                  role="alert"
+                >
+                  {feedback}
+                </p>
+              )}
+              <Button type="submit" disabled={busy}>
+                {busy ? "正在登录…" : "登录"}
+              </Button>
+            </Field>
+          </FieldGroup>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

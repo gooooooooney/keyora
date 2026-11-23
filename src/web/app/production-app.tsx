@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { KeyRound, LockKeyhole } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -29,6 +29,7 @@ import { AccountLogin } from "../features/auth/login";
 import { AccountSecurity } from "../features/auth/security";
 
 import { useVaultPreferences } from "../session/preferences";
+import { Button } from "../ui/button";
 import {
   Card,
   CardContent,
@@ -36,6 +37,7 @@ import {
   CardHeader,
   CardTitle,
 } from "../ui/card";
+import { LoadingState } from "../ui/loading-state";
 
 const VaultSurface = lazy(async () => ({
   default: (await import("../features/vault/workspace")).VaultSurface,
@@ -123,46 +125,47 @@ function AccountApp() {
       setBusy(false);
     }
   }
+  if (state.kind === "checking")
+    return (
+      <main className="grid min-h-svh place-items-center bg-background">
+        <LoadingState label="正在检查登录状态…" />
+      </main>
+    );
   if (state.kind !== "authenticated")
     return (
-      <main className="auth-page production-auth">
-        <section className="auth-form" aria-labelledby="auth-title">
-          <div className="auth-symbol">
-            <LockKeyhole size={24} aria-hidden="true" />
-          </div>
+      <main className="flex min-h-svh items-center justify-center bg-background p-6 md:p-10">
+        <section className="w-full max-w-sm" aria-labelledby="auth-title">
           {state.kind === "login" ? (
-            <>
-              {deletionNotice && (
-                <p role="status">
-                  账户已停用，所有设备已退出。在线数据清理已启动。
-                </p>
-              )}
-              <AccountLogin
-                onLogin={async () => {
-                  setDeletionNotice(false);
-                  await checkSession();
-                  navigate("/vault", { replace: true });
-                }}
-              />
-            </>
+            <AccountLogin
+              notice={
+                deletionNotice && (
+                  <p className="text-sm text-muted-foreground" role="status">
+                    账户已停用，所有设备已退出。在线数据清理已启动。
+                  </p>
+                )
+              }
+              onLogin={async () => {
+                setDeletionNotice(false);
+                await checkSession();
+                navigate("/vault", { replace: true });
+              }}
+            />
           ) : (
-            <>
-              <h1 id="auth-title">Keyora</h1>
-              {state.kind === "checking" ? (
-                <p role="status">正在检查登录状态…</p>
-              ) : (
-                <>
-                  <p role="alert">无法检查登录状态，请稍后重试。</p>
-                  <button
-                    className="button primary full"
-                    type="button"
-                    onClick={() => void checkSession()}
-                  >
-                    重新检查登录状态
-                  </button>
-                </>
-              )}
-            </>
+            <Card className="border-solid">
+              <CardHeader>
+                <CardTitle id="auth-title" role="heading" aria-level={1}>
+                  Keyora
+                </CardTitle>
+                <CardDescription role="alert">
+                  无法检查登录状态，请稍后重试。
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Button className="w-full" onClick={() => void checkSession()}>
+                  重新检查登录状态
+                </Button>
+              </CardContent>
+            </Card>
           )}
         </section>
       </main>
@@ -208,7 +211,7 @@ function AccountApp() {
           </p>
         )}
         <div hidden={!onVault}>
-          <Suspense fallback={<p role="status">正在加载密码库…</p>}>
+          <Suspense fallback={<LoadingState label="正在加载密码库…" />}>
             <VaultSurface key={account.user.email} email={account.user.email} />
           </Suspense>
         </div>

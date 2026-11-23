@@ -9,24 +9,33 @@ import {
   useTable,
 } from "@tanstack/react-table";
 import {
+  ArrowDown,
   ArrowDownUp,
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Copy,
+  ExternalLink,
   Eye,
   EyeOff,
   MoreHorizontal,
   Pencil,
   Star,
+  Trash2,
 } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
-import type { VaultData, VaultRecord } from "../../../core/domain/vault";
+import {
+  type VaultData,
+  type VaultRecord,
+  websiteHref,
+} from "../../../core/domain/vault";
 import { Button } from "../../ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../../ui/dropdown-menu";
 import {
@@ -53,6 +62,8 @@ export function VaultRecordTable({
   renderName,
   onView,
   onEdit,
+  onTrash,
+  onPurge,
   onCopy,
 }: {
   records: VaultRecord[];
@@ -62,6 +73,8 @@ export function VaultRecordTable({
   renderName?: (record: VaultRecord, name: ReactNode) => ReactNode;
   onView: (record: VaultRecord) => void;
   onEdit: (record: VaultRecord) => void;
+  onTrash: (record: VaultRecord) => void;
+  onPurge: (record: VaultRecord) => void;
   onCopy: (record: VaultRecord, field: "username" | "password") => void;
 }) {
   const [reveal, setReveal] = useState<Pick<
@@ -80,23 +93,29 @@ export function VaultRecordTable({
     {
       accessorKey: "name",
       sortFn: (a, b) => a.original.name.localeCompare(b.original.name, "zh-CN"),
-      header: ({ column }) => (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="-ml-2 gap-2 px-2"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          账号 <ArrowDownUp aria-hidden="true" />
-        </Button>
-      ),
+      header: ({ column }) => {
+        const order = column.getIsSorted();
+        const SortIcon =
+          order === "asc"
+            ? ArrowUp
+            : order === "desc"
+              ? ArrowDown
+              : ArrowDownUp;
+        return (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="-ml-2"
+            onClick={() => column.toggleSorting(order === "asc")}
+          >
+            账号 <SortIcon aria-hidden="true" />
+          </Button>
+        );
+      },
       cell: ({ row }) => {
         const record = row.original;
         const name = (
           <>
-            <span className="table-monogram" aria-hidden="true">
-              {record.name.slice(0, 1)}
-            </span>
             <span className="min-w-0">
               <strong className="block truncate font-medium">
                 {record.name}
@@ -147,9 +166,9 @@ export function VaultRecordTable({
         const visible =
           reveal?.id === record.id && reveal.revision === record.revision;
         return (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <span
-              className={`min-w-0 truncate font-mono ${visible ? "" : "text-muted-foreground"}`}
+              className={`min-w-0 flex-1 truncate font-mono ${visible ? "" : "text-muted-foreground"}`}
             >
               {visible ? record.password : "••••••••"}
             </span>
@@ -157,6 +176,7 @@ export function VaultRecordTable({
               type="button"
               variant="ghost"
               size="icon-sm"
+              className="max-sm:size-6"
               aria-label={`${visible ? "隐藏" : "显示"} ${record.name} 的密码`}
               aria-pressed={visible}
               onClick={() =>
@@ -170,6 +190,18 @@ export function VaultRecordTable({
               ) : (
                 <Eye aria-hidden="true" />
               )}
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="max-sm:size-6"
+              aria-label={`复制 ${record.name} 的密码`}
+              title="复制密码"
+              disabled={busy}
+              onClick={() => onCopy(record, "password")}
+            >
+              <Copy aria-hidden="true" />
             </Button>
           </div>
         );
@@ -187,9 +219,10 @@ export function VaultRecordTable({
     },
     {
       id: "actions",
-      header: "操作",
+      header: () => <span className="sr-only">操作</span>,
       cell: ({ row }) => {
         const record = row.original;
+        const href = websiteHref(record.website);
         return (
           <div className="flex items-center justify-end gap-0.5">
             {record.deletedAt === null && (
@@ -212,12 +245,26 @@ export function VaultRecordTable({
               >
                 <MoreHorizontal aria-hidden="true" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent>
+              <DropdownMenuContent align="end">
                 <DropdownMenuGroup>
                   <DropdownMenuItem onClick={() => onView(record)}>
                     <Eye aria-hidden="true" />
                     查看详情
                   </DropdownMenuItem>
+                  {href && (
+                    <DropdownMenuItem
+                      render={
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                        />
+                      }
+                    >
+                      <ExternalLink aria-hidden="true" />
+                      打开网站
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={() => onCopy(record, "password")}>
                     <Copy aria-hidden="true" />
                     复制密码
@@ -228,6 +275,20 @@ export function VaultRecordTable({
                   >
                     <Copy aria-hidden="true" />
                     复制用户名
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                  <DropdownMenuItem
+                    variant="destructive"
+                    onClick={() =>
+                      record.deletedAt === null
+                        ? onTrash(record)
+                        : onPurge(record)
+                    }
+                  >
+                    <Trash2 aria-hidden="true" />
+                    {record.deletedAt === null ? "移至回收站" : "永久删除"}
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
               </DropdownMenuContent>
@@ -252,59 +313,61 @@ export function VaultRecordTable({
     if (pageIndex >= pageCount) setPageIndex(Math.max(0, pageCount - 1));
   }, [pageCount, pageIndex, setPageIndex]);
   return (
-    <div className="vault-table-panel">
-      <Table className="vault-table" aria-label="账号表格">
-        <TableHeader>
-          {table.getHeaderGroups().map((group) => (
-            <TableRow key={group.id}>
-              {group.headers.map((header) => (
-                <TableHead
-                  key={header.id}
-                  className={`vault-column-${header.column.id}`}
-                  scope="col"
-                  aria-sort={
-                    header.column.id === "name"
-                      ? header.column.getIsSorted() === "asc"
-                        ? "ascending"
-                        : header.column.getIsSorted() === "desc"
-                          ? "descending"
-                          : "none"
-                      : undefined
-                  }
-                >
-                  {flexRender(
-                    header.column.columnDef.header,
-                    header.getContext(),
-                  )}
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow
-              key={row.id}
-              data-state={row.id === selectedId ? "selected" : undefined}
-            >
-              {row.getAllCells().map((cell) => (
-                <TableCell
-                  key={cell.id}
-                  className={`vault-column-${cell.column.id}`}
-                >
-                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-      <div className="flex min-h-11 items-center justify-between gap-2 border-t border-border px-3 py-1 text-xs text-muted-foreground">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="overflow-hidden rounded-md border border-solid border-border bg-background">
+        <Table className="vault-table" aria-label="账号表格">
+          <TableHeader>
+            {table.getHeaderGroups().map((group) => (
+              <TableRow key={group.id}>
+                {group.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className={`vault-column-${header.column.id}`}
+                    scope="col"
+                    aria-sort={
+                      header.column.id === "name"
+                        ? header.column.getIsSorted() === "asc"
+                          ? "ascending"
+                          : header.column.getIsSorted() === "desc"
+                            ? "descending"
+                            : "none"
+                        : undefined
+                    }
+                  >
+                    {flexRender(
+                      header.column.columnDef.header,
+                      header.getContext(),
+                    )}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {table.getRowModel().rows.map((row) => (
+              <TableRow
+                key={row.id}
+                data-state={row.id === selectedId ? "selected" : undefined}
+              >
+                {row.getAllCells().map((cell) => (
+                  <TableCell
+                    key={cell.id}
+                    className={`vault-column-${cell.column.id}`}
+                  >
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <div className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
         <span>{records.length} 条记录</span>
         {pageCount > 1 && (
           <div className="flex items-center gap-1 tabular-nums">
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon-sm"
               aria-label="上一页"
               onClick={() => {
@@ -319,7 +382,7 @@ export function VaultRecordTable({
               {pageIndex + 1} / {pageCount}
             </span>
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon-sm"
               aria-label="下一页"
               onClick={() => {

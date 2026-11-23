@@ -39,10 +39,10 @@ test("resets changed example data and returns to the locked state", async ({
 }) => {
   await unlock(page, "/vault/items/mail");
   await page.getByRole("button", { name: "移至回收站" }).click();
-  await expect(page.getByRole("link", { name: /个人邮箱/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^个人邮箱/ })).toHaveCount(0);
   await reset(page);
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
-  await expect(page.getByRole("link", { name: /个人邮箱/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^个人邮箱/ })).toBeVisible();
 });
 
 test("manual lock clears details and masks the password after re-unlock", async ({

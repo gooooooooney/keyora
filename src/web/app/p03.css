@@ -2,7 +2,7 @@
   width: min(100% - 40px, 720px);
   margin-inline: auto;
   padding-bottom: 48px;
-  font-size: 15px;
+  font-size: 14px;
 }
 .p03-header {
   display: flex;
@@ -20,8 +20,8 @@
 .p03-header > span,
 .p03-note,
 .p03-footer {
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--muted-foreground);
+  font-size: 14px;
 }
 .p03-intro {
   padding-block: 36px 24px;
@@ -46,18 +46,20 @@
 }
 .p03-controls summary {
   cursor: pointer;
-  color: var(--muted);
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 .p03-controls label {
   display: block;
   margin-block: 14px 6px;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
 }
 .p03-controls input {
   width: 100%;
-  padding: 10px 12px;
+  padding: 8px 12px;
   font-size: 16px;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
 }
 .p03-actions {
   display: flex;
@@ -65,7 +67,7 @@
   gap: 10px;
 }
 .p03-actions .button {
-  min-height: 44px;
+  min-height: 40px;
 }
 .p03-controls .p03-note {
   margin-top: 14px;
@@ -73,7 +75,7 @@
 }
 .p03-preview {
   padding-left: 20px;
-  color: var(--muted);
+  color: var(--muted-foreground);
 }
 .p03-preview li {
   padding-block: 5px;
@@ -82,8 +84,9 @@
   padding-block: 26px;
 }
 .p03-results h2 {
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -0.025em;
   margin: 0 0 12px;
 }
 .p03-results ol {
@@ -107,8 +110,8 @@
   margin: 0 0 6px;
 }
 .p03-results li p {
-  font-size: 13px;
-  color: var(--muted);
+  font-size: 14px;
+  color: var(--muted-foreground);
   margin: 0;
   overflow-wrap: anywhere;
 }

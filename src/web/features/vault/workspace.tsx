@@ -1,4 +1,5 @@
 import {
+  Archive,
   ArrowLeft,
   Copy,
   Folder,
@@ -12,23 +13,30 @@ import {
   Sun,
   Trash2,
   Undo2,
-  X,
 } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { OpenVaultView } from "../../../contracts/vault-worker";
+import type {
+  OpenVaultView,
+  VaultIntent,
+} from "../../../contracts/vault-worker";
 import { objectIdSchema } from "../../../core/crypto/protocol";
 import {
   RETENTION_MS,
   type RecordDraft,
   selectRecords,
+  type VaultFolder,
   type VaultRecord,
   type VaultScope,
 } from "../../../core/domain/vault";
+import { useEditorDrawerDirection } from "../../hooks/use-editor-drawer-direction";
 import { idlePresets } from "../../session/preferences";
 import {
   useVaultSession,
   type VaultController,
 } from "../../session/use-vault-session";
+import { Drawer, DrawerContent } from "../../ui/drawer";
+import { useNoticeToast } from "../../ui/sonner";
+import { FolderActions, FolderEditor } from "../folder-editor";
 import { ConfirmDialog } from "../shared";
 import { VaultAccountDeletion } from "./account-deletion";
 import { VaultBackupExport } from "./backup-export";
@@ -50,8 +58,49 @@ function draftFor(record?: VaultRecord): RecordDraft {
   };
 }
 
+/** 保存结果不明时的核对/重试操作。编辑器 Drawer 打开时同步渲染进 Drawer，避免被遮罩挡住。 */
+function VaultUncertainActions({ app }: { app: VaultController }) {
+  return (
+    <section className="vault-uncertain" aria-label="保存结果待确认">
+      <h2>保存结果尚未确认</h2>
+      <p>你的修改仍保留。请先核对结果，或重试原请求，避免重复保存。</p>
+      <div className="button-row">
+        <button
+          className="button secondary"
+          type="button"
+          disabled={app.busy}
+          onClick={() =>
+            void app
+              .perform({ kind: "reconcile", retry: false }, "保存结果已确认。")
+              .then((reply) => {
+                if (reply?.kind === "result") app.signalUpdate();
+              })
+          }
+        >
+          核对保存结果
+        </button>
+        <button
+          className="button primary"
+          type="button"
+          disabled={app.busy}
+          onClick={() =>
+            void app
+              .perform({ kind: "reconcile", retry: true }, "保存结果已确认。")
+              .then((reply) => {
+                if (reply?.kind === "result") app.signalUpdate();
+              })
+          }
+        >
+          重试原请求
+        </button>
+      </div>
+    </section>
+  );
+}
+
 export function VaultSurface({ email }: { email: string }) {
   const app = useVaultSession(email);
+  useNoticeToast(app.notice);
   const unknown =
     (app.view.kind === "open" || app.view.kind === "recovery") &&
     app.view.write === "unknown";
@@ -111,61 +160,7 @@ export function VaultSurface({ email }: { email: string }) {
           )}
         </div>
       </div>
-      {app.notice && (
-        <div className="notice" role="status">
-          <span>{app.notice}</span>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="关闭密码库提示"
-            onClick={() => app.setNotice("")}
-          >
-            <X size={15} />
-          </button>
-        </div>
-      )}
-      {unknown && (
-        <section className="vault-uncertain" aria-label="保存结果待确认">
-          <h2>保存结果尚未确认</h2>
-          <p>你的修改仍保留。请先核对结果，或重试原请求，避免重复保存。</p>
-          <div className="button-row">
-            <button
-              className="button secondary"
-              type="button"
-              disabled={app.busy}
-              onClick={() =>
-                void app
-                  .perform(
-                    { kind: "reconcile", retry: false },
-                    "保存结果已确认。",
-                  )
-                  .then((reply) => {
-                    if (reply?.kind === "result") app.signalUpdate();
-                  })
-              }
-            >
-              核对保存结果
-            </button>
-            <button
-              className="button primary"
-              type="button"
-              disabled={app.busy}
-              onClick={() =>
-                void app
-                  .perform(
-                    { kind: "reconcile", retry: true },
-                    "保存结果已确认。",
-                  )
-                  .then((reply) => {
-                    if (reply?.kind === "result") app.signalUpdate();
-                  })
-              }
-            >
-              重试原请求
-            </button>
-          </div>
-        </section>
-      )}
+      {unknown && <VaultUncertainActions app={app} />}
       {app.view.kind === "open" ? (
         <VaultWorkspace key={app.epoch} app={app} view={app.view} />
       ) : (
@@ -185,9 +180,13 @@ function VaultWorkspace({
   const [scope, setScope] = useState<VaultScope>("all");
   const [query, setQuery] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const editorDrawerDirection = useEditorDrawerDirection();
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const [editorDirty, setEditorDirty] = useState(false);
   const [revealed, setRevealed] = useState(false);
-  const [newFolder, setNewFolder] = useState(false);
+  const [folderEditor, setFolderEditor] = useState<
+    { kind: "create" } | Extract<VaultIntent, { kind: "rename-folder" }> | null
+  >(null);
   const [folderName, setFolderName] = useState("");
   const [confirmation, setConfirmation] = useState<
     | null
@@ -271,6 +270,13 @@ function VaultWorkspace({
   function closeEditor() {
     pendingEditor.current = null;
     setEditor(null);
+    setEditorDirty(false);
+  }
+  // Drawer 的关闭不受 unknown 状态阻塞：关闭后 uncertain 面板仍在主区域可操作，
+  // 后台同步也会恢复，避免“保存结果不明时既不能关闭也无法锁定”的死路。
+  function requestCloseEditor() {
+    if (editorDirty) setConfirmation({ kind: "discard", proceed: closeEditor });
+    else closeEditor();
   }
   function chooseScope(next: VaultScope) {
     guarded(() => {
@@ -382,141 +388,160 @@ function VaultWorkspace({
       conflict: false,
     });
   }
+  function createFolder() {
+    app.setNotice("");
+    setFolderName("");
+    setFolderEditor({ kind: "create" });
+  }
+  function closeFolderEditor() {
+    setFolderEditor(null);
+    setFolderName("");
+  }
+  function editFolder(folder: VaultFolder) {
+    const current = view.objectRevisions.find(
+      (object) => object.kind === "folder" && object.id === folder.id,
+    );
+    if (!current) return;
+    app.setNotice("");
+    setFolderName(folder.name);
+    setFolderEditor({
+      kind: "rename-folder",
+      id: current.id,
+      name: folder.name,
+      baseRevision: current.revision,
+      baseGenerationId: view.generationId,
+    });
+  }
+  function deleteFolder(folder: VaultFolder) {
+    setConfirmation({
+      kind: "folder",
+      id: folder.id,
+      name: folder.name,
+      revision: view.vaultRevision,
+    });
+  }
+  function saveFolder() {
+    if (!folderEditor) return;
+    const creating = folderEditor.kind === "create";
+    void mutate(
+      {
+        kind: "apply",
+        intent: creating
+          ? { kind: "create-folder", name: folderName }
+          : { ...folderEditor, name: folderName },
+      },
+      creating ? "文件夹已创建。" : "文件夹已重命名。",
+      closeFolderEditor,
+    );
+  }
+  function trashRecord(record: VaultRecord) {
+    void mutate(
+      {
+        kind: "apply",
+        intent: {
+          kind: "trash",
+          id: objectIdSchema.parse(record.id),
+          baseRevision: record.revision,
+        },
+      },
+      "账号已移入回收站。",
+      () => setSelectedId(null),
+    );
+  }
   const activeCount = view.data.records.filter(
     (record) => record.deletedAt === null,
   ).length;
   return (
     <div className="vault-workspace">
       <aside className="vault-sidebar" aria-label="密码库分类">
-        <h2>个人密码库</h2>
-        <div className="vault-scopes">
-          <button
-            type="button"
-            disabled={app.busy || unknown}
-            aria-current={scope === "all" ? "page" : undefined}
-            onClick={() => chooseScope("all")}
-          >
-            全部账号<span>{activeCount}</span>
-          </button>
-          <button
-            type="button"
-            disabled={app.busy || unknown}
-            aria-current={scope === "favorites" ? "page" : undefined}
-            onClick={() => chooseScope("favorites")}
-          >
-            <Star size={15} />
-            收藏
-            <span>
-              {
-                view.data.records.filter(
-                  (record) => record.deletedAt === null && record.favorite,
-                ).length
-              }
-            </span>
-          </button>
-          <button
-            type="button"
-            disabled={app.busy || unknown}
-            aria-current={scope === "trash" ? "page" : undefined}
-            onClick={() => chooseScope("trash")}
-          >
-            <Trash2 size={15} />
-            回收站<span>{view.data.records.length - activeCount}</span>
-          </button>
-        </div>
-        <div className="vault-folder-heading">
-          <h3>文件夹</h3>
-          <button
-            className="icon-button"
-            type="button"
-            aria-label="新增文件夹"
-            disabled={app.busy || unknown}
-            onClick={() => setNewFolder(!newFolder)}
-          >
-            <FolderPlus size={16} />
-          </button>
-        </div>
-        {newFolder && (
-          <form
-            className="vault-folder-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void mutate(
-                {
-                  kind: "apply",
-                  intent: { kind: "create-folder", name: folderName },
-                },
-                "文件夹已创建。",
-                () => {
-                  setNewFolder(false);
-                  setFolderName("");
-                },
-              );
-            }}
-          >
-            <label className="field">
-              文件夹名称
-              <input
-                aria-label="文件夹名称"
-                value={folderName}
-                maxLength={80}
-                required
-                onChange={(event) => setFolderName(event.target.value)}
-              />
-            </label>
-            <div className="button-row">
-              <button
-                className="button secondary small"
-                type="button"
-                onClick={() => {
-                  setNewFolder(false);
-                  setFolderName("");
-                }}
-              >
-                取消新建文件夹
-              </button>
-              <button
-                className="button primary small"
-                type="submit"
-                disabled={app.busy || unknown || !folderName.trim()}
-              >
-                创建文件夹
-              </button>
-            </div>
-          </form>
-        )}
-        <div className="vault-scopes">
-          {view.data.folders.map((item) => (
-            <div className="vault-folder-row" key={item.id}>
-              <button
-                type="button"
-                aria-current={
-                  scope === `folder:${item.id}` ? "page" : undefined
-                }
-                onClick={() => chooseScope(`folder:${item.id}`)}
-              >
-                <Folder size={15} />
-                {item.name}
-              </button>
+        <nav aria-label="账号与文件夹">
+          <div data-sidebar="group">
+            <h2 data-sidebar="group-label">个人密码库</h2>
+            <ul data-sidebar="menu" className="vault-scopes">
+              {(
+                [
+                  {
+                    id: "all",
+                    label: "全部账号",
+                    icon: Archive,
+                    count: activeCount,
+                  },
+                  {
+                    id: "favorites",
+                    label: "收藏",
+                    icon: Star,
+                    count: view.data.records.filter(
+                      (record) => record.deletedAt === null && record.favorite,
+                    ).length,
+                  },
+                  {
+                    id: "trash",
+                    label: "回收站",
+                    icon: Trash2,
+                    count: view.data.records.length - activeCount,
+                  },
+                ] as const
+              ).map(({ id, label, icon: Icon, count }) => (
+                <li data-sidebar="menu-item" key={id}>
+                  <button
+                    data-sidebar="menu-button"
+                    type="button"
+                    disabled={app.busy || unknown}
+                    aria-current={scope === id ? "page" : undefined}
+                    onClick={() => chooseScope(id)}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    {label}
+                    <span data-sidebar="menu-badge">{count}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div data-sidebar="group">
+            <div className="vault-folder-heading">
+              <h3 data-sidebar="group-label">文件夹</h3>
               <button
                 className="icon-button"
-                aria-label={`删除文件夹 ${item.name}`}
                 type="button"
+                aria-label="新增文件夹"
                 disabled={app.busy || unknown}
-                onClick={() =>
-                  setConfirmation({
-                    kind: "folder",
-                    id: item.id,
-                    name: item.name,
-                    revision: view.vaultRevision,
-                  })
-                }
+                onClick={createFolder}
               >
-                <X size={14} />
+                <FolderPlus size={16} />
               </button>
             </div>
-          ))}
-        </div>
+            <ul data-sidebar="menu" className="vault-scopes">
+              {view.data.folders.map((item) => (
+                <li
+                  data-sidebar="menu-item"
+                  className="vault-folder-row"
+                  key={item.id}
+                >
+                  <button
+                    type="button"
+                    data-sidebar="menu-button"
+                    aria-current={
+                      scope === `folder:${item.id}` ? "page" : undefined
+                    }
+                    onClick={() => chooseScope(`folder:${item.id}`)}
+                  >
+                    <Folder size={15} />
+                    <strong className="truncate font-medium">
+                      {item.name}
+                    </strong>
+                  </button>
+                  <FolderActions
+                    name={item.name}
+                    disabled={app.busy || unknown}
+                    onEdit={() => editFolder(item)}
+                    onDelete={() => deleteFolder(item)}
+                  />
+                </li>
+              ))}
+            </ul>
+          </div>
+        </nav>
       </aside>
       <section className="vault-main">
         <div className="vault-heading">
@@ -560,302 +585,326 @@ function VaultWorkspace({
             </button>
           </div>
         </div>
-        {editor ? (
-          <VaultRecordEditor
-            key={editor.id}
-            editor={{ ...editor, conflict }}
-            current={current}
-            folders={view.data.folders}
-            busy={app.busy || unknown}
-            save={(draft) => void save(draft)}
-            cancel={() =>
-              guarded(() => {
-                closeEditor();
-              })
-            }
-            useRemote={acceptRemote}
-            keepMine={keepMine}
-          />
-        ) : (
-          <div className={`vault-columns ${selected ? "has-selection" : ""}`}>
-            <section className="vault-record-list" aria-label="账号列表">
-              <label className="vault-search">
-                <Search size={16} />
-                <input
-                  ref={search}
-                  aria-label="搜索账号"
-                  type="search"
-                  placeholder="搜索名称、网址、用户名…"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
-              {records.length === 0 ? (
-                <div className="empty-state">
-                  <h2>
-                    {query
-                      ? "没有找到账号"
-                      : scope === "trash"
-                        ? "回收站为空"
-                        : "还没有账号"}
-                  </h2>
-                  <p>
-                    {query
-                      ? "试试其他名称、网址或用户名。"
-                      : scope === "trash"
-                        ? "删除的账号会在这里保留 30 天。"
-                        : "新增第一条账号，开始整理你的密码库。"}
-                  </p>
-                  {!query && scope !== "trash" && (
-                    <button
-                      className="button secondary"
-                      type="button"
-                      onClick={() => openEditor()}
-                    >
-                      新增账号
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <VaultRecordTable
-                  key={JSON.stringify([scope, query])}
-                  records={records}
-                  folders={view.data.folders}
-                  busy={app.busy || unknown}
-                  selectedId={selectedId ?? undefined}
-                  onView={(record) => {
-                    setSelectedId(record.id);
-                    setRevealed(false);
-                  }}
-                  onEdit={openEditor}
-                  onCopy={(record, field) =>
-                    void copy(
-                      record[field],
-                      field === "password" ? "密码" : "用户名",
-                    )
-                  }
-                />
-              )}
-            </section>
-            {selected ? (
-              <section
-                className="record-detail vault-record-detail"
-                aria-label="账号详情"
+        <div className={`vault-columns ${selected ? "has-selection" : ""}`}>
+          <section className="vault-record-list" aria-label="账号列表">
+            <label className="vault-search">
+              <Search size={16} />
+              <input
+                ref={search}
+                aria-label="搜索账号"
+                type="search"
+                placeholder="搜索名称、网址、用户名…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            {records.length === 0 ? (
+              <div className="empty-state">
+                <h2>
+                  {query
+                    ? "没有找到账号"
+                    : scope === "trash"
+                      ? "回收站为空"
+                      : "还没有账号"}
+                </h2>
+                <p>
+                  {query
+                    ? "试试其他名称、网址或用户名。"
+                    : scope === "trash"
+                      ? "删除的账号会在这里保留 30 天。"
+                      : "新增第一条账号，开始整理你的密码库。"}
+                </p>
+                {!query && scope !== "trash" && (
+                  <button
+                    className="button secondary"
+                    type="button"
+                    onClick={() => openEditor()}
+                  >
+                    新增账号
+                  </button>
+                )}
+              </div>
+            ) : (
+              <VaultRecordTable
+                key={JSON.stringify([scope, query])}
+                records={records}
+                folders={view.data.folders}
+                busy={app.busy || unknown}
+                selectedId={selectedId ?? undefined}
+                onView={(record) => {
+                  setSelectedId(record.id);
+                  setRevealed(false);
+                }}
+                onEdit={openEditor}
+                onTrash={trashRecord}
+                onPurge={(record) => setConfirmation({ kind: "purge", record })}
+                onCopy={(record, field) =>
+                  void copy(
+                    record[field],
+                    field === "password" ? "密码" : "用户名",
+                  )
+                }
+              />
+            )}
+          </section>
+          {selected ? (
+            <section
+              className="record-detail vault-record-detail"
+              aria-label="账号详情"
+            >
+              <button
+                className="text-button vault-back"
+                type="button"
+                onClick={() => {
+                  setSelectedId(null);
+                  setRevealed(false);
+                }}
               >
-                <button
-                  className="text-button vault-back"
-                  type="button"
-                  onClick={() => {
-                    setSelectedId(null);
-                    setRevealed(false);
-                  }}
-                >
-                  <ArrowLeft size={15} />
-                  返回账号列表
-                </button>
-                <div className="detail-title">
-                  <span className="record-avatar large">
-                    {selected.name.slice(0, 1)}
-                  </span>
-                  <div>
-                    <h2>{selected.name}</h2>
-                    <p className="detail-domain">
-                      {selected.website || "未填写网址"}
-                    </p>
+                <ArrowLeft size={15} />
+                返回账号列表
+              </button>
+              <div className="detail-title">
+                <span className="record-avatar large">
+                  {selected.name.slice(0, 1)}
+                </span>
+                <div>
+                  <h2>{selected.name}</h2>
+                  <p className="detail-domain">
+                    {selected.website || "未填写网址"}
+                  </p>
+                </div>
+              </div>
+              {selected.deletedAt === null ? (
+                <div className="detail-toolbar">
+                  <button
+                    className="button secondary small"
+                    type="button"
+                    onClick={() => openEditor(selected)}
+                    disabled={unknown || app.busy}
+                  >
+                    编辑账号
+                  </button>
+                  <div className="button-row">
+                    <button
+                      className="icon-button"
+                      type="button"
+                      aria-label={selected.favorite ? "取消收藏" : "收藏账号"}
+                      disabled={app.busy || unknown}
+                      onClick={() =>
+                        void mutate(
+                          {
+                            kind: "apply",
+                            intent: {
+                              kind: "favorite",
+                              id: objectIdSchema.parse(selected.id),
+                              baseRevision: selected.revision,
+                            },
+                          },
+                          selected.favorite ? "已取消收藏。" : "已收藏账号。",
+                        )
+                      }
+                    >
+                      <Star
+                        size={18}
+                        fill={selected.favorite ? "currentColor" : "none"}
+                      />
+                    </button>
+                    <button
+                      className="icon-button"
+                      type="button"
+                      aria-label="删除账号"
+                      disabled={app.busy || unknown}
+                      onClick={() => trashRecord(selected)}
+                    >
+                      <Trash2 size={17} />
+                    </button>
                   </div>
                 </div>
-                {selected.deletedAt === null ? (
-                  <div className="detail-toolbar">
+              ) : (
+                <div className="vault-trash-actions">
+                  <p>
+                    剩余{" "}
+                    {Math.max(
+                      0,
+                      Math.ceil(
+                        (selected.deletedAt + RETENTION_MS - Date.now()) /
+                          86400000,
+                      ),
+                    )}{" "}
+                    天，到期后自动清理。
+                  </p>
+                  <div className="button-row">
                     <button
                       className="button secondary small"
                       type="button"
-                      onClick={() => openEditor(selected)}
-                      disabled={unknown || app.busy}
+                      disabled={app.busy || unknown}
+                      onClick={() =>
+                        void mutate(
+                          {
+                            kind: "apply",
+                            intent: {
+                              kind: "restore",
+                              id: objectIdSchema.parse(selected.id),
+                              baseRevision: selected.revision,
+                            },
+                          },
+                          "账号已恢复。",
+                          () => setSelectedId(null),
+                        )
+                      }
                     >
-                      编辑账号
+                      <Undo2 size={14} />
+                      恢复账号
                     </button>
+                    <button
+                      className="button danger small"
+                      type="button"
+                      disabled={app.busy || unknown}
+                      onClick={() =>
+                        setConfirmation({ kind: "purge", record: selected })
+                      }
+                    >
+                      永久删除
+                    </button>
+                  </div>
+                </div>
+              )}
+              <dl className="detail-fields">
+                <div>
+                  <dt>用户名或邮箱</dt>
+                  <dd>
+                    <span>{selected.username || "未填写"}</span>
+                    <button
+                      className="icon-button"
+                      aria-label="复制用户名"
+                      type="button"
+                      disabled={!selected.username}
+                      onClick={() => void copy(selected.username, "用户名")}
+                    >
+                      <Copy size={16} />
+                    </button>
+                  </dd>
+                </div>
+                <div>
+                  <dt>密码</dt>
+                  <dd>
+                    <span
+                      className={
+                        revealed ? "vault-password-visible" : "password-mask"
+                      }
+                    >
+                      {revealed ? selected.password : "••••••••••••"}
+                    </span>
                     <div className="button-row">
                       <button
-                        className="icon-button"
+                        className="text-button"
                         type="button"
-                        aria-label={selected.favorite ? "取消收藏" : "收藏账号"}
-                        disabled={app.busy || unknown}
-                        onClick={() =>
-                          void mutate(
-                            {
-                              kind: "apply",
-                              intent: {
-                                kind: "favorite",
-                                id: objectIdSchema.parse(selected.id),
-                                baseRevision: selected.revision,
-                              },
-                            },
-                            selected.favorite ? "已取消收藏。" : "已收藏账号。",
-                          )
-                        }
+                        onClick={() => setRevealed(!revealed)}
                       >
-                        <Star
-                          size={18}
-                          fill={selected.favorite ? "currentColor" : "none"}
-                        />
+                        {revealed ? "隐藏密码" : "显示密码"}
                       </button>
                       <button
                         className="icon-button"
                         type="button"
-                        aria-label="删除账号"
-                        disabled={app.busy || unknown}
-                        onClick={() =>
-                          void mutate(
-                            {
-                              kind: "apply",
-                              intent: {
-                                kind: "trash",
-                                id: objectIdSchema.parse(selected.id),
-                                baseRevision: selected.revision,
-                              },
-                            },
-                            "账号已移入回收站。",
-                            () => setSelectedId(null),
-                          )
-                        }
-                      >
-                        <Trash2 size={17} />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="vault-trash-actions">
-                    <p>
-                      剩余{" "}
-                      {Math.max(
-                        0,
-                        Math.ceil(
-                          (selected.deletedAt + RETENTION_MS - Date.now()) /
-                            86400000,
-                        ),
-                      )}{" "}
-                      天，到期后自动清理。
-                    </p>
-                    <div className="button-row">
-                      <button
-                        className="button secondary small"
-                        type="button"
-                        disabled={app.busy || unknown}
-                        onClick={() =>
-                          void mutate(
-                            {
-                              kind: "apply",
-                              intent: {
-                                kind: "restore",
-                                id: objectIdSchema.parse(selected.id),
-                                baseRevision: selected.revision,
-                              },
-                            },
-                            "账号已恢复。",
-                            () => setSelectedId(null),
-                          )
-                        }
-                      >
-                        <Undo2 size={14} />
-                        恢复账号
-                      </button>
-                      <button
-                        className="button danger small"
-                        type="button"
-                        disabled={app.busy || unknown}
-                        onClick={() =>
-                          setConfirmation({ kind: "purge", record: selected })
-                        }
-                      >
-                        永久删除
-                      </button>
-                    </div>
-                  </div>
-                )}
-                <dl className="detail-fields">
-                  <div>
-                    <dt>用户名或邮箱</dt>
-                    <dd>
-                      <span>{selected.username || "未填写"}</span>
-                      <button
-                        className="icon-button"
-                        aria-label="复制用户名"
-                        type="button"
-                        disabled={!selected.username}
-                        onClick={() => void copy(selected.username, "用户名")}
+                        aria-label="复制密码"
+                        onClick={() => void copy(selected.password, "密码")}
                       >
                         <Copy size={16} />
                       </button>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>密码</dt>
-                    <dd>
-                      <span
-                        className={
-                          revealed ? "vault-password-visible" : "password-mask"
-                        }
-                      >
-                        {revealed ? selected.password : "••••••••••••"}
-                      </span>
-                      <div className="button-row">
-                        <button
-                          className="text-button"
-                          type="button"
-                          onClick={() => setRevealed(!revealed)}
-                        >
-                          {revealed ? "隐藏密码" : "显示密码"}
-                        </button>
-                        <button
-                          className="icon-button"
-                          type="button"
-                          aria-label="复制密码"
-                          onClick={() => void copy(selected.password, "密码")}
-                        >
-                          <Copy size={16} />
-                        </button>
-                      </div>
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>网址</dt>
-                    <dd>{selected.website || "未填写"}</dd>
-                  </div>
-                  <div>
-                    <dt>文件夹</dt>
-                    <dd>
-                      {view.data.folders.find(
-                        (item) => item.id === selected.folderId,
-                      )?.name ?? "未分类"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>备注</dt>
-                    <dd className="vault-notes">
-                      {selected.notes || "未填写"}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="detail-footer">版本 {selected.revision}</p>
-              </section>
-            ) : null}
-          </div>
-        )}
+                    </div>
+                  </dd>
+                </div>
+                <div>
+                  <dt>网址</dt>
+                  <dd>{selected.website || "未填写"}</dd>
+                </div>
+                <div>
+                  <dt>文件夹</dt>
+                  <dd>
+                    {view.data.folders.find(
+                      (item) => item.id === selected.folderId,
+                    )?.name ?? "未分类"}
+                  </dd>
+                </div>
+                <div>
+                  <dt>备注</dt>
+                  <dd className="vault-notes">{selected.notes || "未填写"}</dd>
+                </div>
+              </dl>
+              <p className="detail-footer">版本 {selected.revision}</p>
+            </section>
+          ) : null}
+        </div>
       </section>
-      {confirmation?.kind === "discard" && (
-        <ConfirmDialog
-          title="放弃未保存的修改？"
-          confirm="放弃修改"
-          onClose={() => setConfirmation(null)}
-          onConfirm={() => {
-            const next = confirmation.proceed;
-            setConfirmation(null);
-            next();
-          }}
-        >
-          <p>未保存的内容会被清除，已保存的账号不受影响。</p>
-        </ConfirmDialog>
-      )}
+      <Drawer
+        open={editor !== null}
+        swipeDirection={editorDrawerDirection}
+        showSwipeHandle={editorDrawerDirection === "down"}
+        onOpenChange={(open) => {
+          if (!open) requestCloseEditor();
+        }}
+      >
+        <DrawerContent className="vault-drawer editor-drawer">
+          {editor && (
+            <VaultRecordEditor
+              key={editor.id}
+              editor={{ ...editor, conflict }}
+              current={current}
+              folders={view.data.folders}
+              busy={app.busy || unknown}
+              save={(draft) => void save(draft)}
+              useRemote={acceptRemote}
+              keepMine={keepMine}
+              onDirtyChange={setEditorDirty}
+            />
+          )}
+          {confirmation?.kind === "discard" && (
+            <ConfirmDialog
+              title="放弃未保存的修改？"
+              confirm="放弃修改"
+              onClose={() => setConfirmation(null)}
+              onConfirm={() => {
+                const next = confirmation.proceed;
+                setConfirmation(null);
+                next();
+              }}
+            >
+              <p>未保存的内容会被清除，已保存的账号不受影响。</p>
+            </ConfirmDialog>
+          )}
+          {unknown && editor && <VaultUncertainActions app={app} />}
+        </DrawerContent>
+      </Drawer>
+      <FolderEditor
+        mode={
+          folderEditor
+            ? folderEditor.kind === "create"
+              ? "create"
+              : "rename"
+            : null
+        }
+        direction={editorDrawerDirection}
+        name={folderName}
+        originalName={
+          folderEditor?.kind === "rename-folder" ? folderEditor.name : undefined
+        }
+        busy={app.busy}
+        saveBlocked={unknown}
+        feedback={
+          unknown ? (
+            <VaultUncertainActions app={app} />
+          ) : (
+            app.notice && (
+              <p role="status" className="mt-4 text-sm">
+                {app.notice}
+              </p>
+            )
+          )
+        }
+        onChange={setFolderName}
+        onClose={closeFolderEditor}
+        onSave={saveFolder}
+      />
       {confirmation?.kind === "purge" && (
         <ConfirmDialog
           title="永久删除账号？"

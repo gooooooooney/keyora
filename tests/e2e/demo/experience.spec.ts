@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { category, MASTER, scenario, unlock } from "../helpers";
 
 async function createRecord(page: Parameters<typeof unlock>[0], name: string) {
-  await page.getByRole("link", { name: "新增账号", exact: true }).click();
+  await page.getByRole("button", { name: "新增账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill(name);
   await page
     .getByLabel("用户名或邮箱", { exact: true })
@@ -28,10 +28,10 @@ test("creates, searches and edits multiple accounts for one site", async ({
   await page
     .getByRole("searchbox", { name: "搜索账号" })
     .fill("second@example.com");
-  await expect(page.getByRole("link", { name: /第二个邮箱/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /个人邮箱/ })).toHaveCount(0);
-  await page.getByRole("link", { name: /第二个邮箱/ }).click();
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await expect(page.getByRole("link", { name: /^第二个邮箱/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^个人邮箱/ })).toHaveCount(0);
+  await page.getByRole("link", { name: /^第二个邮箱/ }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel("备注", { exact: true }).fill("中文与特殊字符 <&> 🗝️");
   await page.getByText("生成随机密码", { exact: true }).click();
   await page.getByLabel(/^密码长度/).fill("32");
@@ -45,7 +45,7 @@ test("offline saves retain the draft and succeed only after retry", async ({
   page,
 }) => {
   await unlock(page, "/vault/items/mail");
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill("断网时的草稿");
   await scenario(page, "offline");
   await page.getByRole("button", { name: "保存账号", exact: true }).click();
@@ -62,7 +62,7 @@ test("conflicts show both versions and require an explicit choice", async ({
   page,
 }) => {
   await unlock(page, "/vault/items/mail");
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill("我的邮箱修改");
   await scenario(page, "conflict");
   await page.getByRole("button", { name: "保存账号", exact: true }).click();
@@ -79,7 +79,7 @@ test("conflicts show both versions and require an explicit choice", async ({
 
 test("leaving a dirty editor requires confirmation", async ({ page }) => {
   await unlock(page, "/vault/items/mail");
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill("不能静默丢失的草稿");
   await page.getByRole("button", { name: "取消", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "放弃未保存的修改？" });
@@ -98,7 +98,7 @@ test("discarding a pending save leaves the stored record unchanged", async ({
 }) => {
   await page.clock.install();
   await unlock(page, "/vault/items/mail");
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill("必须丢弃的保存");
   await scenario(page, "slow");
   await page.getByRole("button", { name: "保存账号", exact: true }).click();
@@ -117,7 +117,7 @@ test("discarding a pending save leaves the stored record unchanged", async ({
   await expect(
     page.getByRole("heading", { name: "个人邮箱", exact: true }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill("重新编辑后的邮箱");
   await page.getByRole("button", { name: "保存账号", exact: true }).click();
   await expect(
@@ -135,18 +135,18 @@ test("favorites and trash support restore and confirmed permanent deletion", asy
   ).toBeVisible();
   await page.getByRole("button", { name: "移至回收站" }).click();
   await category(page, "回收站");
-  await page.getByRole("link", { name: /个人邮箱/ }).click();
+  await page.getByRole("link", { name: /^个人邮箱/ }).click();
   await page.getByRole("button", { name: "恢复账号" }).click();
   await expect(page.getByRole("button", { name: "移至回收站" })).toBeVisible();
   await page.getByRole("button", { name: "移至回收站" }).click();
   await category(page, "回收站");
-  await page.getByRole("link", { name: /个人邮箱/ }).click();
+  await page.getByRole("link", { name: /^个人邮箱/ }).click();
   await page.getByRole("button", { name: "永久删除账号" }).click();
   await page
     .getByRole("dialog", { name: "永久删除账号？" })
     .getByRole("button", { name: "永久删除", exact: true })
     .click();
-  await expect(page.getByRole("link", { name: /个人邮箱/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^个人邮箱/ })).toHaveCount(0);
 });
 
 test("folder deletion keeps accounts and moves them to uncategorized", async ({
@@ -154,18 +154,16 @@ test("folder deletion keeps accounts and moves them to uncategorized", async ({
 }) => {
   await unlock(page, "/vault/items/mail");
   const mobile = page.getByLabel("手机分类");
-  if (await mobile.isVisible()) {
-    await mobile.selectOption("folder:personal");
-    await page.getByRole("button", { name: "删除文件夹", exact: true }).click();
-  } else
-    await page
-      .getByRole("button", { name: "删除文件夹 个人", exact: true })
-      .click();
+  if (await mobile.isVisible()) await mobile.selectOption("folder:personal");
+  await page
+    .getByRole("button", { name: "个人 的文件夹操作", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: "删除文件夹", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByRole("button", { name: "删除文件夹", exact: true })
     .click();
-  await page.getByRole("link", { name: /个人邮箱/ }).click();
+  await page.getByRole("link", { name: /^个人邮箱/ }).click();
   await expect(
     page.getByRole("definition").filter({ hasText: "未分类" }),
   ).toBeVisible();
@@ -178,13 +176,13 @@ test("first-time setup requires email verification and recovery-key acknowledgem
   await page.getByRole("button", { name: "体验首次创建" }).click();
   await page.getByLabel("邮箱地址").fill("intruder@example.net");
   await page.getByRole("button", { name: "发送演示验证码" }).click();
-  await expect(page.getByRole("status")).toContainText("白名单");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("白名单");
   await page.getByLabel("邮箱地址").fill("new@example.com");
   await page.getByRole("button", { name: "发送演示验证码" }).click();
   await scenario(page, "expired-otp");
   await page.getByLabel("邮箱验证码").fill("123456");
   await page.getByRole("button", { name: "验证邮箱", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("过期");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("过期");
   await scenario(page, "normal");
   await page.getByRole("button", { name: "验证邮箱", exact: true }).click();
   await page.getByLabel("设置主密码").fill("new-demo-master");
@@ -214,14 +212,16 @@ test("forgotten master password recovery preserves the original vault", async ({
     .getByLabel("确认新主密码", { exact: true })
     .fill("recovered-master");
   await page.getByRole("button", { name: "恢复并重设主密码" }).click();
-  await expect(page.getByRole("status")).toContainText("恢复密钥不正确");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "恢复密钥不正确",
+  );
   await page
     .getByLabel("恢复密钥", { exact: true })
     .fill("DEMO-RECOVERY-2026-KEYORA");
   await page.getByRole("button", { name: "恢复并重设主密码" }).click();
   await page.getByLabel("主密码", { exact: true }).fill("recovered-master");
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
-  await expect(page.getByRole("link", { name: /个人邮箱/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^个人邮箱/ })).toBeVisible();
 });
 
 test("backup restoration validates first and keeps current data on write failure", async ({
@@ -265,10 +265,14 @@ test("backup restoration validates first and keeps current data on write failure
   await page.getByRole("button", { name: "整体替换密码库" }).click();
   dialog = page.getByRole("dialog", { name: "整体替换密码库？" });
   await dialog.getByRole("button", { name: "确认替换", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("备份恢复完成");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "备份恢复完成",
+  );
   await category(page, "全部账号");
-  await expect(page.getByRole("link", { name: /恢复前的新增/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /个人邮箱/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^恢复前的新增/ })).toHaveCount(
+    0,
+  );
+  await expect(page.getByRole("link", { name: /^个人邮箱/ })).toBeVisible();
 });
 
 test("corrupt backups cannot replace the vault", async ({ page }) => {
@@ -282,12 +286,12 @@ test("corrupt backups cannot replace the vault", async ({ page }) => {
     buffer: Buffer.from("not a valid backup"),
   });
   await page.getByRole("button", { name: "校验备份" }).click();
-  await expect(page.getByRole("status")).toContainText("JSON");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("JSON");
   await expect(
     page.getByRole("button", { name: "整体替换密码库" }),
   ).toHaveCount(0);
   await category(page, "全部账号");
-  await expect(page.getByRole("link", { name: /个人邮箱/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^个人邮箱/ })).toBeVisible();
 });
 
 for (const action of [
@@ -308,7 +312,7 @@ for (const action of [
     await expect(
       page.getByRole("heading", { name: action.heading, exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("link", { name: /个人邮箱/ })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^个人邮箱/ })).toHaveCount(0);
   });
 }
 
@@ -316,16 +320,25 @@ test("a delayed save cannot survive a lock and drafts are purged", async ({
   page,
 }) => {
   await unlock(page, "/vault/items/mail");
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill("迟到的保存");
   await scenario(page, "slow");
   await page.getByRole("button", { name: "保存账号", exact: true }).click();
+  await page.getByRole("button", { name: "取消", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "放弃未保存的修改？" })
+    .getByRole("button", { name: "放弃修改", exact: true })
+    .click();
   await page.getByRole("button", { name: "锁定", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "解锁密码库", exact: true }),
   ).toBeVisible();
   await page.waitForTimeout(1800);
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
+  await page
+    .getByRole("region", { name: "账号详情" })
+    .getByRole("button", { name: "编辑账号", exact: true })
+    .click();
   await expect(page.getByLabel(/^名称/)).toHaveValue("个人邮箱");
   await expect(page.getByText("迟到的保存", { exact: true })).toHaveCount(0);
 });
@@ -356,7 +369,7 @@ test("copy failure is explicit and dark theme persists without secret storage", 
   await unlock(page, "/vault/items/mail");
   await scenario(page, "copy-failed");
   await page.getByRole("button", { name: "复制密码", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("复制失败");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("复制失败");
   await page.getByRole("button", { name: "切换深色主题" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.reload();
@@ -410,7 +423,9 @@ test("updates the master password and can rotate the recovery path", async ({
     page.getByRole("button", { name: "解锁密码库", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("主密码不正确");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "主密码不正确",
+  );
   await page.getByLabel("主密码", { exact: true }).fill("changed-demo-master");
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
   await category(page, "设置与安全");
@@ -425,7 +440,9 @@ test("updates the master password and can rotate the recovery path", async ({
   ).toBeDisabled();
   await page.getByLabel("我已保存新恢复密钥").check();
   await page.getByRole("button", { name: "确认更新恢复密钥" }).click();
-  await expect(page.getByRole("status")).toContainText("恢复密钥已更新");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "恢复密钥已更新",
+  );
 });
 
 test("account deletion reauthenticates, confirms and clears the demo", async ({
@@ -442,7 +459,9 @@ test("account deletion reauthenticates, confirms and clears the demo", async ({
     page.getByRole("heading", { name: "登录 Keyora" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "发送演示验证码" }).click();
-  await expect(page.getByRole("status")).toContainText("演示账户已删除");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "演示账户已删除",
+  );
 });
 
 test("loading and rate-limit scenarios expose recoverable errors", async ({
@@ -451,12 +470,12 @@ test("loading and rate-limit scenarios expose recoverable errors", async ({
   await page.goto("/vault");
   await scenario(page, "load-failed");
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("加载失败");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("加载失败");
   await scenario(page, "normal");
   await page.getByRole("button", { name: "体验首次创建" }).click();
   await scenario(page, "rate-limit");
   await page.getByRole("button", { name: "发送演示验证码" }).click();
-  await expect(page.getByRole("status")).toContainText("频繁");
+  await expect(page.locator("[data-sonner-toast]")).toContainText("频繁");
   await scenario(page, "normal");
   await page.getByRole("button", { name: "发送演示验证码" }).click();
   await expect(
@@ -474,12 +493,25 @@ test("copies the password through the browser clipboard", async ({
     "Clipboard permission automation is verified in Chromium; WebKit covers the failure path.",
   );
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await unlock(page, "/vault/items/mail");
-  await page.getByRole("button", { name: "复制密码", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("密码已复制");
+  await unlock(page);
+  const table = page.getByRole("table", { name: "账号表格" });
+  await expect(table.getByText("Demo-mail-only!", { exact: true })).toHaveCount(
+    0,
+  );
+  await table
+    .getByRole("button", { name: "复制 个人邮箱 的密码", exact: true })
+    .click();
+  await expect(page.locator("[data-sonner-toast]")).toContainText("密码已复制");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
     "Demo-mail-only!",
   );
+  await expect(table.getByText("Demo-mail-only!", { exact: true })).toHaveCount(
+    0,
+  );
+  await table.getByRole("link", { name: /^个人邮箱/ }).click();
+  await expect(
+    page.getByRole("button", { name: "复制密码", exact: true }),
+  ).toBeVisible();
 });
 
 test("keyboard search and dark mobile layouts remain usable", async ({
@@ -489,7 +521,7 @@ test("keyboard search and dark mobile layouts remain usable", async ({
   await page.keyboard.press("/");
   await expect(page.getByRole("searchbox", { name: "搜索账号" })).toBeFocused();
   await page.keyboard.type("reading");
-  await expect(page.getByRole("link", { name: /阅读清单/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /^阅读清单/ })).toBeVisible();
   await page.getByRole("button", { name: "切换深色主题" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");

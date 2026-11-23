@@ -1,6 +1,5 @@
-import { ArrowLeft, RefreshCw, Save, X } from "lucide-react";
+import { ChevronDown, Eye, EyeOff, KeyRound, RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { useBlocker } from "react-router";
 import { DemoConflict } from "../../adapters/demo/service";
 import {
   type CharacterCategory,
@@ -9,16 +8,23 @@ import {
 } from "../../core/domain/password";
 import type { RecordDraft, VaultRecord } from "../../core/domain/vault";
 import type { DemoController } from "../session/use-demo-session";
-import { ConfirmDialog } from "./shared";
+import { Button } from "../ui/button";
+import { Field, FieldGroup, FieldLabel } from "../ui/field";
+import { Input } from "../ui/input";
+
+import { EditorFooter, EditorHeader, EditorSection } from "./editor-layout";
 
 export function RecordEditor({
   app,
   record,
   onDone,
+  onDirtyChange,
 }: {
   app: DemoController;
   record: VaultRecord | undefined;
   onDone: (id?: string) => void;
+  /** 把表单“是否有未保存修改”上报给外层，供关闭 Drawer 前的确认使用。 */
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [id] = useState(() => record?.id ?? crypto.randomUUID());
   const [initial] = useState<RecordDraft>(() =>
@@ -55,7 +61,9 @@ export function RecordEditor({
   const [error, setError] = useState("");
   const allowNavigation = useRef(false);
   const dirty = JSON.stringify(draft) !== JSON.stringify(initial);
-  const blocker = useBlocker(() => dirty && !allowNavigation.current);
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   useEffect(() => {
     const leave = (event: BeforeUnloadEvent) => {
       if (dirty && !allowNavigation.current) event.preventDefault();
@@ -100,278 +108,284 @@ export function RecordEditor({
     symbols: "符号",
   };
   return (
-    <section
-      className="editor-page"
-      aria-label={record ? "编辑账号" : "新增账号"}
-    >
-      <div className="page-heading">
-        <div>
-          <button
-            type="button"
-            className="text-button"
-            onClick={() => onDone(record?.id)}
-          >
-            <ArrowLeft size={14} />
-            返回
-          </button>
-          <h1>{record ? "编辑账号" : "新增账号"}</h1>
-          <p>只在此演示中保存。请勿填写真实账号密码。</p>
-        </div>
-      </div>
+    <>
+      <EditorHeader
+        title={!record ? "新增账号" : "编辑账号"}
+        description={"仅在演示中保存。请使用虚构的账号和密码。"}
+      />
       <form
-        className="editor-form"
+        className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
           event.preventDefault();
           void save(record?.revision ?? null);
         }}
       >
-        <div className="form-grid">
-          <label className="field">
-            名称 <span aria-hidden="true">*</span>
-            <input
-              value={draft.name}
-              maxLength={200}
-              required
-              onChange={(event) => change("name", event.target.value)}
-            />
-          </label>
-          <label className="field">
-            用户名或邮箱
-            <input
-              value={draft.username}
-              maxLength={500}
-              autoComplete="off"
-              onChange={(event) => change("username", event.target.value)}
-            />
-          </label>
-        </div>
-        <label className="field">
-          密码 <span aria-hidden="true">*</span>
-          <span className="input-actions">
-            <input
-              type={showPassword ? "text" : "password"}
-              value={draft.password}
-              maxLength={2000}
-              autoComplete="new-password"
-              required
-              onChange={(event) => change("password", event.target.value)}
-            />
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => setShowPassword(!showPassword)}
-            >
-              {showPassword ? "隐藏" : "显示"}
-            </button>
-          </span>
-        </label>
-        <details className="generator">
-          <summary>生成随机密码</summary>
-          <div className="generator-body">
-            <label className="field">
-              密码长度 <span className="generator-length">{length}</span>
-              <input
-                type="range"
-                min={8}
-                max={64}
-                value={length}
-                onChange={(event) => setLength(Number(event.target.value))}
-              />
-            </label>
-            <div className="generator-options">
-              {Object.entries(characterSets).map(([category]) => {
-                const key = categoriesFrom(category);
-                return (
-                  <label className="check-field" key={key}>
-                    <input
-                      type="checkbox"
-                      checked={categories.includes(key)}
+        <div className="drawer-scroll-area min-h-0 flex-1 overflow-y-auto">
+          <fieldset disabled={app.busy} className="editor-fields">
+            <EditorSection title="登录信息">
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="editor-name">
+                    <span>
+                      名称 <span aria-hidden="true">*</span>
+                    </span>
+                  </FieldLabel>
+                  <Input
+                    id="editor-name"
+                    value={draft.name}
+                    maxLength={200}
+                    required
+                    onChange={(event) => change("name", event.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="editor-username">
+                    用户名或邮箱
+                  </FieldLabel>
+                  <Input
+                    id="editor-username"
+                    value={draft.username}
+                    maxLength={500}
+                    autoComplete="off"
+                    onChange={(event) => change("username", event.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="editor-password">
+                    <span>
+                      密码 <span aria-hidden="true">*</span>
+                    </span>
+                  </FieldLabel>
+                  <span className="editor-password">
+                    <Input
+                      id="editor-password"
+                      type={showPassword ? "text" : "password"}
+                      value={draft.password}
+                      maxLength={2000}
+                      autoComplete="new-password"
+                      required
                       onChange={(event) =>
-                        setCategories(
-                          event.target.checked
-                            ? [...categories, key]
-                            : categories.filter((item) => item !== key),
-                        )
+                        change("password", event.target.value)
                       }
                     />
-                    {labels[key]}
-                  </label>
-                );
-              })}
-            </div>
-            <button
-              type="button"
-              className="button secondary"
-              onClick={() => {
-                try {
-                  change("password", generatePassword(length, categories));
-                  setError("");
-                } catch (problem) {
-                  setError(
-                    problem instanceof Error
-                      ? problem.message
-                      : "密码生成失败。",
-                  );
-                }
-              }}
-            >
-              <RefreshCw size={14} />
-              生成并填入
-            </button>
-          </div>
-        </details>
-        <label className="field">
-          网址
-          <input
-            value={draft.website}
-            maxLength={2000}
-            placeholder="https://example.com"
-            onChange={(event) => change("website", event.target.value)}
-          />
-        </label>
-        <label className="field">
-          文件夹
-          <select
-            value={draft.folderId ?? ""}
-            onChange={(event) => change("folderId", event.target.value || null)}
-          >
-            <option value="">未分类</option>
-            {data.folders.map((folder) => (
-              <option key={folder.id} value={folder.id}>
-                {folder.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="field">
-          <label htmlFor="record-notes">备注</label>
-          <textarea
-            id="record-notes"
-            rows={4}
-            value={draft.notes}
-            maxLength={10000}
-            onChange={(event) => change("notes", event.target.value)}
-          />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="absolute end-1 top-0.5"
+                      aria-label={
+                        showPassword ? "隐藏账号密码" : "显示账号密码"
+                      }
+                      aria-pressed={showPassword}
+                      onClick={() => setShowPassword(!showPassword)}
+                    >
+                      {showPassword ? (
+                        <EyeOff aria-hidden="true" />
+                      ) : (
+                        <Eye aria-hidden="true" />
+                      )}
+                    </Button>
+                  </span>
+                </Field>
+                <details className="generator">
+                  <summary>
+                    <KeyRound size={15} aria-hidden="true" />
+                    生成随机密码
+                    <ChevronDown size={15} aria-hidden="true" />
+                  </summary>
+                  <div className="generator-body">
+                    <label className="field">
+                      密码长度{" "}
+                      <span className="generator-length">{length}</span>
+                      <input
+                        type="range"
+                        min={8}
+                        max={64}
+                        value={length}
+                        onChange={(event) =>
+                          setLength(Number(event.target.value))
+                        }
+                      />
+                    </label>
+                    <div className="generator-options">
+                      {Object.entries(characterSets).map(([category]) => {
+                        const key = categoriesFrom(category);
+                        return (
+                          <label className="check-field" key={key}>
+                            <input
+                              type="checkbox"
+                              checked={categories.includes(key)}
+                              onChange={(event) =>
+                                setCategories(
+                                  event.target.checked
+                                    ? [...categories, key]
+                                    : categories.filter((item) => item !== key),
+                                )
+                              }
+                            />
+                            {labels[key]}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      className="button secondary"
+                      onClick={() => {
+                        try {
+                          change(
+                            "password",
+                            generatePassword(length, categories),
+                          );
+                          setError("");
+                        } catch (problem) {
+                          setError(
+                            problem instanceof Error
+                              ? problem.message
+                              : "密码生成失败。",
+                          );
+                        }
+                      }}
+                    >
+                      <RefreshCw size={14} />
+                      生成并填入
+                    </button>
+                  </div>
+                </details>
+              </FieldGroup>
+            </EditorSection>
+            <EditorSection title="账号详情">
+              <FieldGroup>
+                <Field>
+                  <FieldLabel htmlFor="editor-website">网址</FieldLabel>
+                  <Input
+                    id="editor-website"
+                    value={draft.website}
+                    maxLength={2000}
+                    placeholder="https://example.com"
+                    onChange={(event) => change("website", event.target.value)}
+                  />
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="editor-folder">文件夹</FieldLabel>
+                  <select
+                    id="editor-folder"
+                    value={draft.folderId ?? ""}
+                    onChange={(event) =>
+                      change("folderId", event.target.value || null)
+                    }
+                  >
+                    <option value="">未分类</option>
+                    {data.folders.map((folder) => (
+                      <option key={folder.id} value={folder.id}>
+                        {folder.name}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field>
+                  <FieldLabel htmlFor="record-notes">备注</FieldLabel>
+                  <textarea
+                    id="record-notes"
+                    rows={4}
+                    value={draft.notes}
+                    maxLength={10000}
+                    onChange={(event) => change("notes", event.target.value)}
+                  />
+                </Field>
+                <label className="editor-favorite">
+                  <input
+                    type="checkbox"
+                    checked={draft.favorite}
+                    onChange={(event) =>
+                      change("favorite", event.target.checked)
+                    }
+                  />
+                  加入收藏
+                </label>
+              </FieldGroup>
+            </EditorSection>
+          </fieldset>
+          {error ? (
+            <p className="form-error" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {conflict ? (
+            <section className="conflict-panel" aria-label="版本冲突">
+              <h2>此账号在另一设备上有新修改</h2>
+              <p>核对后选择一个版本。不会自动合并或覆盖。</p>
+              <div className="compare-grid">
+                <div>
+                  <h3>当前版本</h3>
+                  <p>{conflict.name}</p>
+                  <p>{conflict.username || "无用户名"}</p>
+                  <p>{conflict.website || "无网址"}</p>
+                  <p>
+                    文件夹{" "}
+                    {data.folders.find(
+                      (folder) => folder.id === conflict.folderId,
+                    )?.name ?? "未分类"}
+                  </p>
+                  <p>{conflict.favorite ? "已收藏" : "未收藏"}</p>
+                  <p>{conflict.notes || "无备注"}</p>
+                </div>
+                <div>
+                  <h3>我的修改</h3>
+                  <p>{draft.name}</p>
+                  <p>{draft.username || "无用户名"}</p>
+                  <p>{draft.website || "无网址"}</p>
+                  <p>
+                    文件夹{" "}
+                    {data.folders.find((folder) => folder.id === draft.folderId)
+                      ?.name ?? "未分类"}
+                  </p>
+                  <p>{draft.favorite ? "已收藏" : "未收藏"}</p>
+                  <p>{draft.notes || "无备注"}</p>
+                </div>
+              </div>
+              <details>
+                <summary>查看两个版本的密码</summary>
+                <p>
+                  当前版本 <code>{conflict.password}</code>
+                </p>
+                <p>
+                  我的修改 <code>{draft.password}</code>
+                </p>
+              </details>
+              <div className="button-row">
+                <button
+                  type="button"
+                  className="button secondary"
+                  disabled={app.busy}
+                  onClick={() => {
+                    app.updateData(app.service.snapshot());
+                    allowNavigation.current = true;
+                    onDone(id);
+                    app.setNotice("已使用当前版本。");
+                  }}
+                >
+                  使用当前版本
+                </button>
+                <button
+                  type="button"
+                  className="button primary"
+                  disabled={app.busy}
+                  onClick={() => void save(conflict.revision)}
+                >
+                  保留我的修改
+                </button>
+              </div>
+            </section>
+          ) : null}
         </div>
-        <label className="check-field">
-          <input
-            type="checkbox"
-            checked={draft.favorite}
-            onChange={(event) => change("favorite", event.target.checked)}
-          />
-          加入收藏
-        </label>
-        {error ? (
-          <p className="form-error" role="alert">
-            {error}
-          </p>
-        ) : null}
-        {conflict ? (
-          <section className="conflict-panel" aria-label="版本冲突">
-            <h2>此账号在另一设备上有新修改</h2>
-            <p>核对后选择一个版本。不会自动合并或覆盖。</p>
-            <div className="compare-grid">
-              <div>
-                <h3>当前版本</h3>
-                <p>{conflict.name}</p>
-                <p>{conflict.username || "无用户名"}</p>
-                <p>{conflict.website || "无网址"}</p>
-                <p>
-                  文件夹{" "}
-                  {data.folders.find(
-                    (folder) => folder.id === conflict.folderId,
-                  )?.name ?? "未分类"}
-                </p>
-                <p>{conflict.favorite ? "已收藏" : "未收藏"}</p>
-                <p>{conflict.notes || "无备注"}</p>
-              </div>
-              <div>
-                <h3>我的修改</h3>
-                <p>{draft.name}</p>
-                <p>{draft.username || "无用户名"}</p>
-                <p>{draft.website || "无网址"}</p>
-                <p>
-                  文件夹{" "}
-                  {data.folders.find((folder) => folder.id === draft.folderId)
-                    ?.name ?? "未分类"}
-                </p>
-                <p>{draft.favorite ? "已收藏" : "未收藏"}</p>
-                <p>{draft.notes || "无备注"}</p>
-              </div>
-            </div>
-            <details>
-              <summary>查看两个版本的密码</summary>
-              <p>
-                当前版本 <code>{conflict.password}</code>
-              </p>
-              <p>
-                我的修改 <code>{draft.password}</code>
-              </p>
-            </details>
-            <div className="button-row">
-              <button
-                type="button"
-                className="button secondary"
-                disabled={app.busy}
-                onClick={() => {
-                  app.updateData(app.service.snapshot());
-                  allowNavigation.current = true;
-                  onDone(id);
-                  app.setNotice("已使用当前版本。");
-                }}
-              >
-                使用当前版本
-              </button>
-              <button
-                type="button"
-                className="button primary"
-                disabled={app.busy}
-                onClick={() => void save(conflict.revision)}
-              >
-                保留我的修改
-              </button>
-            </div>
-          </section>
-        ) : (
-          <div className="form-footer">
-            <span>
-              {app.busy ? "正在保存…" : dirty ? "有未保存的修改" : "尚未修改"}
-            </span>
-            <div className="button-row">
-              <button
-                type="button"
-                className="button secondary"
-                onClick={() => onDone(record?.id)}
-              >
-                <X size={14} />
-                取消
-              </button>
-              <button
-                type="submit"
-                className="button primary"
-                disabled={app.busy}
-              >
-                <Save size={14} />
-                {app.busy ? "保存中…" : "保存账号"}
-              </button>
-            </div>
-          </div>
-        )}
+        <EditorFooter
+          busy={app.busy}
+          label="保存账号"
+          status={dirty ? "有未保存的修改" : undefined}
+        />
       </form>
-      {blocker.state === "blocked" ? (
-        <ConfirmDialog
-          title="放弃未保存的修改？"
-          confirm="放弃修改"
-          onConfirm={() => {
-            app.cancelPending();
-            blocker.proceed();
-          }}
-          onClose={() => blocker.reset()}
-        >
-          <p>离开后，此表单中尚未保存的修改将丢失。</p>
-        </ConfirmDialog>
-      ) : null}
-    </section>
+    </>
   );
 }
 

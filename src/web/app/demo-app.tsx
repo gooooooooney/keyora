@@ -5,7 +5,6 @@ import {
   Moon,
   RotateCcw,
   Sun,
-  X,
 } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
 import {
@@ -17,6 +16,8 @@ import {
 import { SCENARIOS } from "../../adapters/demo/seed";
 import { AuthScreen } from "../features/auth";
 import { useDemoSession } from "../session/use-demo-session";
+import { LoadingState } from "../ui/loading-state";
+import { useNoticeToast } from "../ui/sonner";
 
 const Workspace = lazy(async () => ({
   default: (await import("../features/workspace")).Workspace,
@@ -24,6 +25,7 @@ const Workspace = lazy(async () => ({
 
 function DemoRoot() {
   const app = useDemoSession();
+  useNoticeToast(app.notice);
   const navigate = useNavigate();
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -146,21 +148,8 @@ function DemoRoot() {
           )}
         </div>
       </header>
-      {app.notice ? (
-        <div className="notice" role="status">
-          <span>{app.notice}</span>
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="关闭提示"
-            onClick={() => app.setNotice("")}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      ) : null}
       {app.phase.kind === "unlocked" ? (
-        <Suspense fallback={<p role="status">正在加载密码库…</p>}>
+        <Suspense fallback={<LoadingState label="正在加载密码库…" />}>
           <Workspace app={app} />
         </Suspense>
       ) : (

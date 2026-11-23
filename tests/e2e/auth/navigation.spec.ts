@@ -76,7 +76,9 @@ test("password mismatch is beside confirmation and sends no password change requ
   await confirmation.fill("fictional-new-password");
   await expect(confirmation).not.toHaveAttribute("aria-invalid", "true");
   await page.getByRole("button", { name: "更新登录密码" }).click();
-  await expect(page.getByRole("status")).toContainText("登录密码已更新");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "登录密码已更新",
+  );
   expect(changes).toBe(1);
 });
 

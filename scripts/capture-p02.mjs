@@ -14,7 +14,7 @@ try {
   await page.goto(`${base}/vault`);
   await page.screenshot({ path: `${directory}/unlock.png`, fullPage: true });
   await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
-  await page.getByRole("link", { name: /个人邮箱/ }).click();
+  await page.getByRole("link", { name: /^个人邮箱/ }).click();
   await page.screenshot({
     path: `${directory}/desktop-light.png`,
     fullPage: true,
@@ -27,7 +27,7 @@ try {
   });
   await page.waitForTimeout(2500);
   await page.getByRole("button", { name: "切换浅色主题" }).click();
-  await page.getByRole("link", { name: "新增账号", exact: true }).click();
+  await page.getByRole("button", { name: "新增账号", exact: true }).click();
   await page.getByLabel(/^名称/).fill("演示新账号");
   await page
     .getByLabel("用户名或邮箱", { exact: true })
@@ -56,7 +56,7 @@ try {
     page.getByRole("heading", { name: "演示新账号", exact: true }),
   ).toBeVisible();
   await page.waitForTimeout(3000);
-  await page.getByRole("link", { name: "编辑账号", exact: true }).click();
+  await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page
     .getByLabel("备注", { exact: true })
     .fill("我的修改，等待冲突核对。");
@@ -99,12 +99,12 @@ try {
   const screen = await mobile.newPage();
   await screen.goto(`${base}/vault`);
   await screen.getByRole("button", { name: "解锁密码库", exact: true }).click();
-  await expect(screen.getByRole("link", { name: /个人邮箱/ })).toBeVisible();
+  await expect(screen.getByRole("link", { name: /^个人邮箱/ })).toBeVisible();
   await screen.screenshot({
     path: `${directory}/mobile-list.png`,
     fullPage: true,
   });
-  await screen.getByRole("link", { name: /个人邮箱/ }).click();
+  await screen.getByRole("link", { name: /^个人邮箱/ }).click();
   await expect(screen.getByRole("region", { name: "账号详情" })).toBeVisible();
   await screen.screenshot({
     path: `${directory}/mobile-detail.png`,

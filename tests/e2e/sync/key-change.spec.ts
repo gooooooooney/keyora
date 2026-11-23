@@ -161,7 +161,9 @@ test("recovers the vault with account reauthentication and rejects an older key 
     await page.getByRole("button", { name: "解锁密码库", exact: true }).click();
   }
   await unlockWith(p05Master);
-  await expect(page.getByRole("status")).toContainText("主密码不正确");
+  await expect(page.locator("[data-sonner-toast]")).toContainText(
+    "主密码不正确",
+  );
   await unlockWith(nextMaster);
   await selectRecord(page, "可恢复的虚构账号");
 

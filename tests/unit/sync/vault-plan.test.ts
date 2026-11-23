@@ -73,6 +73,36 @@ function snapshot(data: VaultData, vaultRevision = 7) {
     ),
   });
 }
+it("renames only the folder object and rejects a stale folder revision", () => {
+  const data: VaultData = {
+    folders: [{ id: "folder-unit", name: "工作" }],
+    records: [record("record-unit")],
+  };
+  const header = snapshot(data);
+  const intent = {
+    kind: "rename-folder",
+    id: objectIdSchema.parse("folder-unit"),
+    name: "团队",
+    baseRevision: 2,
+    baseGenerationId: header.generationId,
+  } as const;
+  const plan = planVaultIntent(data, header, intent, now);
+  expect(plan.data.records).toEqual(data.records);
+  expect(plan.puts).toMatchObject([
+    {
+      kind: "folder",
+      id: intent.id,
+      expectedRevision: 2,
+      revision: 3,
+      value: { id: intent.id, name: "团队" },
+    },
+  ]);
+  expect(plan.deletes).toEqual([]);
+  expect(() =>
+    planVaultIntent(data, header, { ...intent, baseRevision: 1 }, now),
+  ).toThrow(DraftConflict);
+});
+
 it("plans one atomic folder removal with all 1000 active and trashed references uncategorized", () => {
   const data: VaultData = {
     folders: [{ id: "folder-unit", name: "工作" }],

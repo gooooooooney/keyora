@@ -77,6 +77,21 @@ export function planVaultIntent(
     case "create-folder":
       folders.push({ id: crypto.randomUUID(), name: intent.name });
       break;
+    case "rename-folder": {
+      const current = snapshot.objects.find(
+        (object) => object.objectId === intent.id && object.kind === "folder",
+      );
+      if (
+        intent.baseGenerationId !== snapshot.generationId ||
+        current?.revision !== intent.baseRevision ||
+        !folders.some((folder) => folder.id === intent.id)
+      )
+        throw new DraftConflict();
+      folders = folders.map((folder) =>
+        folder.id === intent.id ? { ...folder, name: intent.name } : folder,
+      );
+      break;
+    }
     case "delete-folder":
       if (
         snapshot.vaultRevision !== intent.baseVaultRevision ||

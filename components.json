@@ -11,11 +11,15 @@
     "prefix": ""
   },
   "iconLibrary": "lucide",
+  "rtl": false,
   "aliases": {
     "components": "@/web",
     "utils": "@/web/ui/cn",
     "ui": "@/web/ui",
     "lib": "@/web/lib",
     "hooks": "@/web/hooks"
-  }
+  },
+  "menuColor": "default",
+  "menuAccent": "subtle",
+  "registries": {}
 }

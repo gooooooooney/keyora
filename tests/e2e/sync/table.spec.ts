@@ -1,4 +1,4 @@
-import { expect, refresh, seedRecords, setup, test } from "./helpers";
+import { category, expect, refresh, seedRecords, setup, test } from "./helpers";
 
 test("table pages, masks passwords, and edits an account from its row", async ({
   page,
@@ -7,13 +7,13 @@ test("table pages, masks passwords, and edits an account from its row", async ({
   await setup(page, member);
   const { records } = await seedRecords(page, 22, { folder: true });
   await refresh(page);
-  await page.getByRole("button", { name: "关闭密码库提示" }).click();
   const table = page.getByRole("table", { name: "账号表格" });
   await expect(table.getByRole("row")).toHaveCount(21);
   await expect(
     table.getByText(records[0].password, { exact: true }),
   ).toHaveCount(0);
   const sort = table.getByRole("button", { name: "账号", exact: true });
+  await expect(sort).toHaveCSS("border-top-width", "0px");
   await sort.click();
   await expect(table.getByRole("columnheader").first()).toHaveAttribute(
     "aria-sort",
@@ -47,8 +47,20 @@ test("table pages, masks passwords, and edits an account from its row", async ({
   await table
     .getByRole("button", { name: `编辑 ${name}`, exact: true })
     .click();
-  await expect(page.getByRole("heading", { name: "编辑账号" })).toBeVisible();
-  await page.getByLabel("名称", { exact: true }).fill("表格中编辑的账号");
+  const drawer = page.getByRole("dialog", { name: "编辑账号" });
+  await expect(drawer).toBeVisible();
+  const desktop = await page.evaluate(
+    () => matchMedia("(min-width: 768px)").matches,
+  );
+  await expect(drawer).toHaveAttribute(
+    "data-swipe-direction",
+    desktop ? "right" : "down",
+  );
+  await expect(drawer).toHaveCSS(desktop ? "right" : "bottom", "0px");
+  await expect(drawer.locator("fieldset")).toHaveCSS("border-top-width", "0px");
+  await expect(drawer.getByText("登录信息", { exact: true })).toBeVisible();
+  await expect(drawer.getByText("账号详情", { exact: true })).toBeVisible();
+  await drawer.getByLabel("名称", { exact: true }).fill("表格中编辑的账号");
   await page.getByRole("button", { name: "保存账号" }).click();
   await expect(page.getByRole("heading", { name: "编辑账号" })).toHaveCount(0);
   await page.getByRole("button", { name: "返回账号列表" }).click();
@@ -57,4 +69,21 @@ test("table pages, masks passwords, and edits an account from its row", async ({
   await expect(
     table.getByText("表格中编辑的账号", { exact: true }),
   ).toBeVisible();
+
+  const renamed = "表格中编辑的账号";
+  await table.getByRole("button", { name: `${renamed} 的更多操作` }).click();
+  await page.getByRole("menuitem", { name: "移至回收站" }).click();
+  await expect(table.getByText(renamed, { exact: true })).toHaveCount(0);
+
+  await category(page, "trash");
+  await table.getByRole("button", { name: `${renamed} 的更多操作` }).click();
+  await expect(page.getByRole("menuitem", { name: "查看详情" })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "移至回收站" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("menuitem", { name: "永久删除", exact: true }).click();
+  const purge = page.getByRole("dialog", { name: "永久删除账号？" });
+  await purge.getByRole("button", { name: "永久删除", exact: true }).click();
+  await expect(purge).toBeHidden();
+  await expect(table.getByText(renamed, { exact: true })).toHaveCount(0);
 });

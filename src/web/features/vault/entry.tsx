@@ -1,6 +1,7 @@
 import { LockKeyhole } from "lucide-react";
 import { useState } from "react";
 import type { VaultController } from "../../session/use-vault-session";
+import { LoadingState } from "../../ui/loading-state";
 import { VaultKeyChange } from "./key-change";
 
 export function VaultEntry({ app }: { app: VaultController }) {
@@ -10,34 +11,31 @@ export function VaultEntry({ app }: { app: VaultController }) {
   const [suffix, setSuffix] = useState("");
   const { view } = app;
   if (view.kind === "open") return null;
+  if (view.kind === "checking") return <LoadingState label="正在读取密码库…" />;
   const setup = view.kind === "absent";
   return (
     <section className="vault-entry" aria-labelledby="vault-entry-title">
       <LockKeyhole size={28} aria-hidden="true" />
       <h1 id="vault-entry-title">
-        {view.kind === "checking"
-          ? "正在读取密码库…"
-          : view.kind === "unavailable"
-            ? "暂时无法读取密码库"
-            : view.kind === "recovery"
-              ? "保存恢复密钥"
-              : setup
-                ? "创建密码库"
-                : "密码库已锁定"}
+        {view.kind === "unavailable"
+          ? "暂时无法读取密码库"
+          : view.kind === "recovery"
+            ? "保存恢复密钥"
+            : setup
+              ? "创建密码库"
+              : "密码库已锁定"}
       </h1>
-      {view.kind === "checking" || view.kind === "unavailable" ? (
+      {view.kind === "unavailable" ? (
         <>
           <p>账户已登录。请保持连接，密码库中的内容只在解锁后显示。</p>
-          {view.kind === "unavailable" && (
-            <button
-              className="button primary"
-              type="button"
-              disabled={app.busy}
-              onClick={() => void app.perform({ kind: "inspect" })}
-            >
-              重新读取密码库
-            </button>
-          )}
+          <button
+            className="button primary"
+            type="button"
+            disabled={app.busy}
+            onClick={() => void app.perform({ kind: "inspect" })}
+          >
+            重新读取密码库
+          </button>
         </>
       ) : view.kind === "recovery" ? (
         <>

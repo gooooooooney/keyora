@@ -9,6 +9,8 @@ import {
   CardTitle,
 } from "../../ui/card";
 
+import { useNoticeToast } from "../../ui/sonner";
+
 export function AccountSecurity({
   onSessionChanged,
 }: {
@@ -20,6 +22,7 @@ export function AccountSecurity({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useNoticeToast(notice);
   const mismatch = confirmation.length > 0 && newPassword !== confirmation;
   async function submit() {
     if (mismatch) return;
@@ -128,7 +131,6 @@ export function AccountSecurity({
               {error}
             </p>
           )}
-          {notice && <p role="status">{notice}</p>}
           <button
             className="button primary"
             type="submit"

@@ -210,7 +210,14 @@ test("two devices keep the editor base through refresh and require an explicit c
       .getByLabel("名称", { exact: true })
       .fill("另一设备已保存");
     await saveRecord(device.page);
-    await refresh(page);
+    // 编辑器打开时页头按钮不可达，改用焦点触发的后台同步感知远端变化
+    const synced = page.waitForResponse(
+      (item) =>
+        new URL(item.url()).pathname === "/api/v1/vault" &&
+        item.request().method() === "GET",
+    );
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    expect((await synced).status()).toBe(200);
     await expect(page.getByLabel("名称", { exact: true })).toHaveValue(
       "我的未提交名称",
     );
@@ -221,7 +228,9 @@ test("two devices keep the editor base through refresh and require an explicit c
       page.getByRole("button", { name: "保存账号", exact: true }),
     ).toBeDisabled();
     await expect(
-      page.getByText("另一设备已保存", { exact: true }),
+      page
+        .getByRole("region", { name: "修改冲突", exact: true })
+        .getByText("另一设备已保存", { exact: true }),
     ).toBeVisible();
     await expect(page.getByLabel("名称", { exact: true })).toHaveValue(
       "我的未提交名称",
@@ -349,6 +358,11 @@ test("offline and failed focus checks preserve a draft until lock clears it", as
     "断网时的秘密草稿",
   );
   await evidence(page, info.project.name, "offline-draft");
+  await page.getByRole("button", { name: "取消编辑", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "放弃未保存的修改？" })
+    .getByRole("button", { name: "放弃修改", exact: true })
+    .click();
   await page.getByRole("button", { name: "锁定", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "密码库已锁定" }),
@@ -423,8 +437,9 @@ test("folders and trash restore, permanently delete and clean expired records", 
   await refresh(page);
   await selectRecord(page, seeded.records[0].name);
   await page
-    .getByRole("button", { name: "删除文件夹 虚构批量文件夹", exact: true })
+    .getByRole("button", { name: "虚构批量文件夹 的文件夹操作", exact: true })
     .click();
+  await page.getByRole("menuitem", { name: "删除文件夹", exact: true }).click();
   const folderDialog = page.getByRole("dialog");
   await folderDialog
     .getByRole("button", { name: "删除文件夹", exact: true })
@@ -531,13 +546,17 @@ test("navigation, reload, cross-tab, idle and session revocation obey locking", 
   await selectRecord(page, "锁定规则账号");
   await page.getByRole("button", { name: "编辑账号", exact: true }).click();
   await page.getByLabel("名称", { exact: true }).fill("导航草稿");
+  await page.getByRole("button", { name: "取消编辑", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "放弃未保存的修改？" })
+    .getByRole("button", { name: "放弃修改", exact: true })
+    .click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: "账户安全", exact: true }).click();
   await expect(page).toHaveURL(/\/account\/security$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: "密码库", exact: true }).click();
-  await expect(page.getByLabel("名称", { exact: true })).toHaveValue(
-    "导航草稿",
-  );
+  await expect(page.getByLabel("名称", { exact: true })).toHaveCount(0);
   await page.reload();
   await unlock(page);
   const tab = await page.context().newPage();
@@ -733,9 +752,13 @@ test("an admitted save blocks category changes until acknowledgement without sta
     const mobileCategory = page.getByLabel("手机分类", { exact: true });
     if (await mobileCategory.isVisible())
       await expect(mobileCategory).toBeDisabled();
+    // Drawer 打开时侧边栏被 aria-hidden，改用 CSS 定位读取禁用状态
     else
       await expect(
-        page.getByRole("button", { name: /^回收站/ }).first(),
+        page
+          .locator(".vault-scopes button")
+          .filter({ hasText: "回收站" })
+          .first(),
       ).toBeDisabled();
     await expect(page.getByLabel("名称", { exact: true })).toHaveValue(
       "已经提交但迟到的内容",
@@ -743,7 +766,7 @@ test("an admitted save blocks category changes until acknowledgement without sta
     await expect(
       page.getByRole("heading", { name: "编辑账号", exact: true }),
     ).toBeVisible();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("dialog")).toHaveCount(1);
     release();
     await expect(
       page.getByRole("button", { name: "刷新密码库", exact: true }),
@@ -777,20 +800,54 @@ test("an admitted save blocks category changes until acknowledgement without sta
   }
 });
 
-test("a typed folder draft survives header navigation", async ({
+test("a typed folder draft survives background sync before creation", async ({
   page,
   member,
 }) => {
   await setup(page, member);
   await page.getByRole("button", { name: "新增文件夹", exact: true }).click();
+  const creation = page.getByRole("dialog", { name: "新建文件夹" });
+  const desktop = await page.evaluate(
+    () => matchMedia("(min-width: 768px)").matches,
+  );
+  const direction = desktop ? "right" : "down";
+  await expect(creation).toHaveAttribute("data-swipe-direction", direction);
+
   const name = page.getByLabel("文件夹名称", { exact: true });
   await name.fill("虚构未保存的文件夹");
-  await page.getByRole("link", { name: "账户安全", exact: true }).click();
-  await expect(page).toHaveURL(/\/account\/security$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await page.getByRole("link", { name: "密码库", exact: true }).click();
+  const response = page.waitForResponse(
+    (item) =>
+      new URL(item.url()).pathname === "/api/v1/vault" &&
+      item.request().method() === "GET",
+  );
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  expect((await response).status()).toBe(200);
   await expect(page.getByLabel("文件夹名称", { exact: true })).toHaveValue(
     "虚构未保存的文件夹",
   );
-  expect((await snapshot(page))?.objects).toHaveLength(0);
+  await page.getByRole("button", { name: "创建文件夹", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "虚构未保存的文件夹", exact: true }),
+  ).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  await page
+    .getByRole("button", { name: "虚构未保存的文件夹 的文件夹操作" })
+    .click();
+  await page.getByRole("menuitem", { name: "编辑文件夹" }).click();
+  const editor = page.getByRole("dialog", { name: "编辑文件夹" });
+  await expect(editor).toHaveAttribute("data-swipe-direction", direction);
+  await expect(editor.getByLabel("文件夹名称")).toHaveValue(
+    "虚构未保存的文件夹",
+  );
+  await editor.getByLabel("文件夹名称").fill("已更名的虚构文件夹");
+  await editor.getByRole("button", { name: "保存修改" }).click();
+  await expect(editor).toBeHidden();
+  await refresh(page);
+  await expect(
+    page.getByRole("button", { name: "已更名的虚构文件夹", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "虚构未保存的文件夹", exact: true }),
+  ).toHaveCount(0);
 });
