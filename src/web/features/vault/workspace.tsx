@@ -41,6 +41,7 @@ import { ConfirmDialog } from "../shared";
 import { VaultAccountDeletion } from "./account-deletion";
 import { VaultBackupExport } from "./backup-export";
 import { VaultBackupRestore } from "./backup-restore";
+import { VaultBrowserImport } from "./browser-import";
 import { type EditorState, VaultRecordEditor } from "./editor";
 import { VaultEntry } from "./entry";
 import { VaultKeyChange } from "./key-change";
@@ -556,6 +557,10 @@ function VaultWorkspace({
               disabled={unknown || editor !== null || folderName.length > 0}
             />
             <VaultBackupExport app={app} />
+            <VaultBrowserImport
+              app={app}
+              disabled={unknown || editor !== null || folderName.length > 0}
+            />
             <VaultBackupRestore
               app={app}
               editing={editor !== null || folderName.length > 0}

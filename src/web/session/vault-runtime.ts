@@ -267,10 +267,11 @@ export function createVaultRuntime(
   async function apply(
     intent: Extract<VaultTask, { kind: "apply" }>["intent"],
   ) {
-    if (!key || !snapshot || !data)
-      throw new VaultRuntimeError("locked", "请先解锁密码库。");
     if (pending)
       throw new VaultRuntimeError("unknown", "请先确认上一次保存结果。");
+    if (key && intent.kind === "import-browser-csv") await load();
+    if (!key || !snapshot || !data)
+      throw new VaultRuntimeError("locked", "请先解锁密码库。");
     let plan: ReturnType<typeof planVaultIntent>;
     try {
       plan = planVaultIntent(data, snapshot, intent, clock());
@@ -278,7 +279,9 @@ export function createVaultRuntime(
       if (error instanceof DraftConflict) throw error;
       throw new VaultRuntimeError(
         "invalid",
-        "请检查名称、密码和文件夹后重试。",
+        intent.kind === "import-browser-csv"
+          ? "导入会超过密码库的账号上限，请减少导入条数后重试。"
+          : "请检查名称、密码和文件夹后重试。",
       );
     }
     if (plan.puts.length + plan.deletes.length === 0) return;

@@ -6,6 +6,10 @@ import {
   vaultIdSchema,
 } from "../core/crypto/protocol";
 import {
+  browserCredentialSchema,
+  MAX_BROWSER_CSV_RECORDS,
+} from "../core/domain/browser-csv";
+import {
   folderSchema,
   recordSchema,
   vaultDataSchema,
@@ -58,6 +62,15 @@ export const vaultIntentSchema = z.discriminatedUnion("kind", [
       baseVaultRevision: z.number().int().nonnegative(),
     })
     .strict(),
+  z.strictObject({
+    kind: z.literal("import-browser-csv"),
+    credentials: z
+      .array(browserCredentialSchema)
+      .min(1)
+      .max(MAX_BROWSER_CSV_RECORDS),
+    baseGenerationId: generationIdSchema,
+    baseKeyRevision: z.number().int().positive(),
+  }),
   z.object({ kind: z.literal("clean-expired") }).strict(),
 ]);
 export type VaultIntent = z.infer<typeof vaultIntentSchema>;

@@ -44,6 +44,36 @@ export function planVaultIntent(
       records = [...records.filter((item) => item.id !== intent.id), record];
       break;
     }
+    case "import-browser-csv": {
+      if (
+        intent.baseGenerationId !== snapshot.generationId ||
+        intent.baseKeyRevision !== snapshot.keyRevision
+      )
+        throw new DraftConflict();
+
+      const credentialKey = (
+        record: Pick<VaultRecord, "website" | "username" | "password">,
+      ) => JSON.stringify([record.website, record.username, record.password]);
+      const seen = new Set(
+        records
+          .filter((record) => record.deletedAt === null)
+          .map(credentialKey),
+      );
+      for (const credential of intent.credentials) {
+        const identity = credentialKey(credential);
+        if (seen.has(identity)) continue;
+        seen.add(identity);
+        records.push({
+          ...credential,
+          id: crypto.randomUUID(),
+          revision: 1,
+          deletedAt: null,
+          folderId: null,
+          favorite: false,
+        });
+      }
+      break;
+    }
     case "favorite":
     case "trash":
     case "restore":
