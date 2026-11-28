@@ -31,7 +31,11 @@
     "deploy:p04": "pnpm build:p04:deploy && wrangler deploy --config dist/keyora_p04/wrangler.json",
     "test:e2e:sync": "node scripts/verify-p05.mjs",
     "test:e2e:sync:perf": "KEYORA_P05_PERF=1 node scripts/verify-p05.mjs --project chromium --grep performance",
-    "test:e2e:sync:record": "KEYORA_P05_RECORD=1 node scripts/verify-p05.mjs --project chromium --grep \"review recording\""
+    "test:e2e:sync:record": "KEYORA_P05_RECORD=1 node scripts/verify-p05.mjs --project chromium --grep \"review recording\"",
+    "mobile:start": "pnpm --filter @keyora/mobile start",
+    "mobile:ios": "pnpm --filter @keyora/mobile ios",
+    "mobile:android": "pnpm --filter @keyora/mobile android",
+    "mobile:typecheck": "pnpm --filter @keyora/mobile typecheck"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
@@ -51,6 +55,7 @@
     "lucide-react": "1.69.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-dropzone": "^20.2.1",
     "react-hook-form": "7.92.0",
     "react-router": "8.5.1",
     "shadcn": "^4.23.0",

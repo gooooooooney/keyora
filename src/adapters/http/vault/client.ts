@@ -37,8 +37,22 @@ export class VaultHttpError extends Error {
     super(message);
   }
 }
+export type VaultTransportOptions = {
+  request?: typeof fetch;
+  baseUrl?: string;
+  credentials?: RequestCredentials;
+  getHeaders?: () => Record<string, string> | Promise<Record<string, string>>;
+};
 export type VaultTransport = ReturnType<typeof createVaultTransport>;
-export function createVaultTransport(request: typeof fetch = fetch) {
+export function createVaultTransport(
+  input: typeof fetch | VaultTransportOptions = fetch,
+) {
+  const options: VaultTransportOptions =
+    typeof input === "function" ? { request: input } : input;
+  const request = options.request ?? fetch;
+  const baseUrl = (options.baseUrl ?? "").replace(/\/+$/, "");
+  const credentials = options.credentials ?? "same-origin";
+
   async function read(
     path: string,
     body?: object,
@@ -48,17 +62,17 @@ export function createVaultTransport(request: typeof fetch = fetch) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await request(`${base}${path}`, {
+      const extraHeaders = options.getHeaders ? await options.getHeaders() : {};
+      const response = await request(`${baseUrl}${base}${path}`, {
         method,
-        credentials: "same-origin",
+        credentials,
         cache: "no-store",
         signal: controller.signal,
-        ...(body
-          ? {
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(body),
-            }
-          : {}),
+        headers: {
+          ...extraHeaders,
+          ...(body ? { "Content-Type": "application/json" } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
       });
       if (response.ok)
         return { status: response.status, value: await response.json() };

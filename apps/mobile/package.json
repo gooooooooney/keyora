@@ -1,0 +1,36 @@
+{
+  "name": "@keyora/mobile",
+  "version": "0.1.0",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo run:ios",
+    "android": "expo run:android",
+    "typecheck": "tsc --noEmit",
+    "eas:preview:android": "eas build --platform android --profile preview",
+    "eas:preview:ios": "eas build --platform ios --profile preview",
+    "eas:production": "eas build --platform all --profile production"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "15.1.1",
+    "@noble/ciphers": "2.4.0",
+    "@noble/hashes": "2.4.0",
+    "expo": "58.1.0",
+    "expo-clipboard": "58.0.4",
+    "expo-crypto": "58.0.9",
+    "expo-local-authentication": "58.0.3",
+    "expo-screen-capture": "58.0.6",
+    "expo-secure-store": "58.0.3",
+    "expo-status-bar": "58.0.5",
+    "react": "19.3.1",
+    "react-native": "0.88.1",
+    "react-native-safe-area-context": "5.11.1",
+    "zod": "4.6.7",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}

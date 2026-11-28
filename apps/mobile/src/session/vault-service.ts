@@ -1,0 +1,523 @@
+import {
+  createVaultTransport,
+  VaultHttpError,
+} from "@keyora/adapters/http/vault/client";
+import {
+  type AccountVault,
+  type CommittedRequest,
+  type CreateVault,
+  createVaultSchema,
+  type ObjectBatch,
+  type ObjectBatchChange,
+  objectBatchSchema,
+  VAULT_LIMITS,
+} from "@keyora/contracts/vault";
+import type { VaultIntent, VaultView } from "@keyora/contracts/vault-worker";
+import {
+  decodeUtf8,
+  encodeBase64Url,
+  encodeUtf8,
+} from "@keyora/core/crypto/encoding";
+import type { CryptoEngine } from "@keyora/core/crypto/engine";
+import { vaultIdSchema } from "@keyora/core/crypto/protocol";
+import {
+  folderSchema,
+  RETENTION_MS,
+  recordSchema,
+  type VaultData,
+  vaultDataSchema,
+} from "@keyora/core/domain/vault";
+import { DraftConflict, planVaultIntent } from "@keyora/core/sync/plan";
+
+type PendingWrite =
+  | { kind: "create"; command: CreateVault }
+  | { kind: "batch"; command: ObjectBatch };
+
+export type MobileVaultErrorCode =
+  | "invalid"
+  | "locked"
+  | "conflict"
+  | "capacity"
+  | "expired"
+  | "unavailable"
+  | "integrity"
+  | "unknown";
+
+export class MobileVaultError extends Error {
+  constructor(
+    readonly code: MobileVaultErrorCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+export function createMobileVaultService(options: {
+  baseUrl: string;
+  getToken: () => string | null;
+  crypto: CryptoEngine;
+  clock?: () => number;
+}) {
+  const clock = options.clock ?? Date.now;
+  const transport = createVaultTransport({
+    baseUrl: options.baseUrl,
+    credentials: "omit",
+    getHeaders: () => {
+      const token = options.getToken();
+      return {
+        "x-keyora-client": "mobile",
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      };
+    },
+  });
+
+  let key: Uint8Array | null = null;
+  let snapshot: AccountVault | null | undefined;
+  let data: VaultData | null = null;
+  let recoveryKey = "";
+  let prepared: CreateVault | null = null;
+  let pending: PendingWrite | null = null;
+  let epoch = 0;
+
+  function assertEpoch(currentEpoch: number) {
+    if (epoch !== currentEpoch) {
+      throw new MobileVaultError("locked", "密码库已锁定。");
+    }
+  }
+
+  function clearSecrets() {
+    epoch += 1;
+    key?.fill(0);
+    key = null;
+    data = null;
+    recoveryKey = "";
+    prepared = null;
+    pending = null;
+  }
+
+  function view(): VaultView {
+    if (recoveryKey) {
+      return {
+        kind: "recovery",
+        recoveryKey,
+        write: pending ? "unknown" : "idle",
+      };
+    }
+    if (data && snapshot && key) {
+      return {
+        kind: "open",
+        data,
+        vaultId: snapshot.vaultId,
+        generationId: snapshot.generationId,
+        keyRevision: snapshot.keyRevision,
+        vaultRevision: snapshot.vaultRevision,
+        objectRevisions: snapshot.objects.map((object) => ({
+          id: object.objectId,
+          kind: object.kind,
+          revision: object.revision,
+        })),
+        write: pending ? "unknown" : "idle",
+      };
+    }
+    return { kind: snapshot === null ? "absent" : "locked" };
+  }
+
+  async function decode(
+    next: AccountVault,
+    activeEpoch: number,
+  ): Promise<VaultData> {
+    if (!key) throw new MobileVaultError("locked", "请先解锁密码库。");
+    const libraryKey = key;
+    const decoded = await Promise.all(
+      next.objects.map(async (object) => {
+        const rawText = decodeUtf8(
+          await options.crypto.decryptObject(libraryKey, object),
+        );
+        assertEpoch(activeEpoch);
+        const value: unknown = JSON.parse(rawText);
+        if (object.kind === "record") {
+          const record = recordSchema.strict().parse(value);
+          if (
+            record.id !== object.objectId ||
+            record.revision !== object.revision
+          ) {
+            throw new Error("Invalid record identity.");
+          }
+          const metadata = next.trash.find(
+            (item) => item.objectId === object.objectId,
+          );
+          if (
+            record.deletedAt === null
+              ? Boolean(metadata)
+              : !metadata ||
+                metadata.deletedAt !== record.deletedAt ||
+                metadata.purgeAt !== record.deletedAt + RETENTION_MS
+          ) {
+            throw new Error("Invalid trash state.");
+          }
+          return { kind: "record" as const, value: record };
+        }
+        const folder = folderSchema.strict().parse(value);
+        if (folder.id !== object.objectId) {
+          throw new Error("Invalid folder identity.");
+        }
+        return { kind: "folder" as const, value: folder };
+      }),
+    );
+    assertEpoch(activeEpoch);
+    if (new Set(decoded.map((item) => item.value.id)).size !== decoded.length) {
+      throw new Error("Duplicate object identity.");
+    }
+    return vaultDataSchema.parse({
+      records: decoded.flatMap((item) =>
+        item.kind === "record" ? [item.value] : [],
+      ),
+      folders: decoded.flatMap((item) =>
+        item.kind === "folder" ? [item.value] : [],
+      ),
+    });
+  }
+
+  async function load(activeEpoch: number) {
+    const next = await transport.snapshot();
+    assertEpoch(activeEpoch);
+    if (!next) {
+      clearSecrets();
+      snapshot = null;
+      return;
+    }
+    if (
+      snapshot &&
+      (next.vaultId !== snapshot.vaultId ||
+        next.keyRevision !== snapshot.keyRevision ||
+        next.generationId !== snapshot.generationId)
+    ) {
+      clearSecrets();
+      snapshot = next;
+      throw new MobileVaultError(
+        "locked",
+        "密码库整体内容或密钥已更新，请重新解锁。",
+      );
+    }
+    const decoded = await decode(next, activeEpoch);
+    assertEpoch(activeEpoch);
+    snapshot = next;
+    data = decoded;
+  }
+
+  function verifyResult(result: CommittedRequest, job: PendingWrite) {
+    if (
+      result.requestId !== job.command.requestId ||
+      result.generationId !== job.command.generationId
+    ) {
+      throw new MobileVaultError(
+        "integrity",
+        "保存回执与请求不一致，请重新解锁。",
+      );
+    }
+    if (job.kind === "create") {
+      if (
+        !("kind" in result) ||
+        result.kind !== "vault-created" ||
+        result.vaultId !== job.command.vaultId
+      ) {
+        throw new MobileVaultError("integrity", "建库回执不一致，请重新解锁。");
+      }
+    } else if (
+      !("kind" in result) ||
+      result.kind !== "batch-committed" ||
+      result.vaultRevision !== job.command.expectedVaultRevision + 1 ||
+      result.changedCount !== job.command.changes.length
+    ) {
+      throw new MobileVaultError("integrity", "保存回执不一致，请重新解锁。");
+    }
+  }
+
+  async function dispatch(job: PendingWrite, activeEpoch: number) {
+    pending = job;
+    try {
+      const result =
+        job.kind === "create"
+          ? await transport.create(job.command)
+          : await transport.batch(job.command);
+      assertEpoch(activeEpoch);
+      verifyResult(result, job);
+      await load(activeEpoch);
+      assertEpoch(activeEpoch);
+      pending = null;
+      prepared = null;
+      recoveryKey = "";
+    } catch (error) {
+      assertEpoch(activeEpoch);
+      if (error instanceof VaultHttpError) {
+        if (error.kind === "conflict") {
+          pending = null;
+          if (job.kind === "create") {
+            clearSecrets();
+            snapshot = await transport.snapshot();
+          } else {
+            await load(activeEpoch);
+          }
+          throw new MobileVaultError(
+            "conflict",
+            "云端数据已有更新，已自动刷新，请核对后再保存。",
+          );
+        }
+        if (error.kind === "expired") {
+          clearSecrets();
+          throw new MobileVaultError("expired", error.message);
+        }
+        if (error.kind === "unknown") {
+          throw new MobileVaultError("unknown", error.message);
+        }
+        pending = null;
+        throw new MobileVaultError(error.kind, error.message);
+      }
+      if (error instanceof MobileVaultError) throw error;
+      pending = null;
+      throw new MobileVaultError("unavailable", "网络请求失败，请稍后重试。");
+    }
+  }
+
+  return {
+    view,
+
+    lock() {
+      clearSecrets();
+      return view();
+    },
+
+    async inspect(): Promise<VaultView> {
+      const activeEpoch = epoch;
+      try {
+        snapshot = await transport.snapshot();
+        assertEpoch(activeEpoch);
+        return view();
+      } catch (error) {
+        if (error instanceof VaultHttpError) {
+          throw new MobileVaultError(error.kind, error.message);
+        }
+        throw error;
+      }
+    },
+
+    async prepareSetup(masterPassword: string): Promise<VaultView> {
+      if (masterPassword.length < 12 || masterPassword.length > 4096) {
+        throw new MobileVaultError("invalid", "主密码长度须为 12 至 4096 位。");
+      }
+      const activeEpoch = epoch;
+      const current = await transport.snapshot();
+      assertEpoch(activeEpoch);
+      if (current) {
+        snapshot = current;
+        throw new MobileVaultError(
+          "conflict",
+          "账户已存在密码库，请直接解锁。",
+        );
+      }
+      snapshot = null;
+      const vaultKey = options.crypto.randomBytes(32);
+      const recoverySecret = encodeBase64Url(options.crypto.randomBytes(32));
+      const vaultId = vaultIdSchema.parse(crypto.randomUUID());
+      const [masterEnvelope, recoveryEnvelope] = await Promise.all([
+        options.crypto.wrapVaultKey({
+          passphrase: masterPassword,
+          vaultKey,
+          vaultId,
+          keyRevision: 1,
+          purpose: "master",
+        }),
+        options.crypto.wrapVaultKey({
+          passphrase: recoverySecret,
+          vaultKey,
+          vaultId,
+          keyRevision: 1,
+          purpose: "recovery",
+        }),
+      ]);
+      assertEpoch(activeEpoch);
+      key?.fill(0);
+      key = vaultKey;
+      recoveryKey = recoverySecret;
+      prepared = createVaultSchema.parse({
+        requestId: crypto.randomUUID(),
+        vaultId,
+        generationId: crypto.randomUUID(),
+        masterEnvelope,
+        recoveryEnvelope,
+      });
+      return view();
+    },
+
+    async confirmSetup(recoverySuffix: string): Promise<VaultView> {
+      if (!prepared || !recoveryKey) {
+        throw new MobileVaultError("invalid", "请先设置主密码并生成恢复密钥。");
+      }
+      if (recoverySuffix.trim() !== recoveryKey.slice(-8)) {
+        throw new MobileVaultError(
+          "invalid",
+          "恢复密钥后 8 位不匹配，请确认已妥善保存。",
+        );
+      }
+      await dispatch({ kind: "create", command: prepared }, epoch);
+      return view();
+    },
+
+    async unlock(masterPassword: string): Promise<VaultView> {
+      const activeEpoch = epoch;
+      try {
+        const next = await transport.snapshot();
+        assertEpoch(activeEpoch);
+        if (!next) {
+          clearSecrets();
+          snapshot = null;
+          return view();
+        }
+        let unlockedKey: Uint8Array;
+        try {
+          unlockedKey = await options.crypto.unwrapVaultKey(
+            masterPassword,
+            next.masterEnvelope,
+          );
+        } catch {
+          throw new MobileVaultError("invalid", "主密码不正确，请重新输入。");
+        }
+        assertEpoch(activeEpoch);
+        key?.fill(0);
+        key = unlockedKey;
+        try {
+          const decoded = await decode(next, activeEpoch);
+          assertEpoch(activeEpoch);
+          snapshot = next;
+          data = decoded;
+          return view();
+        } catch (decodeError) {
+          clearSecrets();
+          if (decodeError instanceof MobileVaultError) throw decodeError;
+          throw new MobileVaultError(
+            "integrity",
+            "密码库密文校验失败，已停止解锁以保护数据。",
+          );
+        }
+      } catch (error) {
+        if (error instanceof MobileVaultError) throw error;
+        if (error instanceof VaultHttpError) {
+          if (error.kind === "expired") clearSecrets();
+          throw new MobileVaultError(error.kind, error.message);
+        }
+        throw new MobileVaultError(
+          "unavailable",
+          "无法连接服务器，请稍后重试。",
+        );
+      }
+    },
+
+    async refresh(): Promise<VaultView> {
+      const activeEpoch = epoch;
+      if (!key) throw new MobileVaultError("locked", "请先解锁密码库。");
+      try {
+        await load(activeEpoch);
+        return view();
+      } catch (error) {
+        if (error instanceof MobileVaultError) throw error;
+        if (error instanceof VaultHttpError) {
+          if (error.kind === "expired") clearSecrets();
+          throw new MobileVaultError(error.kind, error.message);
+        }
+        throw new MobileVaultError("unavailable", "同步失败，请稍后重试。");
+      }
+    },
+
+    async apply(intent: VaultIntent): Promise<VaultView> {
+      const activeEpoch = epoch;
+      if (!key || !snapshot || !data) {
+        throw new MobileVaultError("locked", "请先解锁密码库。");
+      }
+      if (pending) {
+        throw new MobileVaultError(
+          "unknown",
+          "上一笔保存结果尚未确认，请先检查同步状态。",
+        );
+      }
+      let planned: ReturnType<typeof planVaultIntent>;
+      try {
+        planned = planVaultIntent(data, snapshot, intent, clock());
+      } catch (error) {
+        if (error instanceof DraftConflict) {
+          throw new MobileVaultError(
+            "conflict",
+            "数据版本已变更，请先刷新后再保存。",
+          );
+        }
+        throw new MobileVaultError("invalid", "输入内容不合法，请检查后重试。");
+      }
+      const changes: ObjectBatchChange[] = [];
+      for (const put of planned.puts) {
+        const encrypted = await options.crypto.encryptObject({
+          vaultKey: key,
+          vaultId: snapshot.vaultId,
+          generationId: snapshot.generationId,
+          objectId: put.id,
+          kind: put.kind,
+          revision: put.revision,
+          plaintext: encodeUtf8(JSON.stringify(put.value)),
+        });
+        assertEpoch(activeEpoch);
+        if (encrypted.ciphertext.length > VAULT_LIMITS.objectCiphertextBytes) {
+          throw new MobileVaultError(
+            "capacity",
+            "单条记录加密后超过容量上限，请缩减备注内容。",
+          );
+        }
+        changes.push({
+          kind: "put",
+          expectedObjectRevision: put.expectedRevision,
+          object: encrypted,
+          deletedAt: put.deletedAt,
+        });
+      }
+      for (const remove of planned.deletes) {
+        changes.push(remove);
+      }
+      if (changes.length === 0) {
+        return view();
+      }
+      const command = objectBatchSchema.parse({
+        requestId: crypto.randomUUID(),
+        vaultId: snapshot.vaultId,
+        generationId: snapshot.generationId,
+        expectedVaultRevision: snapshot.vaultRevision,
+        expectedKeyRevision: snapshot.keyRevision,
+        changes,
+      });
+      await dispatch({ kind: "batch", command }, activeEpoch);
+      return view();
+    },
+
+    async reconcile(retry: boolean): Promise<VaultView> {
+      const activeEpoch = epoch;
+      if (!pending) return view();
+      const job = pending;
+      const receipt = await transport.receipt(job.command.requestId);
+      assertEpoch(activeEpoch);
+      if (receipt) {
+        verifyResult(receipt, job);
+        await load(activeEpoch);
+        assertEpoch(activeEpoch);
+        pending = null;
+        prepared = null;
+        recoveryKey = "";
+        return view();
+      }
+      if (retry) {
+        await dispatch(job, activeEpoch);
+        return view();
+      }
+      pending = null;
+      if (job.kind === "batch" && key) {
+        await load(activeEpoch);
+      }
+      return view();
+    },
+  };
+}

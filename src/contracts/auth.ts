@@ -26,3 +26,7 @@ export const invitationResultSchema = z.object({
   email: z.email(),
   initialPassword: z.string(),
 });
+export const mobileAuthResultSchema = z.object({
+  success: z.literal(true),
+  token: z.string().min(1).optional(),
+});

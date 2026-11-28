@@ -17,6 +17,7 @@ import {
 } from "../../contracts/vault";
 import { generationIdSchema } from "../../core/crypto/protocol";
 import { permit } from "../auth/limits";
+import { isAllowedMutationRequest } from "../auth/request-guard";
 import { type AuthEnvironment, createAuth } from "../auth/service";
 import { readAccountIdentity } from "../auth/session";
 import {
@@ -123,8 +124,10 @@ vaultRoutes.all("*", async (c) => {
   if (new URL(c.req.url).origin !== c.env.AUTH_ORIGIN) return fail(403);
   if (
     c.req.method !== "GET" &&
-    (c.req.header("origin") !== c.env.AUTH_ORIGIN ||
-      c.req.header("sec-fetch-site") === "cross-site")
+    !isAllowedMutationRequest({
+      headers: c.req.raw.headers,
+      authOrigin: c.env.AUTH_ORIGIN,
+    })
   )
     return fail(403);
   try {

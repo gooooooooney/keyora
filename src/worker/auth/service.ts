@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { bearer } from "better-auth/plugins";
 import { drizzle } from "drizzle-orm/d1";
 import * as schema from "../db/auth-schema";
 import { invited } from "./invitations";
@@ -16,6 +17,7 @@ export function createAuth(env: AuthEnvironment) {
     basePath: "/api/v1/auth",
     secret: env.AUTH_SECRET,
     trustedOrigins: [env.AUTH_ORIGIN],
+    plugins: [bearer({ requireSignature: true })],
     database: drizzleAdapter(drizzle(env.KEYORA_DB), {
       provider: "sqlite",
       schema,

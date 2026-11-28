@@ -6,6 +6,10 @@ import {
   passwordChangeSchema,
 } from "../../contracts/auth";
 import { permit } from "./limits";
+import {
+  isAllowedMutationRequest,
+  isMobileClientRequest,
+} from "./request-guard";
 import type { AuthEnvironment } from "./service";
 import { readAccountIdentity } from "./session";
 
@@ -56,10 +60,14 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
   if (new URL(c.req.url).origin !== c.env.AUTH_ORIGIN) return fail(403);
   if (
     c.req.method === "POST" &&
-    (c.req.header("origin") !== c.env.AUTH_ORIGIN ||
-      c.req.header("sec-fetch-site") === "cross-site")
+    !isAllowedMutationRequest({
+      headers: c.req.raw.headers,
+      authOrigin: c.env.AUTH_ORIGIN,
+      allowMobileSignIn: path === "/sign-in/email",
+    })
   )
     return fail(403);
+  const mobileClient = isMobileClientRequest(c.req.raw.headers);
   try {
     let body: unknown = {};
     if (c.req.method === "POST") {
@@ -89,7 +97,19 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
       );
       if (!response.ok) return fail(response.status === 401 ? 401 : 400);
       const outputHeaders = new Headers(response.headers);
+      const authToken = outputHeaders.get("set-auth-token");
       outputHeaders.delete("content-length");
+      outputHeaders.delete("set-auth-token");
+      outputHeaders.delete("access-control-expose-headers");
+      if (mobileClient) {
+        outputHeaders.delete("set-cookie");
+        return new Response(
+          JSON.stringify(
+            authToken ? { success: true, token: authToken } : { success: true },
+          ),
+          { headers: outputHeaders },
+        );
+      }
       return new Response(JSON.stringify({ success: true }), {
         headers: outputHeaders,
       });
