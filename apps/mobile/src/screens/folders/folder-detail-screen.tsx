@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.smMd,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 112,
   },
   androidBtn: {
     width: 36,

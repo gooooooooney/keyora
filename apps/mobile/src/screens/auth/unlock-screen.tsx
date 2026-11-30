@@ -1,13 +1,7 @@
 import { Host, Switch } from "@expo/ui";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  ScrollView,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, useColorScheme, View } from "react-native";
 import { ActionButton } from "@/components/action-button";
 import { FormField } from "@/components/form-field";
 import { GlassSurface } from "@/components/glass-surface";
@@ -107,251 +101,255 @@ export function UnlockScreen() {
         : "主密码仅在本地设备通过 Argon2id 派生解密密钥，永不发送到服务器。";
 
   return (
-    <KeyboardAvoidingView
-      behavior={process.env.EXPO_OS === "ios" ? "padding" : undefined}
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
       style={[styles.flex, { backgroundColor: colors.groupedBackground }]}
+      contentContainerStyle={styles.content}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
-      >
-        <GlassSurface cornerRadius={radius.lg} style={styles.accountCard}>
-          <View style={[styles.avatar, { backgroundColor: colors.systemFill }]}>
-            <SymbolIcon
-              name="person.crop.circle"
-              size={22}
-              color={colors.label}
-            />
-          </View>
-          <View style={styles.flex}>
-            <ThemedText variant="caption">当前已登录账户</ThemedText>
-            <ThemedText variant="headline" numberOfLines={1}>
-              {account?.user.email ?? "Keyora 用户"}
-            </ThemedText>
-          </View>
-        </GlassSurface>
-
-        {localError ? (
-          <View
-            accessibilityRole="alert"
-            style={[
-              styles.errorBanner,
-              { backgroundColor: brand.destructiveSoft },
-            ]}
-          >
-            <SymbolIcon
-              name="exclamationmark.circle.fill"
-              size={16}
-              color={colors.destructive}
-            />
-            <ThemedText
-              variant="footnote"
-              selectable
-              style={{ flex: 1, color: colors.destructive }}
-            >
-              {localError}
-            </ThemedText>
-          </View>
-        ) : null}
-
-        {vault.kind === "locked" ? (
-          <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
-            <ThemedText variant="footnote">{biometricHint}</ThemedText>
-
-            {canUseBiometrics ? (
-              <View style={styles.biometricGroup}>
-                <ActionButton
-                  title={
-                    busy && busyMessage
-                      ? busyMessage
-                      : `使用${biometric.label}解锁`
-                  }
-                  icon={biometricIcon}
-                  loading={busy}
-                  onPress={() => {
-                    void unlockWithBiometrics().then((ok) => {
-                      if (ok) triggerSuccessHaptic();
-                    });
-                  }}
-                />
-                <View style={styles.dividerRow}>
-                  <View
-                    style={[
-                      styles.dividerLine,
-                      { backgroundColor: colors.separator },
-                    ]}
-                  />
-                  <ThemedText variant="caption">或使用主密码</ThemedText>
-                  <View
-                    style={[
-                      styles.dividerLine,
-                      { backgroundColor: colors.separator },
-                    ]}
-                  />
-                </View>
-              </View>
-            ) : null}
-
-            <FormField
-              label="主密码"
-              value={masterPassword}
-              onChangeText={setMasterPassword}
-              placeholder="输入你的主密码"
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              onSubmitEditing={() => void handleUnlock()}
-            />
-
-            {biometric.available && !biometricEnabled ? (
-              <Host matchContents colorScheme={scheme}>
-                <Switch
-                  label={`解锁后开启${biometric.label}快速解锁`}
-                  value={enableBiometricOnUnlock}
-                  onValueChange={(next) => {
-                    triggerSelectionHaptic();
-                    setEnableBiometricOnUnlock(next);
-                  }}
-                />
-              </Host>
-            ) : null}
-
-            <ActionButton
-              title={
-                busy && busyMessage
-                  ? busyMessage
-                  : canUseBiometrics
-                    ? "使用主密码解锁"
-                    : "解锁密码库"
-              }
-              variant={canUseBiometrics ? "secondary" : "primary"}
-              icon="lock.open.fill"
-              loading={busy}
-              disabled={!masterPassword}
-              onPress={() => void handleUnlock()}
-            />
-          </GlassSurface>
-        ) : null}
-
-        {vault.kind === "absent" ? (
-          <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
-            <ThemedText variant="title3">初始化新密码库</ThemedText>
-            <ThemedText variant="footnote">
-              该账户尚未创建密码库。请设置至少 12
-              位高强度主密码（与账户登录密码分开）。
-            </ThemedText>
-            <FormField
-              label="设置主密码"
-              value={masterPassword}
-              onChangeText={setMasterPassword}
-              placeholder="至少 12 位主密码"
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <FormField
-              label="确认主密码"
-              value={confirmMaster}
-              onChangeText={setConfirmMaster}
-              placeholder="再次输入主密码"
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            <ActionButton
-              title={busy && busyMessage ? busyMessage : "生成恢复密钥"}
-              icon="key.fill"
-              loading={busy}
-              disabled={!masterPassword || !confirmMaster}
-              onPress={() => void handlePrepareSetup()}
-            />
-          </GlassSurface>
-        ) : null}
-
-        {vault.kind === "recovery" ? (
-          <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
-            <ThemedText variant="title3">保存恢复密钥</ThemedText>
-            <ThemedText variant="footnote">
-              忘记主密码时只能凭此恢复密钥找回密码库。请立即离线妥善保存，再输入后
-              8 位确认创建。
-            </ThemedText>
-
-            <View
-              style={[
-                styles.recoveryBox,
-                {
-                  backgroundColor: colors.secondarySystemBackground,
-                  borderColor: brand.hairline,
-                },
-              ]}
-            >
-              <ThemedText variant="mono" selectable>
-                {vault.recoveryKey}
-              </ThemedText>
-              <ActionButton
-                title="复制恢复密钥"
-                variant="secondary"
-                size="sm"
-                icon="doc.on.doc"
-                onPress={() => void copySecret(vault.recoveryKey, "恢复密钥")}
-              />
-            </View>
-
-            <FormField
-              label="输入恢复密钥后 8 位确认"
-              value={recoverySuffix}
-              onChangeText={setRecoverySuffix}
-              placeholder="输入最后 8 个字符"
-              autoCapitalize="none"
-              autoCorrect={false}
-              mono
-            />
-
-            {vault.write === "unknown" ? (
-              <ActionButton
-                title="核对并重试建库"
-                icon="arrow.clockwise"
-                loading={busy}
-                onPress={() => void reconcile(true)}
-              />
-            ) : (
-              <ActionButton
-                title={busy && busyMessage ? busyMessage : "确认已保存并创建"}
-                icon="checkmark.shield.fill"
-                loading={busy}
-                disabled={recoverySuffix.trim().length !== 8}
-                onPress={() => void handleConfirmSetup()}
-              />
-            )}
-          </GlassSurface>
-        ) : null}
-
-        <View style={styles.footerActions}>
-          <ActionButton
-            title="网络诊断"
-            variant="ghost"
-            size="sm"
-            icon="network"
-            onPress={() => router.push("/diagnostics")}
-          />
-          <ActionButton
-            title="退出登录"
-            variant="ghost"
-            size="sm"
-            icon="rectangle.portrait.and.arrow.right"
-            disabled={busy}
-            onPress={() => void signOut()}
+      <GlassSurface cornerRadius={radius.lg} style={styles.accountCard}>
+        <View style={[styles.avatar, { backgroundColor: colors.systemFill }]}>
+          <SymbolIcon
+            name="person.crop.circle"
+            size={22}
+            color={colors.label}
           />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <View style={styles.flex}>
+          <ThemedText variant="caption">当前已登录账户</ThemedText>
+          <ThemedText variant="headline" numberOfLines={1}>
+            {account?.user.email ?? "Keyora 用户"}
+          </ThemedText>
+        </View>
+      </GlassSurface>
+
+      {localError ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.errorBanner,
+            { backgroundColor: brand.destructiveSoft },
+          ]}
+        >
+          <SymbolIcon
+            name="exclamationmark.circle.fill"
+            size={16}
+            color={colors.destructive}
+          />
+          <ThemedText
+            variant="footnote"
+            selectable
+            style={{ flex: 1, color: colors.destructive }}
+          >
+            {localError}
+          </ThemedText>
+        </View>
+      ) : null}
+
+      {vault.kind === "locked" ? (
+        <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
+          <ThemedText variant="footnote">{biometricHint}</ThemedText>
+
+          {canUseBiometrics ? (
+            <View style={styles.biometricGroup}>
+              <ActionButton
+                title={
+                  busy && busyMessage
+                    ? busyMessage
+                    : `使用${biometric.label}解锁`
+                }
+                icon={biometricIcon}
+                loading={busy}
+                onPress={() => {
+                  void unlockWithBiometrics().then((ok) => {
+                    if (ok) triggerSuccessHaptic();
+                  });
+                }}
+              />
+              <View style={styles.dividerRow}>
+                <View
+                  style={[
+                    styles.dividerLine,
+                    { backgroundColor: colors.separator },
+                  ]}
+                />
+                <ThemedText variant="caption">或使用主密码</ThemedText>
+                <View
+                  style={[
+                    styles.dividerLine,
+                    { backgroundColor: colors.separator },
+                  ]}
+                />
+              </View>
+            </View>
+          ) : null}
+
+          <FormField
+            label="主密码"
+            value={masterPassword}
+            onChangeText={setMasterPassword}
+            placeholder="输入你的主密码"
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            onSubmitEditing={() => void handleUnlock()}
+          />
+
+          {biometric.available && !biometricEnabled ? (
+            <Host
+              matchContents={{ vertical: true }}
+              colorScheme={scheme}
+              style={styles.fullWidthHost}
+            >
+              <Switch
+                label={`解锁后开启${biometric.label}快速解锁`}
+                value={enableBiometricOnUnlock}
+                onValueChange={(next) => {
+                  triggerSelectionHaptic();
+                  setEnableBiometricOnUnlock(next);
+                }}
+              />
+            </Host>
+          ) : null}
+
+          <ActionButton
+            title={
+              busy && busyMessage
+                ? busyMessage
+                : canUseBiometrics
+                  ? "使用主密码解锁"
+                  : "解锁密码库"
+            }
+            variant={canUseBiometrics ? "secondary" : "primary"}
+            icon="lock.open.fill"
+            loading={busy}
+            disabled={!masterPassword}
+            onPress={() => void handleUnlock()}
+          />
+        </GlassSurface>
+      ) : null}
+
+      {vault.kind === "absent" ? (
+        <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
+          <ThemedText variant="title3">初始化新密码库</ThemedText>
+          <ThemedText variant="footnote">
+            该账户尚未创建密码库。请设置至少 12
+            位高强度主密码（与账户登录密码分开）。
+          </ThemedText>
+          <FormField
+            label="设置主密码"
+            value={masterPassword}
+            onChangeText={setMasterPassword}
+            placeholder="至少 12 位主密码"
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <FormField
+            label="确认主密码"
+            value={confirmMaster}
+            onChangeText={setConfirmMaster}
+            placeholder="再次输入主密码"
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <ActionButton
+            title={busy && busyMessage ? busyMessage : "生成恢复密钥"}
+            icon="key.fill"
+            loading={busy}
+            disabled={!masterPassword || !confirmMaster}
+            onPress={() => void handlePrepareSetup()}
+          />
+        </GlassSurface>
+      ) : null}
+
+      {vault.kind === "recovery" ? (
+        <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
+          <ThemedText variant="title3">保存恢复密钥</ThemedText>
+          <ThemedText variant="footnote">
+            忘记主密码时只能凭此恢复密钥找回密码库。请立即离线妥善保存，再输入后
+            8 位确认创建。
+          </ThemedText>
+
+          <View
+            style={[
+              styles.recoveryBox,
+              {
+                backgroundColor: colors.secondarySystemBackground,
+                borderColor: brand.hairline,
+              },
+            ]}
+          >
+            <ThemedText variant="mono" selectable>
+              {vault.recoveryKey}
+            </ThemedText>
+            <ActionButton
+              title="复制恢复密钥"
+              variant="secondary"
+              size="sm"
+              icon="doc.on.doc"
+              onPress={() => void copySecret(vault.recoveryKey, "恢复密钥")}
+            />
+          </View>
+
+          <FormField
+            label="输入恢复密钥后 8 位确认"
+            value={recoverySuffix}
+            onChangeText={setRecoverySuffix}
+            placeholder="输入最后 8 个字符"
+            autoCapitalize="none"
+            autoCorrect={false}
+            mono
+          />
+
+          {vault.write === "unknown" ? (
+            <ActionButton
+              title="核对并重试建库"
+              icon="arrow.clockwise"
+              loading={busy}
+              onPress={() => void reconcile(true)}
+            />
+          ) : (
+            <ActionButton
+              title={busy && busyMessage ? busyMessage : "确认已保存并创建"}
+              icon="checkmark.shield.fill"
+              loading={busy}
+              disabled={recoverySuffix.trim().length !== 8}
+              onPress={() => void handleConfirmSetup()}
+            />
+          )}
+        </GlassSurface>
+      ) : null}
+
+      <View style={styles.footerActions}>
+        <ActionButton
+          title="网络诊断"
+          variant="ghost"
+          size="sm"
+          icon="network"
+          onPress={() => router.push("/diagnostics")}
+        />
+        <ActionButton
+          title="退出登录"
+          variant="ghost"
+          size="sm"
+          icon="rectangle.portrait.and.arrow.right"
+          disabled={busy}
+          onPress={() => void signOut()}
+        />
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: {
     flex: 1,
+  },
+  fullWidthHost: {
+    width: "100%",
   },
   content: {
     paddingHorizontal: spacing.md,

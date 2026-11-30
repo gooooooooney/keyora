@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 112,
     gap: spacing.md,
   },
   summaryCard: {

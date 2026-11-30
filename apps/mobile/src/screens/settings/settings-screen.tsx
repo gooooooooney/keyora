@@ -101,9 +101,9 @@ export function SettingsScreen() {
               }}
             />
 
-            <Row>
+            <Row alignment="center">
               <UIText>后台自动锁定</UIText>
-              <Spacer />
+              <Spacer flexible />
               <Picker
                 selectedValue={idleMinutes}
                 appearance="menu"
@@ -131,9 +131,9 @@ export function SettingsScreen() {
           </FieldGroup.Section>
 
           <FieldGroup.Section title="外观">
-            <Row>
+            <Row alignment="center">
               <UIText>主题模式</UIText>
-              <Spacer />
+              <Spacer flexible />
               <Picker
                 selectedValue={themeMode}
                 appearance="menu"
@@ -184,6 +184,10 @@ export function SettingsScreen() {
                 退出所有设备（撤销全部会话）
               </UIText>
             </UIButton>
+
+            <FieldGroup.SectionFooter>
+              <Spacer size={96} />
+            </FieldGroup.SectionFooter>
           </FieldGroup.Section>
         </FieldGroup>
       </Host>

@@ -60,16 +60,15 @@ export function DiagnosticsScreen() {
     }
   }
 
+  const sheetBg =
+    process.env.EXPO_OS === "ios" ? "transparent" : colors.groupedBackground;
+
   return (
-    <View
-      style={[
-        styles.root,
-        {
-          backgroundColor:
-            process.env.EXPO_OS === "ios"
-              ? "transparent"
-              : colors.groupedBackground,
-        },
+    <ScrollView
+      style={[styles.root, { backgroundColor: sheetBg }]}
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.lg },
       ]}
     >
       <View style={styles.header}>
@@ -89,131 +88,123 @@ export function DiagnosticsScreen() {
         </PressableScale>
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md },
-        ]}
-      >
-        <GlassSurface cornerRadius={radius.lg} style={styles.card}>
-          <ThemedText variant="caption">当前目标服务器</ThemedText>
-          <ThemedText variant="headline" selectable>
-            {serverUrl || "未配置服务器地址"}
-          </ThemedText>
-          <ActionButton
-            title="测试 /api/health 连接"
-            icon="antenna.radiowaves.left.and.right"
-            loading={testing}
-            disabled={!serverUrl}
-            onPress={() => void runHealthCheck()}
-          />
-        </GlassSurface>
+      <GlassSurface cornerRadius={radius.lg} style={styles.card}>
+        <ThemedText variant="caption">当前目标服务器</ThemedText>
+        <ThemedText variant="headline" selectable>
+          {serverUrl || "未配置服务器地址"}
+        </ThemedText>
+        <ActionButton
+          title="测试 /api/health 连接"
+          icon="antenna.radiowaves.left.and.right"
+          loading={testing}
+          disabled={!serverUrl}
+          onPress={() => void runHealthCheck()}
+        />
+      </GlassSurface>
 
-        {probeResult ? (
-          <View
-            accessibilityRole="alert"
-            style={[
-              styles.probeBanner,
-              {
-                backgroundColor: probeResult.ok
-                  ? brand.successSoft
-                  : brand.destructiveSoft,
-              },
-            ]}
+      {probeResult ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.probeBanner,
+            {
+              backgroundColor: probeResult.ok
+                ? brand.successSoft
+                : brand.destructiveSoft,
+            },
+          ]}
+        >
+          <SymbolIcon
+            name={
+              probeResult.ok
+                ? "checkmark.circle.fill"
+                : "exclamationmark.circle.fill"
+            }
+            size={16}
+            color={probeResult.ok ? colors.success : colors.destructive}
+          />
+          <ThemedText
+            variant="footnote"
+            selectable
+            style={{
+              flex: 1,
+              color: probeResult.ok ? colors.success : colors.destructive,
+            }}
           >
-            <SymbolIcon
-              name={
-                probeResult.ok
-                  ? "checkmark.circle.fill"
-                  : "exclamationmark.circle.fill"
-              }
-              size={16}
-              color={probeResult.ok ? colors.success : colors.destructive}
-            />
-            <ThemedText
-              variant="footnote"
-              selectable
-              style={{
-                flex: 1,
-                color: probeResult.ok ? colors.success : colors.destructive,
-              }}
-            >
-              {probeResult.detail}
-            </ThemedText>
-          </View>
-        ) : null}
-
-        <View style={styles.logHeader}>
-          <ThemedText variant="caption">
-            最近请求记录（已脱敏，不含密码/令牌）
+            {probeResult.detail}
           </ThemedText>
-          {logs.length > 0 ? (
-            <ActionButton
-              title="清空"
-              variant="secondary"
-              size="sm"
-              onPress={() => {
-                clearNetworkLogs();
-                setLogs([]);
-              }}
-            />
-          ) : null}
         </View>
+      ) : null}
 
-        {logs.length === 0 ? (
-          <StateView
-            kind="empty"
-            icon="network"
-            title="暂无网络请求日志"
-            message="点击上方「测试 /api/health 连接」或执行同步操作后，此处会显示状态码与耗时。"
+      <View style={styles.logHeader}>
+        <ThemedText variant="caption">
+          最近请求记录（已脱敏，不含密码/令牌）
+        </ThemedText>
+        {logs.length > 0 ? (
+          <ActionButton
+            title="清空"
+            variant="secondary"
+            size="sm"
+            onPress={() => {
+              clearNetworkLogs();
+              setLogs([]);
+            }}
           />
-        ) : (
-          <View style={styles.logList}>
-            {logs.map((entry) => (
-              <View
-                key={entry.id}
-                style={[
-                  styles.logRow,
-                  {
-                    backgroundColor: colors.secondaryGroupedBackground,
-                    borderColor: brand.hairline,
-                  },
-                ]}
-              >
-                <View style={styles.logTop}>
-                  <ThemedText
-                    variant="caption"
-                    style={{
-                      color: entry.ok ? colors.success : colors.destructive,
-                      fontWeight: "700",
-                    }}
-                  >
-                    {entry.method}{" "}
-                    {entry.status !== null ? `HTTP ${entry.status}` : "ERR"}
-                  </ThemedText>
-                  <ThemedText variant="caption" style={styles.tabular}>
-                    {entry.timestamp} · {entry.durationMs}ms
-                  </ThemedText>
-                </View>
-                <ThemedText variant="footnote" selectable>
-                  {entry.url}
+        ) : null}
+      </View>
+
+      {logs.length === 0 ? (
+        <StateView
+          kind="empty"
+          icon="network"
+          title="暂无网络请求日志"
+          message="点击上方「测试 /api/health 连接」或执行同步操作后，此处会显示状态码与耗时。"
+        />
+      ) : (
+        <View style={styles.logList}>
+          {logs.map((entry) => (
+            <View
+              key={entry.id}
+              style={[
+                styles.logRow,
+                {
+                  backgroundColor: colors.secondaryGroupedBackground,
+                  borderColor: brand.hairline,
+                },
+              ]}
+            >
+              <View style={styles.logTop}>
+                <ThemedText
+                  variant="caption"
+                  style={{
+                    color: entry.ok ? colors.success : colors.destructive,
+                    fontWeight: "700",
+                  }}
+                >
+                  {entry.method}{" "}
+                  {entry.status !== null ? `HTTP ${entry.status}` : "ERR"}
                 </ThemedText>
-                {entry.error ? (
-                  <ThemedText
-                    variant="footnote"
-                    selectable
-                    style={{ color: colors.destructive }}
-                  >
-                    {entry.error}
-                  </ThemedText>
-                ) : null}
+                <ThemedText variant="caption" style={styles.tabular}>
+                  {entry.timestamp} · {entry.durationMs}ms
+                </ThemedText>
               </View>
-            ))}
-          </View>
-        )}
-      </ScrollView>
-    </View>
+              <ThemedText variant="footnote" selectable>
+                {entry.url}
+              </ThemedText>
+              {entry.error ? (
+                <ThemedText
+                  variant="footnote"
+                  selectable
+                  style={{ color: colors.destructive }}
+                >
+                  {entry.error}
+                </ThemedText>
+              ) : null}
+            </View>
+          ))}
+        </View>
+      )}
+    </ScrollView>
   );
 }
 
@@ -221,13 +212,15 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+  content: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
+    gap: spacing.md,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.smMd,
   },
   closeBtn: {
     width: 34,
@@ -235,13 +228,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-  },
-  scroll: {
-    flex: 1,
-  },
-  content: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.md,
   },
   card: {
     padding: spacing.md,

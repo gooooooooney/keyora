@@ -1,11 +1,6 @@
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
 import { FormField } from "@/components/form-field";
@@ -68,18 +63,17 @@ export function FolderEditorSheet({ folderId }: { folderId?: string }) {
     }
   }
 
+  const sheetBg =
+    process.env.EXPO_OS === "ios" ? "transparent" : colors.groupedBackground;
+
   return (
-    <KeyboardAvoidingView
-      behavior={process.env.EXPO_OS === "ios" ? "padding" : undefined}
-      style={[
-        styles.root,
-        {
-          backgroundColor:
-            process.env.EXPO_OS === "ios"
-              ? "transparent"
-              : colors.groupedBackground,
-          paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md,
-        },
+    <ScrollView
+      style={[styles.root, { backgroundColor: sheetBg }]}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={[
+        styles.content,
+        { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.lg },
       ]}
     >
       <View style={styles.header}>
@@ -120,13 +114,15 @@ export function FolderEditorSheet({ folderId }: { folderId?: string }) {
           onPress={() => void handleSave()}
         />
       </View>
-    </KeyboardAvoidingView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  content: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.lg,
     gap: spacing.lg,

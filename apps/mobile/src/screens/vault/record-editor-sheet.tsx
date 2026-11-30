@@ -12,13 +12,7 @@ import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import { generatePassword } from "@keyora/core/domain/password";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  ScrollView,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
 import { FormField } from "@/components/form-field";
@@ -149,18 +143,19 @@ export function RecordEditorSheet({
   }
 
   const folders = openVault?.data.folders ?? [];
+  const sheetBg =
+    process.env.EXPO_OS === "ios" ? "transparent" : colors.groupedBackground;
 
+  // Keep sheetHeader inside ScrollView so RNSScreen formSheet frame correction
+  // does not overlap or clip the top bar, and let iOS adjust keyboard insets natively.
   return (
-    <KeyboardAvoidingView
-      behavior={process.env.EXPO_OS === "ios" ? "padding" : undefined}
-      style={[
-        styles.sheetRoot,
-        {
-          backgroundColor:
-            process.env.EXPO_OS === "ios"
-              ? "transparent"
-              : colors.groupedBackground,
-        },
+    <ScrollView
+      style={[styles.sheetRoot, { backgroundColor: sheetBg }]}
+      keyboardShouldPersistTaps="handled"
+      automaticallyAdjustKeyboardInsets
+      contentContainerStyle={[
+        styles.scrollContent,
+        { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.lg },
       ]}
     >
       <View style={styles.sheetHeader}>
@@ -182,256 +177,265 @@ export function RecordEditorSheet({
         </PressableScale>
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.lg },
-        ]}
-      >
-        {localError ? (
-          <View
-            accessibilityRole="alert"
-            style={[
-              styles.errorBanner,
-              { backgroundColor: brand.destructiveSoft },
-            ]}
+      {localError ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.errorBanner,
+            { backgroundColor: brand.destructiveSoft },
+          ]}
+        >
+          <SymbolIcon
+            name="exclamationmark.circle.fill"
+            size={16}
+            color={colors.destructive}
+          />
+          <ThemedText
+            variant="footnote"
+            selectable
+            style={{ color: colors.destructive, flex: 1 }}
           >
-            <SymbolIcon
-              name="exclamationmark.circle.fill"
-              size={16}
-              color={colors.destructive}
-            />
-            <ThemedText
-              variant="footnote"
-              selectable
-              style={{ color: colors.destructive, flex: 1 }}
+            {localError}
+          </ThemedText>
+        </View>
+      ) : null}
+
+      <FormField
+        label="名称 *"
+        value={name}
+        onChangeText={setName}
+        placeholder="例如 GitHub、Apple ID、企业邮箱"
+      />
+
+      <FormField
+        label="用户名 / 邮箱"
+        value={username}
+        onChangeText={setUsername}
+        placeholder="输入登录账号"
+        autoCapitalize="none"
+        autoCorrect={false}
+      />
+
+      <FormField
+        label="密码 *"
+        value={password}
+        onChangeText={setPassword}
+        placeholder="输入或随机生成高强度密码"
+        secureTextEntry={!showPassword}
+        autoCapitalize="none"
+        autoCorrect={false}
+        mono
+        rightSlot={
+          <View style={styles.inlineActions}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? "隐藏密码" : "显示密码"}
+              onPress={() => setShowPassword((prev) => !prev)}
+              style={styles.inlineLink}
             >
-              {localError}
-            </ThemedText>
+              <SymbolIcon
+                name={showPassword ? "eye.slash" : "eye"}
+                size={15}
+                color={colors.secondaryLabel}
+              />
+              <ThemedText variant="caption">
+                {showPassword ? "隐藏" : "显示"}
+              </ThemedText>
+            </PressableScale>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="生成强密码"
+              onPress={handleGenerate}
+              style={styles.inlineLink}
+            >
+              <SymbolIcon name="wand.and.stars" size={15} color={colors.tint} />
+              <ThemedText variant="caption" style={{ color: colors.tint }}>
+                随机生成
+              </ThemedText>
+            </PressableScale>
+          </View>
+        }
+      />
+
+      <GlassSurface cornerRadius={radius.md} style={styles.nativeControlCard}>
+        <View style={styles.controlHeader}>
+          <ThemedText variant="caption">密码生成器参数</ThemedText>
+          <ThemedText variant="mono" style={styles.lengthBadge}>
+            {Math.round(genLength)} 位
+          </ThemedText>
+        </View>
+
+        <Host
+          matchContents={{ vertical: true }}
+          colorScheme={scheme}
+          style={styles.sliderHost}
+        >
+          <Slider
+            value={genLength}
+            min={12}
+            max={40}
+            step={1}
+            onValueChange={(next) => {
+              const rounded = Math.round(next);
+              if (rounded !== Math.round(genLength)) {
+                triggerSelectionHaptic();
+              }
+              setGenLength(rounded);
+            }}
+          />
+        </Host>
+
+        <Host
+          matchContents={{ vertical: true }}
+          colorScheme={scheme}
+          style={styles.fullWidthHost}
+        >
+          <Switch
+            label="包含特殊符号 (!@#$)"
+            value={includeSymbols}
+            onValueChange={(next) => {
+              triggerSelectionHaptic();
+              setIncludeSymbols(next);
+            }}
+          />
+        </Host>
+      </GlassSurface>
+
+      <FormField
+        label="网址"
+        value={website}
+        onChangeText={setWebsite}
+        placeholder="https://example.com"
+        autoCapitalize="none"
+        autoCorrect={false}
+        keyboardType="url"
+      />
+
+      <GlassSurface cornerRadius={radius.md} style={styles.nativeControlCard}>
+        <Host
+          matchContents={{ vertical: true }}
+          colorScheme={scheme}
+          style={styles.fullWidthHost}
+        >
+          <Row alignment="center">
+            <UIText>所属文件夹</UIText>
+            <Spacer flexible />
+            <Picker
+              selectedValue={folderId}
+              appearance="menu"
+              accessibilityLabel="选择所属文件夹"
+              onValueChange={(next) => {
+                triggerSelectionHaptic();
+                setFolderId(String(next));
+              }}
+            >
+              <Picker.Item label="未分类" value={UNASSIGNED_FOLDER} />
+              {folders.map((folder) => (
+                <Picker.Item
+                  key={folder.id}
+                  label={folder.name}
+                  value={folder.id}
+                />
+              ))}
+            </Picker>
+          </Row>
+        </Host>
+
+        <View
+          style={[styles.hairline, { backgroundColor: colors.separator }]}
+        />
+
+        <Host
+          matchContents={{ vertical: true }}
+          colorScheme={scheme}
+          style={styles.fullWidthHost}
+        >
+          <Switch
+            label="加入收藏"
+            value={favorite}
+            onValueChange={(next) => {
+              triggerSelectionHaptic();
+              setFavorite(next);
+            }}
+          />
+        </Host>
+
+        <View
+          style={[styles.hairline, { backgroundColor: colors.separator }]}
+        />
+
+        <Host
+          matchContents={{ vertical: true }}
+          colorScheme={scheme}
+          style={styles.fullWidthHost}
+        >
+          <Switch
+            label="定期轮换提醒（仅本机）"
+            value={reminderEnabled}
+            onValueChange={(next) => {
+              triggerSelectionHaptic();
+              setReminderEnabled(next);
+            }}
+          />
+        </Host>
+
+        {reminderEnabled ? (
+          <View style={styles.dateRow}>
+            <ThemedText variant="footnote">计划轮换日期</ThemedText>
+            {process.env.EXPO_OS === "ios" ? (
+              <DateTimePicker
+                value={reminderDate}
+                mode="date"
+                display="compact"
+                minimumDate={new Date()}
+                locale="zh_CN"
+                onValueChange={(_event, date) => {
+                  triggerSelectionHaptic();
+                  setReminderDate(date);
+                }}
+              />
+            ) : (
+              <>
+                <ActionButton
+                  title={reminderDate.toLocaleDateString("zh-CN")}
+                  variant="secondary"
+                  size="sm"
+                  icon="calendar"
+                  onPress={() => setShowAndroidDatePicker(true)}
+                />
+                {showAndroidDatePicker ? (
+                  <DateTimePicker
+                    value={reminderDate}
+                    mode="date"
+                    minimumDate={new Date()}
+                    onValueChange={(_event, date) => {
+                      setShowAndroidDatePicker(false);
+                      setReminderDate(date);
+                    }}
+                    onDismiss={() => setShowAndroidDatePicker(false)}
+                  />
+                ) : null}
+              </>
+            )}
           </View>
         ) : null}
+      </GlassSurface>
 
-        <FormField
-          label="名称 *"
-          value={name}
-          onChangeText={setName}
-          placeholder="例如 GitHub、Apple ID、企业邮箱"
-        />
+      <FormField
+        label="备注"
+        value={notes}
+        onChangeText={setNotes}
+        placeholder="安全问题、备用恢复码或其他说明"
+        multiline
+      />
 
-        <FormField
-          label="用户名 / 邮箱"
-          value={username}
-          onChangeText={setUsername}
-          placeholder="输入登录账号"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-
-        <FormField
-          label="密码 *"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="输入或随机生成高强度密码"
-          secureTextEntry={!showPassword}
-          autoCapitalize="none"
-          autoCorrect={false}
-          mono
-          rightSlot={
-            <View style={styles.inlineActions}>
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? "隐藏密码" : "显示密码"}
-                onPress={() => setShowPassword((prev) => !prev)}
-                style={styles.inlineLink}
-              >
-                <SymbolIcon
-                  name={showPassword ? "eye.slash" : "eye"}
-                  size={15}
-                  color={colors.secondaryLabel}
-                />
-                <ThemedText variant="caption">
-                  {showPassword ? "隐藏" : "显示"}
-                </ThemedText>
-              </PressableScale>
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel="生成强密码"
-                onPress={handleGenerate}
-                style={styles.inlineLink}
-              >
-                <SymbolIcon
-                  name="wand.and.stars"
-                  size={15}
-                  color={colors.tint}
-                />
-                <ThemedText variant="caption" style={{ color: colors.tint }}>
-                  随机生成
-                </ThemedText>
-              </PressableScale>
-            </View>
-          }
-        />
-
-        <GlassSurface cornerRadius={radius.md} style={styles.nativeControlCard}>
-          <View style={styles.controlHeader}>
-            <ThemedText variant="caption">密码生成器参数</ThemedText>
-            <ThemedText variant="mono" style={styles.lengthBadge}>
-              {Math.round(genLength)} 位
-            </ThemedText>
-          </View>
-          <Host matchContents colorScheme={scheme}>
-            <Slider
-              value={genLength}
-              min={12}
-              max={40}
-              step={1}
-              onValueChange={(next) => {
-                const rounded = Math.round(next);
-                if (rounded !== Math.round(genLength)) {
-                  triggerSelectionHaptic();
-                }
-                setGenLength(rounded);
-              }}
-            />
-          </Host>
-          <Host matchContents colorScheme={scheme}>
-            <Switch
-              label="包含特殊符号 (!@#$)"
-              value={includeSymbols}
-              onValueChange={(next) => {
-                triggerSelectionHaptic();
-                setIncludeSymbols(next);
-              }}
-            />
-          </Host>
-        </GlassSurface>
-
-        <FormField
-          label="网址"
-          value={website}
-          onChangeText={setWebsite}
-          placeholder="https://example.com"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-        />
-
-        <GlassSurface cornerRadius={radius.md} style={styles.nativeControlCard}>
-          <Host matchContents colorScheme={scheme}>
-            <Row>
-              <UIText>所属文件夹</UIText>
-              <Spacer />
-              <Picker
-                selectedValue={folderId}
-                appearance="menu"
-                accessibilityLabel="选择所属文件夹"
-                onValueChange={(next) => {
-                  triggerSelectionHaptic();
-                  setFolderId(String(next));
-                }}
-              >
-                <Picker.Item label="未分类" value={UNASSIGNED_FOLDER} />
-                {folders.map((folder) => (
-                  <Picker.Item
-                    key={folder.id}
-                    label={folder.name}
-                    value={folder.id}
-                  />
-                ))}
-              </Picker>
-            </Row>
-          </Host>
-
-          <View
-            style={[styles.hairline, { backgroundColor: colors.separator }]}
-          />
-
-          <Host matchContents colorScheme={scheme}>
-            <Switch
-              label="加入收藏"
-              value={favorite}
-              onValueChange={(next) => {
-                triggerSelectionHaptic();
-                setFavorite(next);
-              }}
-            />
-          </Host>
-
-          <View
-            style={[styles.hairline, { backgroundColor: colors.separator }]}
-          />
-
-          <Host matchContents colorScheme={scheme}>
-            <Switch
-              label="定期轮换提醒（仅本机）"
-              value={reminderEnabled}
-              onValueChange={(next) => {
-                triggerSelectionHaptic();
-                setReminderEnabled(next);
-              }}
-            />
-          </Host>
-
-          {reminderEnabled ? (
-            <View style={styles.dateRow}>
-              <ThemedText variant="footnote">计划轮换日期</ThemedText>
-              {process.env.EXPO_OS === "ios" ? (
-                <DateTimePicker
-                  value={reminderDate}
-                  mode="date"
-                  display="compact"
-                  minimumDate={new Date()}
-                  locale="zh_CN"
-                  onValueChange={(_event, date) => {
-                    triggerSelectionHaptic();
-                    setReminderDate(date);
-                  }}
-                />
-              ) : (
-                <>
-                  <ActionButton
-                    title={reminderDate.toLocaleDateString("zh-CN")}
-                    variant="secondary"
-                    size="sm"
-                    icon="calendar"
-                    onPress={() => setShowAndroidDatePicker(true)}
-                  />
-                  {showAndroidDatePicker ? (
-                    <DateTimePicker
-                      value={reminderDate}
-                      mode="date"
-                      minimumDate={new Date()}
-                      onValueChange={(_event, date) => {
-                        setShowAndroidDatePicker(false);
-                        setReminderDate(date);
-                      }}
-                      onDismiss={() => setShowAndroidDatePicker(false)}
-                    />
-                  ) : null}
-                </>
-              )}
-            </View>
-          ) : null}
-        </GlassSurface>
-
-        <FormField
-          label="备注"
-          value={notes}
-          onChangeText={setNotes}
-          placeholder="安全问题、备用恢复码或其他说明"
-          multiline
-        />
-
-        <ActionButton
-          title={existingRecord ? "加密并保存修改" : "加密并保存账号"}
-          icon="lock.shield.fill"
-          loading={busy}
-          onPress={() => void handleSubmit()}
-        />
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <ActionButton
+        title={existingRecord ? "加密并保存修改" : "加密并保存账号"}
+        icon="lock.shield.fill"
+        loading={busy}
+        onPress={() => void handleSubmit()}
+      />
+    </ScrollView>
   );
 }
 
@@ -439,13 +443,15 @@ const styles = StyleSheet.create({
   sheetRoot: {
     flex: 1,
   },
+  scrollContent: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
+    gap: spacing.md,
+  },
   sheetHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.smMd,
   },
   closeBtn: {
     width: 34,
@@ -453,13 +459,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.md,
   },
   errorBanner: {
     flexDirection: "row",
@@ -482,6 +481,13 @@ const styles = StyleSheet.create({
   nativeControlCard: {
     padding: spacing.md,
     gap: spacing.smMd,
+  },
+  fullWidthHost: {
+    width: "100%",
+  },
+  sliderHost: {
+    width: "100%",
+    minHeight: 36,
   },
   controlHeader: {
     flexDirection: "row",

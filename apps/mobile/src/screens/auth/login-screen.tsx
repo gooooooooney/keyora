@@ -1,12 +1,6 @@
 import { router } from "expo-router";
 import { useEffect, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  ScrollView,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from "react-native";
+import { ScrollView, StyleSheet, useColorScheme, View } from "react-native";
 import { ActionButton } from "@/components/action-button";
 import { FormField } from "@/components/form-field";
 import { GlassSurface } from "@/components/glass-surface";
@@ -71,128 +65,121 @@ export function LoginScreen() {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={process.env.EXPO_OS === "ios" ? "padding" : undefined}
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      automaticallyAdjustKeyboardInsets
+      keyboardShouldPersistTaps="handled"
       style={[styles.flex, { backgroundColor: colors.groupedBackground }]}
+      contentContainerStyle={styles.content}
     >
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.content}
-      >
-        <GlassSurface cornerRadius={radius.xl} style={styles.introCard}>
-          <View style={[styles.logoBadge, { backgroundColor: brand.accent }]}>
-            <SymbolIcon
-              name="key.fill"
-              size={22}
-              color={brand.accentContrast}
-            />
-          </View>
-          <View style={styles.introText}>
-            <ThemedText variant="headline">零知识端到端加密密码库</ThemedText>
-            <ThemedText variant="footnote">
-              登录账户后需在本地输入主密码派生解密密钥，服务端始终仅保存密文。
-            </ThemedText>
-          </View>
-        </GlassSurface>
-
-        {healthBanner ? (
-          <View
-            accessibilityRole="alert"
-            style={[
-              styles.healthBanner,
-              {
-                backgroundColor: healthBanner.ok
-                  ? brand.successSoft
-                  : brand.destructiveSoft,
-              },
-            ]}
-          >
-            <SymbolIcon
-              name={
-                healthBanner.ok
-                  ? "checkmark.circle.fill"
-                  : "exclamationmark.circle.fill"
-              }
-              size={16}
-              color={healthBanner.ok ? colors.success : colors.destructive}
-            />
-            <ThemedText
-              variant="footnote"
-              selectable
-              style={{
-                flex: 1,
-                color: healthBanner.ok ? colors.success : colors.destructive,
-              }}
-            >
-              {healthBanner.message}
-            </ThemedText>
-          </View>
-        ) : null}
-
-        <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
-          <FormField
-            label="服务器地址"
-            value={serverUrl}
-            onChangeText={setServerUrl}
-            placeholder="https://keyora.gooney.app"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="url"
-            helper="填写已部署的 Keyora 网页版域名，与网页端共享同一份加密密码库。"
-          />
-          <FormField
-            label="邮箱"
-            value={email}
-            onChangeText={setEmail}
-            placeholder="name@example.com"
-            autoCapitalize="none"
-            autoCorrect={false}
-            keyboardType="email-address"
-            textContentType="username"
-          />
-          <FormField
-            label="登录密码"
-            value={password}
-            onChangeText={setPassword}
-            placeholder="输入账户登录密码"
-            secureTextEntry
-            autoCapitalize="none"
-            autoCorrect={false}
-            textContentType="password"
-            onSubmitEditing={() => void handleSubmit()}
-          />
-          <ActionButton
-            title={busy && busyMessage ? busyMessage : "登录账户"}
-            icon="lock.open.fill"
-            loading={busy}
-            disabled={!serverUrl.trim() || !email.trim() || !password}
-            onPress={() => void handleSubmit()}
-          />
-        </GlassSurface>
-
-        <View style={styles.diagRow}>
-          <ActionButton
-            title="测试连接"
-            variant="secondary"
-            size="sm"
-            icon="antenna.radiowaves.left.and.right"
-            loading={testing}
-            disabled={!serverUrl.trim()}
-            onPress={() => void handleQuickHealthTest()}
-            style={styles.flex}
-          />
-          <ActionButton
-            title="网络诊断"
-            variant="secondary"
-            size="sm"
-            icon="network"
-            onPress={() => router.push("/diagnostics")}
-            style={styles.flex}
-          />
+      <GlassSurface cornerRadius={radius.xl} style={styles.introCard}>
+        <View style={[styles.logoBadge, { backgroundColor: brand.accent }]}>
+          <SymbolIcon name="key.fill" size={22} color={brand.accentContrast} />
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        <View style={styles.introText}>
+          <ThemedText variant="headline">零知识端到端加密密码库</ThemedText>
+          <ThemedText variant="footnote">
+            登录账户后需在本地输入主密码派生解密密钥，服务端始终仅保存密文。
+          </ThemedText>
+        </View>
+      </GlassSurface>
+
+      {healthBanner ? (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.healthBanner,
+            {
+              backgroundColor: healthBanner.ok
+                ? brand.successSoft
+                : brand.destructiveSoft,
+            },
+          ]}
+        >
+          <SymbolIcon
+            name={
+              healthBanner.ok
+                ? "checkmark.circle.fill"
+                : "exclamationmark.circle.fill"
+            }
+            size={16}
+            color={healthBanner.ok ? colors.success : colors.destructive}
+          />
+          <ThemedText
+            variant="footnote"
+            selectable
+            style={{
+              flex: 1,
+              color: healthBanner.ok ? colors.success : colors.destructive,
+            }}
+          >
+            {healthBanner.message}
+          </ThemedText>
+        </View>
+      ) : null}
+
+      <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
+        <FormField
+          label="服务器地址"
+          value={serverUrl}
+          onChangeText={setServerUrl}
+          placeholder="https://keyora.gooney.app"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          helper="填写已部署的 Keyora 网页版域名，与网页端共享同一份加密密码库。"
+        />
+        <FormField
+          label="邮箱"
+          value={email}
+          onChangeText={setEmail}
+          placeholder="name@example.com"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="email-address"
+          textContentType="username"
+        />
+        <FormField
+          label="登录密码"
+          value={password}
+          onChangeText={setPassword}
+          placeholder="输入账户登录密码"
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="password"
+          onSubmitEditing={() => void handleSubmit()}
+        />
+        <ActionButton
+          title={busy && busyMessage ? busyMessage : "登录账户"}
+          icon="lock.open.fill"
+          loading={busy}
+          disabled={!serverUrl.trim() || !email.trim() || !password}
+          onPress={() => void handleSubmit()}
+        />
+      </GlassSurface>
+
+      <View style={styles.diagRow}>
+        <ActionButton
+          title="测试连接"
+          variant="secondary"
+          size="sm"
+          icon="antenna.radiowaves.left.and.right"
+          loading={testing}
+          disabled={!serverUrl.trim()}
+          onPress={() => void handleQuickHealthTest()}
+          style={styles.flex}
+        />
+        <ActionButton
+          title="网络诊断"
+          variant="secondary"
+          size="sm"
+          icon="network"
+          onPress={() => router.push("/diagnostics")}
+          style={styles.flex}
+        />
+      </View>
+    </ScrollView>
   );
 }
 

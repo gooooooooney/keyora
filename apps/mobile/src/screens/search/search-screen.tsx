@@ -134,6 +134,7 @@ export function SearchScreen() {
         placeholder="搜索名称、用户名或网址…"
         autoCapitalize="none"
         onChangeText={(event) => setQuery(event.nativeEvent.text)}
+        onCancelButtonPress={() => setQuery("")}
       />
     </>
   );
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
   listContent: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
-    paddingBottom: spacing.xxl,
+    paddingBottom: 112,
   },
   resultCount: {
     marginBottom: spacing.sm,

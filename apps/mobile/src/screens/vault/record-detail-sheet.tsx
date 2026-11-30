@@ -24,12 +24,11 @@ import {
 } from "@/hooks/use-haptics";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { loadRotationReminder } from "@/storage/reminders";
-import { colors, radius, spacing, useBrandColors } from "@/theme";
+import { colors, radius, spacing } from "@/theme";
 
 export function RecordDetailSheet({ recordId }: { recordId: string }) {
   useColorScheme();
   const insets = useSafeAreaInsets();
-  const { brand } = useBrandColors();
   const { vault, busy, apply, copySecret } = useMobileSession();
 
   const [revealed, setRevealed] = useState(false);
@@ -62,19 +61,12 @@ export function RecordDetailSheet({ recordId }: { recordId: string }) {
     };
   }, [recordId]);
 
+  const sheetBg =
+    process.env.EXPO_OS === "ios" ? "transparent" : colors.groupedBackground;
+
   if (!record) {
     return (
-      <View
-        style={[
-          styles.sheetRoot,
-          {
-            backgroundColor:
-              process.env.EXPO_OS === "ios"
-                ? "transparent"
-                : colors.groupedBackground,
-          },
-        ]}
-      >
+      <View style={[styles.sheetRoot, { backgroundColor: sheetBg }]}>
         <StateView
           kind="empty"
           icon="key"
@@ -140,16 +132,14 @@ export function RecordDetailSheet({ recordId }: { recordId: string }) {
     );
   }
 
+  // Keep sheetHeader inside ScrollView: RNSScreen formSheet sets the first
+  // descendant ScrollView's frame to (0, 0, sheetWidth, sheetHeight).
   return (
-    <View
-      style={[
-        styles.sheetRoot,
-        {
-          backgroundColor:
-            process.env.EXPO_OS === "ios"
-              ? "transparent"
-              : colors.groupedBackground,
-        },
+    <ScrollView
+      style={[styles.sheetRoot, { backgroundColor: sheetBg }]}
+      contentContainerStyle={[
+        styles.scrollContent,
+        { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.lg },
       ]}
     >
       <View style={styles.sheetHeader}>
@@ -203,161 +193,145 @@ export function RecordDetailSheet({ recordId }: { recordId: string }) {
         </View>
       </View>
 
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={[
-          styles.scrollContent,
-          { paddingBottom: Math.max(insets.bottom, spacing.md) + spacing.md },
-        ]}
-      >
-        <GlassSurface cornerRadius={radius.lg} style={styles.detailCard}>
-          <DetailFieldRow
-            label="用户名"
-            value={record.username || "—"}
-            selectable
-            actionIcon={record.username ? "doc.on.doc" : undefined}
-            actionLabel={record.username ? "复制" : undefined}
-            onAction={
-              record.username
-                ? () => {
-                    triggerLightImpact();
-                    void copySecret(record.username, "用户名");
-                  }
-                : undefined
-            }
-          />
-
-          <View
-            style={[styles.hairline, { backgroundColor: colors.separator }]}
-          />
-
-          <View style={styles.passwordSection}>
-            <View style={styles.fieldBody}>
-              <ThemedText variant="caption">密码</ThemedText>
-              <ThemedText
-                variant="mono"
-                selectable={revealed}
-                style={styles.fieldValue}
-              >
-                {revealed ? record.password : "••••••••••••"}
-              </ThemedText>
-            </View>
-            <View style={styles.passwordButtons}>
-              <ActionButton
-                title={revealed ? "隐藏" : "显示"}
-                variant="secondary"
-                size="sm"
-                icon={revealed ? "eye.slash" : "eye"}
-                onPress={() => setRevealed((prev) => !prev)}
-              />
-              <ActionButton
-                title="复制"
-                size="sm"
-                icon="doc.on.doc"
-                onPress={() => void copySecret(record.password, "密码")}
-              />
-            </View>
-          </View>
-
-          <View
-            style={[styles.hairline, { backgroundColor: colors.separator }]}
-          />
-
-          <DetailFieldRow
-            label="网址"
-            value={record.website || "—"}
-            selectable
-            actionIcon={href ? "safari" : undefined}
-            actionLabel={href ? "打开" : undefined}
-            onAction={href ? () => void Linking.openURL(href) : undefined}
-          />
-
-          {reminderDate ? (
-            <>
-              <View
-                style={[styles.hairline, { backgroundColor: colors.separator }]}
-              />
-              <DetailFieldRow
-                label="密码轮换提醒（本机）"
-                value={reminderDate.toLocaleDateString("zh-CN", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              />
-            </>
-          ) : null}
-
-          {record.notes ? (
-            <>
-              <View
-                style={[styles.hairline, { backgroundColor: colors.separator }]}
-              />
-              <DetailFieldRow
-                label="备注"
-                value={record.notes}
-                selectable
-                actionIcon="doc.on.doc"
-                actionLabel="复制"
-                onAction={() => void copySecret(record.notes, "备注")}
-              />
-            </>
-          ) : null}
-        </GlassSurface>
-
-        <View style={styles.actionGroup}>
-          {!inTrash ? (
-            <>
-              <ActionButton
-                title={record.favorite ? "取消收藏" : "加入收藏"}
-                variant="secondary"
-                icon={record.favorite ? "star.fill" : "star"}
-                loading={busy}
-                onPress={() => void runAction("favorite")}
-              />
-              <ActionButton
-                title="移入回收站"
-                variant="destructive"
-                icon="trash"
-                loading={busy}
-                onPress={confirmTrash}
-              />
-            </>
-          ) : (
-            <>
-              <ActionButton
-                title="从回收站恢复"
-                icon="arrow.uturn.backward"
-                loading={busy}
-                onPress={() => void runAction("restore")}
-              />
-              <ActionButton
-                title="彻底删除"
-                variant="destructive"
-                icon="trash.fill"
-                loading={busy}
-                onPress={confirmPurge}
-              />
-            </>
-          )}
-        </View>
-
-        <ThemedText
-          variant="caption"
-          style={[styles.metaFooter, { color: colors.tertiaryLabel }]}
-        >
-          修订版本 #{record.revision} · 剪贴板复制后 30 秒自动清空
-        </ThemedText>
+      <GlassSurface cornerRadius={radius.lg} style={styles.detailCard}>
+        <DetailFieldRow
+          label="用户名"
+          value={record.username || "—"}
+          selectable
+          actionIcon={record.username ? "doc.on.doc" : undefined}
+          actionLabel={record.username ? "复制" : undefined}
+          onAction={
+            record.username
+              ? () => {
+                  triggerLightImpact();
+                  void copySecret(record.username, "用户名");
+                }
+              : undefined
+          }
+        />
 
         <View
-          style={{
-            height: 1,
-            backgroundColor: brand.hairline,
-            opacity: 0,
-          }}
+          style={[styles.hairline, { backgroundColor: colors.separator }]}
         />
-      </ScrollView>
-    </View>
+
+        <View style={styles.passwordSection}>
+          <View style={styles.fieldBody}>
+            <ThemedText variant="caption">密码</ThemedText>
+            <ThemedText
+              variant="mono"
+              selectable={revealed}
+              style={styles.fieldValue}
+            >
+              {revealed ? record.password : "••••••••••••"}
+            </ThemedText>
+          </View>
+          <View style={styles.passwordButtons}>
+            <ActionButton
+              title={revealed ? "隐藏" : "显示"}
+              variant="secondary"
+              size="sm"
+              icon={revealed ? "eye.slash" : "eye"}
+              onPress={() => setRevealed((prev) => !prev)}
+            />
+            <ActionButton
+              title="复制"
+              size="sm"
+              icon="doc.on.doc"
+              onPress={() => void copySecret(record.password, "密码")}
+            />
+          </View>
+        </View>
+
+        <View
+          style={[styles.hairline, { backgroundColor: colors.separator }]}
+        />
+
+        <DetailFieldRow
+          label="网址"
+          value={record.website || "—"}
+          selectable
+          actionIcon={href ? "safari" : undefined}
+          actionLabel={href ? "打开" : undefined}
+          onAction={href ? () => void Linking.openURL(href) : undefined}
+        />
+
+        {reminderDate ? (
+          <>
+            <View
+              style={[styles.hairline, { backgroundColor: colors.separator }]}
+            />
+            <DetailFieldRow
+              label="密码轮换提醒（本机）"
+              value={reminderDate.toLocaleDateString("zh-CN", {
+                year: "numeric",
+                month: "long",
+                day: "numeric",
+              })}
+            />
+          </>
+        ) : null}
+
+        {record.notes ? (
+          <>
+            <View
+              style={[styles.hairline, { backgroundColor: colors.separator }]}
+            />
+            <DetailFieldRow
+              label="备注"
+              value={record.notes}
+              selectable
+              actionIcon="doc.on.doc"
+              actionLabel="复制"
+              onAction={() => void copySecret(record.notes, "备注")}
+            />
+          </>
+        ) : null}
+      </GlassSurface>
+
+      <View style={styles.actionGroup}>
+        {!inTrash ? (
+          <>
+            <ActionButton
+              title={record.favorite ? "取消收藏" : "加入收藏"}
+              variant="secondary"
+              icon={record.favorite ? "star.fill" : "star"}
+              loading={busy}
+              onPress={() => void runAction("favorite")}
+            />
+            <ActionButton
+              title="移入回收站"
+              variant="destructive"
+              icon="trash"
+              loading={busy}
+              onPress={confirmTrash}
+            />
+          </>
+        ) : (
+          <>
+            <ActionButton
+              title="从回收站恢复"
+              icon="arrow.uturn.backward"
+              loading={busy}
+              onPress={() => void runAction("restore")}
+            />
+            <ActionButton
+              title="彻底删除"
+              variant="destructive"
+              icon="trash.fill"
+              loading={busy}
+              onPress={confirmPurge}
+            />
+          </>
+        )}
+      </View>
+
+      <ThemedText
+        variant="caption"
+        style={[styles.metaFooter, { color: colors.tertiaryLabel }]}
+      >
+        修订版本 #{record.revision} · 剪贴板复制后 30 秒自动清空
+      </ThemedText>
+    </ScrollView>
   );
 }
 
@@ -405,13 +379,15 @@ const styles = StyleSheet.create({
   sheetRoot: {
     flex: 1,
   },
+  scrollContent: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.lg,
+    gap: spacing.md,
+  },
   sheetHeader: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.smMd,
     gap: spacing.smMd,
   },
   sheetTitleGroup: {
@@ -437,13 +413,6 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",
-  },
-  scroll: {
-    flex: 1,
-  },
-  scrollContent: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.md,
   },
   detailCard: {
     padding: spacing.md,
