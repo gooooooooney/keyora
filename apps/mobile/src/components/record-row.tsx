@@ -1,5 +1,5 @@
 import type { VaultRecord } from "@keyora/core/domain/vault";
-import { Link } from "expo-router";
+import { router } from "expo-router";
 import { useRef } from "react";
 import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable, {
@@ -11,6 +11,7 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
 } from "react-native-reanimated";
+import { ActionMenu, useActionMenu } from "@/components/action-menu";
 import { triggerLightImpact, triggerMediumImpact } from "@/hooks/use-haptics";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
 import { PressableScale } from "./pressable-scale";
@@ -84,7 +85,7 @@ function SwipeActionButton({
 /**
  * Native vault record row:
  * - Pressable full-width highlight (no squishing on full-width list rows)
- * - Native iOS Link.Preview & Link.Menu context menu
+ * - Long-press preview and record actions
  * - UI-thread ReanimatedSwipeable for quick copy / trash / restore
  */
 export function RecordRow({
@@ -100,116 +101,55 @@ export function RecordRow({
   onRestore,
 }: RecordRowProps) {
   const { brand } = useBrandColors();
+  const actionMenu = useActionMenu();
   const swipeableRef = useRef<SwipeableMethods>(null);
   const inTrash = record.deletedAt !== null;
   const monogram = (record.name.trim()[0] ?? "K").toUpperCase();
 
-  const rowContent = (
-    <Link
-      href={{ pathname: "/record/[id]", params: { id: record.id } }}
-      asChild
-    >
-      <Link.Trigger>
-        <Pressable
-          onPressIn={dismissKeyboardOnPress ? Keyboard.dismiss : undefined}
-          accessibilityRole="button"
-          accessibilityLabel={`${record.name}，${record.username || record.website || "未填写用户名"}`}
-          style={styles.pressableFill}
-        >
-          {({ pressed }) => (
-            <View
-              style={[
-                styles.row,
+  function openActions() {
+    const actions = inTrash
+      ? onRestore
+        ? [
+            {
+              label: "从回收站恢复",
+              icon: "arrow.uturn.backward" as const,
+              onPress: () => onRestore(record),
+            },
+          ]
+        : []
+      : [
+          {
+            label: "复制密码",
+            icon: "key.fill" as const,
+            onPress: () => onCopyPassword(record),
+          },
+          ...(record.username
+            ? [
                 {
-                  backgroundColor: pressed
-                    ? brand.rowHighlight
-                    : colors.secondaryGroupedBackground,
+                  label: "复制用户名",
+                  icon: "doc.on.doc" as const,
+                  onPress: () => onCopyUsername(record),
                 },
-              ]}
-            >
-              <View
-                style={[
-                  styles.avatar,
-                  {
-                    backgroundColor: colors.systemFill,
-                    borderColor: brand.hairline,
-                  },
-                ]}
-              >
-                <ThemedText variant="headline" style={styles.monogram}>
-                  {monogram}
-                </ThemedText>
-              </View>
-
-              <View style={styles.body}>
-                <View style={styles.titleRow}>
-                  <ThemedText
-                    variant="headline"
-                    style={styles.title}
-                    numberOfLines={1}
-                  >
-                    {record.name}
-                  </ThemedText>
-                  {record.favorite ? (
-                    <SymbolIcon
-                      name="star.fill"
-                      size={13}
-                      color={colors.favorite}
-                    />
-                  ) : null}
-                </View>
-                <View style={styles.metaRow}>
-                  <ThemedText
-                    variant="subhead"
-                    style={styles.subtitle}
-                    numberOfLines={1}
-                  >
-                    {record.username || record.website || "未填写用户名"}
-                  </ThemedText>
-                  {folderName ? (
-                    <ThemedText variant="caption" numberOfLines={1}>
-                      · {folderName}
-                    </ThemedText>
-                  ) : null}
-                </View>
-              </View>
-
-              {!inTrash ? (
-                <PressableScale
-                  accessibilityRole="button"
-                  accessibilityLabel={`复制 ${record.name} 的密码`}
-                  haptic
-                  onPress={(event) => {
-                    event.stopPropagation();
-                    onCopyPassword(record);
-                  }}
-                  style={[
-                    styles.quickCopy,
-                    {
-                      backgroundColor: colors.systemFill,
-                    },
-                  ]}
-                >
-                  <SymbolIcon
-                    name="doc.on.doc"
-                    size={15}
-                    color={colors.label}
-                    weight="semibold"
-                  />
-                </PressableScale>
-              ) : (
-                <SymbolIcon
-                  name="chevron.right"
-                  size={14}
-                  color={colors.tertiaryLabel}
-                />
-              )}
-            </View>
-          )}
-        </Pressable>
-      </Link.Trigger>
-
-      <Link.Preview style={{ width: 320, height: 216 }}>
+              ]
+            : []),
+          {
+            label: record.favorite ? "取消收藏" : "加入收藏",
+            icon: "star" as const,
+            onPress: () => onToggleFavorite(record),
+          },
+          {
+            label: "移入回收站",
+            icon: "trash" as const,
+            destructive: true,
+            onPress: () => onTrash(record),
+          },
+        ];
+    swipeableRef.current?.close();
+    triggerLightImpact();
+    actionMenu.open({
+      title: record.name,
+      actions,
+      preview: (
         <View
           style={[
             styles.previewCard,
@@ -284,59 +224,116 @@ export function RecordRow({
             ) : null}
           </View>
         </View>
-      </Link.Preview>
+      ),
+    });
+  }
 
-      <Link.Menu>
-        {!inTrash ? (
-          <>
-            <Link.MenuAction
-              title="复制密码"
-              icon="key.fill"
-              onPress={() => {
-                triggerLightImpact();
+  const rowContent = (
+    <Pressable
+      onPress={() =>
+        router.push({ pathname: "/record/[id]", params: { id: record.id } })
+      }
+      onLongPress={openActions}
+      accessibilityActions={[{ name: "showMenu", label: "显示账号操作" }]}
+      onAccessibilityAction={(event) => {
+        if (event.nativeEvent.actionName === "showMenu") openActions();
+      }}
+      onPressIn={dismissKeyboardOnPress ? Keyboard.dismiss : undefined}
+      accessibilityRole="button"
+      accessibilityLabel={`${record.name}，${record.username || record.website || "未填写用户名"}`}
+      style={styles.pressableFill}
+    >
+      {({ pressed }) => (
+        <View
+          style={[
+            styles.row,
+            {
+              backgroundColor: pressed
+                ? brand.rowHighlight
+                : colors.secondaryGroupedBackground,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.avatar,
+              {
+                backgroundColor: colors.systemFill,
+                borderColor: brand.hairline,
+              },
+            ]}
+          >
+            <ThemedText variant="headline" style={styles.monogram}>
+              {monogram}
+            </ThemedText>
+          </View>
+
+          <View style={styles.body}>
+            <View style={styles.titleRow}>
+              <ThemedText
+                variant="headline"
+                style={styles.title}
+                numberOfLines={1}
+              >
+                {record.name}
+              </ThemedText>
+              {record.favorite ? (
+                <SymbolIcon
+                  name="star.fill"
+                  size={13}
+                  color={colors.favorite}
+                />
+              ) : null}
+            </View>
+            <View style={styles.metaRow}>
+              <ThemedText
+                variant="subhead"
+                style={styles.subtitle}
+                numberOfLines={1}
+              >
+                {record.username || record.website || "未填写用户名"}
+              </ThemedText>
+              {folderName ? (
+                <ThemedText variant="caption" numberOfLines={1}>
+                  · {folderName}
+                </ThemedText>
+              ) : null}
+            </View>
+          </View>
+
+          {!inTrash ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={`复制 ${record.name} 的密码`}
+              haptic
+              onPress={(event) => {
+                event.stopPropagation();
                 onCopyPassword(record);
               }}
-            />
-            {record.username ? (
-              <Link.MenuAction
-                title="复制用户名"
-                icon="doc.on.doc"
-                onPress={() => {
-                  triggerLightImpact();
-                  onCopyUsername(record);
-                }}
+              style={[
+                styles.quickCopy,
+                {
+                  backgroundColor: colors.systemFill,
+                },
+              ]}
+            >
+              <SymbolIcon
+                name="doc.on.doc"
+                size={15}
+                color={colors.label}
+                weight="semibold"
               />
-            ) : null}
-            <Link.MenuAction
-              title={record.favorite ? "取消收藏" : "加入收藏"}
-              icon={record.favorite ? "star.slash" : "star"}
-              onPress={() => {
-                triggerLightImpact();
-                onToggleFavorite(record);
-              }}
+            </PressableScale>
+          ) : (
+            <SymbolIcon
+              name="chevron.right"
+              size={14}
+              color={colors.tertiaryLabel}
             />
-            <Link.MenuAction
-              title="移入回收站"
-              icon="trash"
-              destructive
-              onPress={() => {
-                triggerMediumImpact();
-                onTrash(record);
-              }}
-            />
-          </>
-        ) : onRestore ? (
-          <Link.MenuAction
-            title="从回收站恢复"
-            icon="arrow.uturn.backward"
-            onPress={() => {
-              triggerLightImpact();
-              onRestore(record);
-            }}
-          />
-        ) : null}
-      </Link.Menu>
-    </Link>
+          )}
+        </View>
+      )}
+    </Pressable>
   );
 
   return (
@@ -410,6 +407,7 @@ export function RecordRow({
       >
         {rowContent}
       </ReanimatedSwipeable>
+      <ActionMenu menu={actionMenu.menu} close={actionMenu.close} />
       {!isLast ? (
         <View
           style={[styles.separator, { backgroundColor: colors.separator }]}

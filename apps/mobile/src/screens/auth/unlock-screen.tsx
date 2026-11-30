@@ -2,6 +2,7 @@ import { Host, Switch } from "@expo/ui";
 import { router } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
@@ -86,6 +87,7 @@ export function UnlockScreen() {
 
   async function handleUnlock() {
     if (!masterPassword || busy) return;
+    Keyboard.dismiss();
     setLocalError(null);
     const secret = masterPassword;
     setMasterPassword("");
@@ -112,12 +114,14 @@ export function UnlockScreen() {
     const secret = masterPassword;
     setMasterPassword("");
     setConfirmMaster("");
+    Keyboard.dismiss();
     await prepareSetup(secret);
   }
 
   async function handleConfirmSetup() {
     if (busy) return;
     setLocalError(null);
+    Keyboard.dismiss();
     await confirmSetup(recoverySuffix);
   }
 

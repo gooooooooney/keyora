@@ -2,6 +2,7 @@ import { router } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Keyboard,
   KeyboardAvoidingView,
   ScrollView,
   StyleSheet,
@@ -74,6 +75,7 @@ export function LoginScreen() {
 
   async function handleSubmit() {
     if (!canSubmit || busy) return;
+    Keyboard.dismiss();
     setHealthBanner(null);
     await signIn(serverUrl, email, password);
   }

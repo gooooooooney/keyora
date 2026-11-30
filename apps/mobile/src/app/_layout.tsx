@@ -72,7 +72,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
           <StatusBar style={isDark ? "light" : "dark"} />
-          <WasmArgon2Host />
+          {!isUnlocked ? <WasmArgon2Host /> : null}
 
           {phase === "booting" ? (
             <View
