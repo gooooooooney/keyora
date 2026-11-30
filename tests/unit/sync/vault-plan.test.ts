@@ -7,6 +7,7 @@ import {
 } from "../../../src/core/crypto/protocol";
 import {
   RETENTION_MS,
+  selectRecords,
   type VaultData,
   type VaultRecord,
 } from "../../../src/core/domain/vault";
@@ -73,6 +74,46 @@ function snapshot(data: VaultData, vaultRevision = 7) {
     ),
   });
 }
+it("lists a newly edited record before older records regardless of name or revision", () => {
+  const edited = { ...record("z-newest"), revision: 1 };
+  const data: VaultData = {
+    folders: [{ id: "folder-unit", name: "工作" }],
+    records: [
+      { ...record("a-older"), revision: 50, modifiedAt: now - 1 },
+      record("b-legacy"),
+      edited,
+    ],
+  };
+  const header = snapshot(data);
+  const plan = planVaultIntent(
+    data,
+    header,
+    {
+      kind: "save-record",
+      id: objectIdSchema.parse(edited.id),
+      baseRevision: edited.revision,
+      baseGenerationId: header.generationId,
+      baseKeyRevision: header.keyRevision,
+      draft: {
+        name: edited.name,
+        username: edited.username,
+        password: edited.password,
+        website: edited.website,
+        notes: "edited",
+        folderId: edited.folderId,
+        favorite: edited.favorite,
+      },
+    },
+    now,
+  );
+  expect(plan.puts).toMatchObject([{ value: { modifiedAt: now } }]);
+  expect(selectRecords(plan.data, "all", "").map(({ id }) => id)).toEqual([
+    "z-newest",
+    "a-older",
+    "b-legacy",
+  ]);
+});
+
 it("renames only the folder object and rejects a stale folder revision", () => {
   const data: VaultData = {
     folders: [{ id: "folder-unit", name: "工作" }],

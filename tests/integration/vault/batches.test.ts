@@ -733,7 +733,7 @@ it("scheduled cleanup removes only due current records, increments once, and is 
   await waitOnExecutionContext(context);
   const current = await read();
   expect(current.vaultRevision).toBe(2);
-  expect(current.objects.map((object) => object.objectId)).toEqual([
+  expect(current.objects.map((object) => object.objectId).sort()).toEqual([
     "active",
     "future",
   ]);
@@ -777,4 +777,24 @@ it("skips a purge when a concurrent restore has advanced the selected vault revi
   expect(current.vaultRevision).toBe(2);
   expect(current.objects).toHaveLength(1);
   expect(current.trash).toEqual([]);
+});
+
+it("returns newly added records first while keeping folders in creation order", async () => {
+  await submit(batch([put("z-oldest")], 0));
+  await submit(batch([put("z-folder", 1, null, "folder")], 1));
+  await submit(batch([put("a-middle")], 2));
+  await submit(batch([put("a-folder", 1, null, "folder")], 3));
+  await submit(batch([put("m-newest")], 4));
+  await submit(batch([put("z-oldest", 2)], 5));
+  const current = await read();
+  expect(
+    current.objects
+      .filter((object) => object.kind === "record")
+      .map((object) => object.objectId),
+  ).toEqual(["m-newest", "a-middle", "z-oldest"]);
+  expect(
+    current.objects
+      .filter((object) => object.kind === "folder")
+      .map((object) => object.objectId),
+  ).toEqual(["z-folder", "a-folder"]);
 });

@@ -17,6 +17,7 @@ export const recordSchema = z.object({
   favorite: z.boolean(),
   revision: z.number().int().positive(),
   deletedAt: z.number().nonnegative().nullable(),
+  modifiedAt: z.number().int().nonnegative().optional(),
 });
 export const folderColors = {
   default: { label: "默认", hex: "#8E8E93" },
@@ -71,7 +72,10 @@ export const vaultDataSchema = z
 export type VaultRecord = z.infer<typeof recordSchema>;
 export type VaultFolder = z.infer<typeof folderSchema>;
 export type VaultData = z.infer<typeof vaultDataSchema>;
-export type RecordDraft = Omit<VaultRecord, "id" | "revision" | "deletedAt">;
+export type RecordDraft = Omit<
+  VaultRecord,
+  "id" | "revision" | "deletedAt" | "modifiedAt"
+>;
 export type VaultScope = "all" | "favorites" | "trash" | `folder:${string}`;
 export const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -108,7 +112,7 @@ export function selectRecords(
   query: string,
 ): VaultRecord[] {
   const search = query.trim().toLocaleLowerCase();
-  return data.records.filter((record) => {
+  const records = data.records.filter((record) => {
     if ((record.deletedAt !== null) !== (scope === "trash")) return false;
     if (scope === "favorites" && !record.favorite) return false;
     if (scope.startsWith("folder:") && record.folderId !== scope.slice(7))
@@ -117,14 +121,27 @@ export function selectRecords(
       value.toLocaleLowerCase().includes(search),
     );
   });
+  return records.sort(
+    (a, b) =>
+      (b.modifiedAt ?? b.deletedAt ?? -1) - (a.modifiedAt ?? a.deletedAt ?? -1),
+  );
 }
 
-export function withoutFolder(data: VaultData, id: string): VaultData {
+export function withoutFolder(
+  data: VaultData,
+  id: string,
+  now = Date.now(),
+): VaultData {
   return {
     folders: data.folders.filter((folder) => folder.id !== id),
     records: data.records.map((record) =>
       record.folderId === id
-        ? { ...record, folderId: null, revision: record.revision + 1 }
+        ? {
+            ...record,
+            folderId: null,
+            revision: record.revision + 1,
+            modifiedAt: now,
+          }
         : record,
     ),
   };

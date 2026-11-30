@@ -34,9 +34,7 @@ export function FolderDetailScreen({ folderId }: { folderId: string }) {
 
   const records = useMemo(() => {
     if (!openVault || !folder) return [];
-    return selectRecords(openVault.data, `folder:${folder.id}`, "").sort(
-      (a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"),
-    );
+    return selectRecords(openVault.data, `folder:${folder.id}`, "");
   }, [openVault, folder]);
 
   async function handleAction(kind: "favorite" | "trash", record: VaultRecord) {

@@ -119,6 +119,7 @@ describe("memory-only demo service", () => {
       "normal",
       current,
     );
+    expect(data.records[0]?.id).toBe("second-mail");
     expect(
       data.records.filter(
         (record) => record.website === "https://mail.example.com",

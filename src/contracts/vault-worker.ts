@@ -21,6 +21,7 @@ export const recordDraftSchema = recordSchema
     id: true,
     revision: true,
     deletedAt: true,
+    modifiedAt: true,
   })
   .strict();
 export const vaultIntentSchema = z.discriminatedUnion("kind", [

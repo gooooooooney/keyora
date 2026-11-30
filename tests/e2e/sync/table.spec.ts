@@ -1,4 +1,13 @@
-import { category, expect, refresh, seedRecords, setup, test } from "./helpers";
+import {
+  category,
+  expect,
+  fillRecord,
+  refresh,
+  saveRecord,
+  seedRecords,
+  setup,
+  test,
+} from "./helpers";
 
 test("table pages, masks passwords, and edits an account from its row", async ({
   page,
@@ -86,4 +95,41 @@ test("table pages, masks passwords, and edits an account from its row", async ({
   await purge.getByRole("button", { name: "永久删除", exact: true }).click();
   await expect(purge).toBeHidden();
   await expect(table.getByText(renamed, { exact: true })).toHaveCount(0);
+});
+
+test("newly added account appears first on page 1 even from page 2 and persists after refresh", async ({
+  page,
+  member,
+}) => {
+  await setup(page, member);
+  await seedRecords(page, 22);
+  await refresh(page);
+  const table = page.getByRole("table", { name: "账号表格" });
+  await table.getByRole("button", { name: "账号", exact: true }).click();
+  await page.getByRole("button", { name: "下一页" }).click();
+  await expect(table.getByRole("row")).toHaveCount(3);
+
+  await page.getByRole("button", { name: "新增账号", exact: true }).click();
+  await fillRecord(page, {
+    name: "刚新增的置顶账号",
+    username: "newest@example.com",
+    password: "fictional-newest-password!",
+    website: "https://newest.example.com",
+  });
+  await saveRecord(page);
+  await page.getByRole("button", { name: "返回账号列表" }).click();
+
+  await expect(
+    table
+      .getByRole("row")
+      .nth(1)
+      .getByText("刚新增的置顶账号", { exact: true }),
+  ).toBeVisible();
+  await refresh(page);
+  await expect(
+    table
+      .getByRole("row")
+      .nth(1)
+      .getByText("刚新增的置顶账号", { exact: true }),
+  ).toBeVisible();
 });

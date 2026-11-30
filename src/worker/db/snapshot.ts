@@ -29,10 +29,17 @@ const rowSchema = z
   })
   .strict();
 
-function snapshotStatement(db: D1Database, accountId: AccountId) {
+const ACCOUNT_VAULT_OBJECT_ORDER =
+  "CASE WHEN o.kind = 'record' THEN 0 ELSE 1 END, CASE WHEN o.kind = 'record' THEN o.rowid END DESC, o.rowid ASC, o.object_id ASC";
+
+function snapshotStatement(
+  db: D1Database,
+  accountId: AccountId,
+  orderBy = "o.object_id",
+) {
   return db
     .prepare(
-      "SELECT v.vault_id AS vaultId, v.active_generation_id AS generationId, v.vault_revision AS vaultRevision, v.key_revision AS keyRevision, o.object_id AS objectId, o.kind, o.object_revision AS objectRevision, o.nonce, o.ciphertext FROM vaults v LEFT JOIN vault_objects o ON o.vault_id = v.vault_id AND o.generation_id = v.active_generation_id WHERE v.account_id = ? ORDER BY o.object_id",
+      `SELECT v.vault_id AS vaultId, v.active_generation_id AS generationId, v.vault_revision AS vaultRevision, v.key_revision AS keyRevision, o.object_id AS objectId, o.kind, o.object_revision AS objectRevision, o.nonce, o.ciphertext FROM vaults v LEFT JOIN vault_objects o ON o.vault_id = v.vault_id AND o.generation_id = v.active_generation_id WHERE v.account_id = ? ORDER BY ${orderBy}`,
     )
     .bind(accountId);
 }
@@ -80,7 +87,7 @@ export async function readAccountVault(
   accountId: AccountId,
 ): Promise<AccountVault | null> {
   const [snapshotResult, envelopeResult, trashResult] = await db.batch([
-    snapshotStatement(db, accountId),
+    snapshotStatement(db, accountId, ACCOUNT_VAULT_OBJECT_ORDER),
     db
       .prepare(
         "SELECT e.master_envelope AS masterEnvelope,e.recovery_envelope AS recoveryEnvelope FROM vaults v LEFT JOIN vault_key_envelopes e ON e.vault_id=v.vault_id WHERE v.account_id=?",

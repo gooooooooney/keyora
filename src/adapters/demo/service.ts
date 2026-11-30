@@ -108,6 +108,7 @@ export function createDemoService({
           ...existing,
           notes: "另一设备的修改（演示）",
           revision: existing.revision + 1,
+          modifiedAt: now(),
         };
         update({
           ...data,
@@ -127,6 +128,7 @@ export function createDemoService({
         id,
         revision: (existing?.revision ?? 0) + 1,
         deletedAt: null,
+        modifiedAt: now(),
       });
       if (!parsed.success)
         throw new Error("名称和密码不能为空，且字段长度必须在允许范围内。");
@@ -140,7 +142,7 @@ export function createDemoService({
         ...data,
         records: existing
           ? data.records.map((item) => (item.id === id ? record : item))
-          : [...data.records, record],
+          : [record, ...data.records],
       });
     },
     async mutate(
@@ -197,7 +199,7 @@ export function createDemoService({
         });
       }
       if (command.type === "delete-folder")
-        return update(withoutFolder(data, command.id));
+        return update(withoutFolder(data, command.id, now()));
       const record = data.records.find((item) => item.id === command.id);
       if (!record) throw new Error("记录已不存在。");
       if (command.type === "purge" && record.deletedAt === null)
@@ -207,8 +209,12 @@ export function createDemoService({
           ...data,
           records: data.records.filter((item) => item.id !== command.id),
         });
-      const changed = { ...record, revision: record.revision + 1 };
-      if (command.type === "trash") changed.deletedAt = now();
+      const changed = {
+        ...record,
+        revision: record.revision + 1,
+        modifiedAt: now(),
+      };
+      if (command.type === "trash") changed.deletedAt = changed.modifiedAt;
       if (command.type === "restore") changed.deletedAt = null;
       if (command.type === "favorite") changed.favorite = !changed.favorite;
       return update({

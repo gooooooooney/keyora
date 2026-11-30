@@ -38,6 +38,7 @@ import { VaultRecordTable } from "./vault/record-table";
 export function Workspace({ app }: { app: DemoController }) {
   const [scope, setScope] = useState<VaultScope>("all");
   const [query, setQuery] = useState("");
+  const [tableReset, setTableReset] = useState(0);
   const [folderEditor, setFolderEditor] = useState<
     | { kind: "create" }
     | { kind: "rename-folder"; id: string; name: string; color?: FolderColor }
@@ -363,7 +364,7 @@ export function Workspace({ app }: { app: DemoController }) {
                 </div>
                 {records.length ? (
                   <VaultRecordTable
-                    key={JSON.stringify([scope, query])}
+                    key={JSON.stringify([scope, query, tableReset])}
                     records={records}
                     folders={data.folders}
                     busy={app.busy}
@@ -531,7 +532,13 @@ export function Workspace({ app }: { app: DemoController }) {
               record={editing.record}
               onDirtyChange={setEditorDirty}
               onDone={(id) => {
+                const isNew = !editing.record;
                 closeEditing();
+                if (isNew) {
+                  setScope("all");
+                  setQuery("");
+                  setTableReset((count) => count + 1);
+                }
                 navigate(id ? `/vault/items/${id}` : "/vault");
               }}
             />

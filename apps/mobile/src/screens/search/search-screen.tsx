@@ -40,9 +40,7 @@ export function SearchScreen() {
     if (!openVault) return [];
     const trimmed = query.trim();
     if (!trimmed) return [];
-    return selectRecords(openVault.data, "all", trimmed).sort((a, b) =>
-      a.name.localeCompare(b.name, "zh-Hans-CN"),
-    );
+    return selectRecords(openVault.data, "all", trimmed);
   }, [openVault, query]);
 
   async function handleAction(kind: "favorite" | "trash", record: VaultRecord) {

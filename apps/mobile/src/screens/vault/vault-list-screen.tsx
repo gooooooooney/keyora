@@ -33,7 +33,7 @@ import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
 import { VaultSummaryCard } from "./vault-summary-card";
 
-type SortKey = "name" | "revision";
+type SortKey = "name" | "modified";
 
 const SCOPE_OPTIONS: { key: VaultScope; label: string }[] = [
   { key: "all", label: "全部" },
@@ -60,7 +60,7 @@ export function VaultListScreen() {
 
   const { scheme, brand } = useBrandColors(themeMode);
   const [scopeIndex, setScopeIndex] = useState(0);
-  const [sortBy, setSortBy] = useState<SortKey>("name");
+  const [sortBy, setSortBy] = useState<SortKey>("modified");
 
   const scope = SCOPE_OPTIONS[scopeIndex]?.key ?? "all";
   const openVault = vault.kind === "open" ? vault : null;
@@ -100,14 +100,9 @@ export function VaultListScreen() {
   const visibleRecords = useMemo(() => {
     if (!openVault) return [];
     const list = selectRecords(openVault.data, scope, "");
-    return [...list].sort((a, b) => {
-      if (sortBy === "revision") {
-        return (
-          b.revision - a.revision || a.name.localeCompare(b.name, "zh-Hans-CN")
-        );
-      }
-      return a.name.localeCompare(b.name, "zh-Hans-CN");
-    });
+    return sortBy === "name"
+      ? list.sort((a, b) => a.name.localeCompare(b.name, "zh-Hans-CN"))
+      : list;
   }, [openVault, scope, sortBy]);
 
   async function handleRecordAction(
@@ -233,7 +228,7 @@ export function VaultListScreen() {
               triggerSelectionHaptic();
               if (
                 nativeEvent.event === "name" ||
-                nativeEvent.event === "revision"
+                nativeEvent.event === "modified"
               ) {
                 setSortBy(nativeEvent.event);
               }
@@ -245,9 +240,9 @@ export function VaultListScreen() {
                 state: sortBy === "name" ? "on" : "off",
               },
               {
-                id: "revision",
-                title: "按最近修订排序",
-                state: sortBy === "revision" ? "on" : "off",
+                id: "modified",
+                title: "按最近修改排序",
+                state: sortBy === "modified" ? "on" : "off",
               },
             ]}
           >
@@ -258,7 +253,7 @@ export function VaultListScreen() {
                 color={colors.secondaryLabel}
               />
               <ThemedText variant="caption">
-                {sortBy === "name" ? "按名称" : "最近修订"}
+                {sortBy === "name" ? "按名称" : "最近修改"}
               </ThemedText>
             </View>
           </MenuView>

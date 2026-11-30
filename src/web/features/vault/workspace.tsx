@@ -182,6 +182,7 @@ function VaultWorkspace({
 }) {
   const [scope, setScope] = useState<VaultScope>("all");
   const [query, setQuery] = useState("");
+  const [tableReset, setTableReset] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const editorDrawerDirection = useEditorDrawerDirection();
   const [editor, setEditor] = useState<EditorState | null>(null);
@@ -252,10 +253,16 @@ function VaultWorkspace({
         saved.revision > (submitted.baseRevision ?? 0) &&
         JSON.stringify(draftFor(saved)) === JSON.stringify(submitted.draft)
       ) {
+        const isNew = submitted.baseRevision === null;
         pendingEditor.current = null;
         setEditor(null);
+        setEditorDirty(false);
         setSelectedId(saved.id);
         setScope("all");
+        if (isNew) {
+          setQuery("");
+          setTableReset((count) => count + 1);
+        }
       }
     }
   }, [app, unknown, view]);
@@ -328,9 +335,14 @@ function VaultWorkspace({
     if (reply?.kind === "result") app.signalUpdate();
     if (pendingEditor.current !== submitted) return;
     if (reply?.kind === "result") {
+      const isNew = submitted.baseRevision === null;
       closeEditor();
       setSelectedId(submitted.id);
       setScope("all");
+      if (isNew) {
+        setQuery("");
+        setTableReset((count) => count + 1);
+      }
     } else if (reply?.kind === "error" && reply.code === "conflict") {
       pendingEditor.current = null;
       setEditor((previous) =>
@@ -642,7 +654,7 @@ function VaultWorkspace({
               </div>
             ) : (
               <VaultRecordTable
-                key={JSON.stringify([scope, query])}
+                key={JSON.stringify([scope, query, tableReset])}
                 records={records}
                 folders={view.data.folders}
                 busy={app.busy || unknown}

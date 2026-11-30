@@ -6,6 +6,7 @@ import {
   type VaultData,
   type VaultRecord,
   vaultDataSchema,
+  withoutFolder,
 } from "../domain/vault";
 
 export class DraftConflict extends Error {}
@@ -40,8 +41,11 @@ export function planVaultIntent(
         id: intent.id,
         revision: (intent.baseRevision ?? 0) + 1,
         deletedAt: null,
+        modifiedAt: now,
       };
-      records = [...records.filter((item) => item.id !== intent.id), record];
+      records = current
+        ? records.map((item) => (item.id === intent.id ? record : item))
+        : [record, ...records];
       break;
     }
     case "import-browser-csv": {
@@ -70,6 +74,7 @@ export function planVaultIntent(
           deletedAt: null,
           folderId: null,
           favorite: false,
+          modifiedAt: now,
         });
       }
       break;
@@ -94,7 +99,11 @@ export function planVaultIntent(
         if (current.deletedAt === null) throw new DraftConflict();
         records = records.filter((record) => record.id !== intent.id);
       } else {
-        const updated = { ...current, revision: current.revision + 1 };
+        const updated = {
+          ...current,
+          revision: current.revision + 1,
+          modifiedAt: now,
+        };
         if (intent.kind === "favorite") updated.favorite = !updated.favorite;
         if (intent.kind === "trash") updated.deletedAt = now;
         if (intent.kind === "restore") updated.deletedAt = null;
@@ -143,12 +152,11 @@ export function planVaultIntent(
         !folders.some((folder) => folder.id === intent.id)
       )
         throw new DraftConflict();
-      folders = folders.filter((folder) => folder.id !== intent.id);
-      records = records.map((record) =>
-        record.folderId === intent.id
-          ? { ...record, folderId: null, revision: record.revision + 1 }
-          : record,
-      );
+      ({ folders, records } = withoutFolder(
+        { folders, records },
+        intent.id,
+        now,
+      ));
       break;
     case "clean-expired":
       records = records.filter(
