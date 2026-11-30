@@ -72,6 +72,7 @@ export function LoginScreen() {
   }, [savedUrl]);
 
   const canSubmit = Boolean(serverUrl.trim() && email.trim() && password);
+  const isIOS = process.env.EXPO_OS === "ios";
 
   async function handleSubmit() {
     if (!canSubmit || busy) return;
@@ -282,6 +283,7 @@ export function LoginScreen() {
                     autoCorrect={false}
                     keyboardType="url"
                     returnKeyType="next"
+                    submitBehavior="submit"
                     onSubmitEditing={() => emailRef.current?.focus()}
                     style={[
                       styles.rowInput,
@@ -311,10 +313,11 @@ export function LoginScreen() {
                 placeholderTextColor={colors.tertiaryLabel as string}
                 autoCapitalize="none"
                 autoCorrect={false}
-                keyboardType="email-address"
-                textContentType="username"
-                autoComplete="email"
+                keyboardType={isIOS ? "default" : "email-address"}
+                textContentType={isIOS ? "username" : undefined}
+                autoComplete={isIOS ? undefined : "username"}
                 returnKeyType="next"
+                submitBehavior="submit"
                 onSubmitEditing={() => passwordRef.current?.focus()}
                 style={[styles.rowInput, type.callout, { color: colors.label }]}
               />
@@ -337,8 +340,8 @@ export function LoginScreen() {
                 secureTextEntry={!showPassword}
                 autoCapitalize="none"
                 autoCorrect={false}
-                textContentType="password"
-                autoComplete="password"
+                textContentType={isIOS ? "password" : undefined}
+                autoComplete={isIOS ? undefined : "current-password"}
                 returnKeyType="go"
                 onSubmitEditing={() => void handleSubmit()}
                 style={[styles.rowInput, type.callout, { color: colors.label }]}
