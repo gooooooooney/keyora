@@ -1,20 +1,47 @@
 import { router } from "expo-router";
-import { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, useColorScheme, View } from "react-native";
+import { type ComponentRef, useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  useColorScheme,
+  View,
+} from "react-native";
+import Animated, {
+  FadeInDown,
+  useReducedMotion,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
-import { FormField } from "@/components/form-field";
-import { GlassSurface } from "@/components/glass-surface";
+import { PressableScale } from "@/components/pressable-scale";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
 import { testServerHealth } from "@/debug/network-log";
 import { triggerErrorHaptic, triggerSuccessHaptic } from "@/hooks/use-haptics";
+import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { normalizeServerUrl } from "@/storage/secure";
-import { colors, radius, spacing, useBrandColors } from "@/theme";
+import {
+  colors,
+  EASE_OUT,
+  motion,
+  radius,
+  shadows,
+  spacing,
+  type,
+  useBrandColors,
+} from "@/theme";
 import appConfig from "../../../app.json";
+
+const HERO_ENTER = FadeInDown.duration(motion.base).easing(EASE_OUT);
 
 export function LoginScreen() {
   useColorScheme();
+  const insets = useSafeAreaInsets();
+  const keyboardOpen = useKeyboardOpen();
+  const reducedMotion = useReducedMotion();
   const { brand } = useBrandColors();
   const { serverUrl: savedUrl, busy, busyMessage, signIn } = useMobileSession();
 
@@ -26,22 +53,33 @@ export function LoginScreen() {
   const [serverUrl, setServerUrl] = useState(savedUrl || defaultOrigin);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [editingServer, setEditingServer] = useState(
+    !savedUrl && !defaultOrigin,
+  );
   const [testing, setTesting] = useState(false);
   const [healthBanner, setHealthBanner] = useState<{
     ok: boolean;
     message: string;
   } | null>(null);
 
+  const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+
   useEffect(() => {
     if (savedUrl) setServerUrl(savedUrl);
   }, [savedUrl]);
 
+  const canSubmit = Boolean(serverUrl.trim() && email.trim() && password);
+
   async function handleSubmit() {
+    if (!canSubmit || busy) return;
     setHealthBanner(null);
     await signIn(serverUrl, email, password);
   }
 
   async function handleQuickHealthTest() {
+    if (!serverUrl.trim() || testing) return;
     setTesting(true);
     setHealthBanner(null);
     try {
@@ -64,167 +102,403 @@ export function LoginScreen() {
     }
   }
 
-  return (
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      automaticallyAdjustKeyboardInsets
-      keyboardShouldPersistTaps="handled"
-      style={[styles.flex, { backgroundColor: colors.groupedBackground }]}
-      contentContainerStyle={styles.content}
-    >
-      <GlassSurface cornerRadius={radius.xl} style={styles.introCard}>
-        <View style={[styles.logoBadge, { backgroundColor: brand.accent }]}>
-          <SymbolIcon name="key.fill" size={22} color={brand.accentContrast} />
-        </View>
-        <View style={styles.introText}>
-          <ThemedText variant="headline">零知识端到端加密密码库</ThemedText>
-          <ThemedText variant="footnote">
-            登录账户后需在本地输入主密码派生解密密钥，服务端始终仅保存密文。
-          </ThemedText>
-        </View>
-      </GlassSurface>
+  const displayHost = serverUrl
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
 
-      {healthBanner ? (
-        <View
-          accessibilityRole="alert"
+  return (
+    <View
+      style={[
+        styles.root,
+        {
+          backgroundColor: colors.groupedBackground,
+          paddingTop: insets.top,
+        },
+      ]}
+    >
+      <View style={styles.topBar}>
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel="测试服务器连接"
+          onPress={() => void handleQuickHealthTest()}
+          disabled={!serverUrl.trim() || testing}
           style={[
-            styles.healthBanner,
+            styles.topPill,
             {
-              backgroundColor: healthBanner.ok
-                ? brand.successSoft
-                : brand.destructiveSoft,
+              backgroundColor: colors.secondaryGroupedBackground,
+              borderColor: brand.hairline,
             },
           ]}
         >
-          <SymbolIcon
-            name={
-              healthBanner.ok
-                ? "checkmark.circle.fill"
-                : "exclamationmark.circle.fill"
-            }
-            size={16}
-            color={healthBanner.ok ? colors.success : colors.destructive}
-          />
-          <ThemedText
-            variant="footnote"
-            selectable
-            style={{
-              flex: 1,
-              color: healthBanner.ok ? colors.success : colors.destructive,
-            }}
-          >
-            {healthBanner.message}
+          {testing ? (
+            <ActivityIndicator size="small" color={colors.label as string} />
+          ) : (
+            <SymbolIcon
+              name="antenna.radiowaves.left.and.right"
+              size={14}
+              color={colors.secondaryLabel}
+            />
+          )}
+          <ThemedText variant="caption" numberOfLines={1}>
+            {displayHost || "配置服务器"}
           </ThemedText>
+        </PressableScale>
+
+        <View style={styles.topActions}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={
+              editingServer ? "收起服务器设置" : "修改服务器地址"
+            }
+            onPress={() => setEditingServer((prev) => !prev)}
+            style={[
+              styles.topIconBtn,
+              {
+                backgroundColor: colors.secondaryGroupedBackground,
+                borderColor: brand.hairline,
+              },
+            ]}
+          >
+            <SymbolIcon
+              name="server.rack"
+              size={16}
+              color={editingServer ? colors.tint : colors.label}
+            />
+          </PressableScale>
+
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="网络诊断"
+            onPress={() => router.push("/diagnostics")}
+            style={[
+              styles.topIconBtn,
+              {
+                backgroundColor: colors.secondaryGroupedBackground,
+                borderColor: brand.hairline,
+              },
+            ]}
+          >
+            <SymbolIcon name="network" size={16} color={colors.label} />
+          </PressableScale>
         </View>
-      ) : null}
-
-      <GlassSurface cornerRadius={radius.lg} style={styles.formCard}>
-        <FormField
-          label="服务器地址"
-          value={serverUrl}
-          onChangeText={setServerUrl}
-          placeholder="https://keyora.gooney.app"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="url"
-          helper="填写已部署的 Keyora 网页版域名，与网页端共享同一份加密密码库。"
-        />
-        <FormField
-          label="邮箱"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="name@example.com"
-          autoCapitalize="none"
-          autoCorrect={false}
-          keyboardType="email-address"
-          textContentType="username"
-        />
-        <FormField
-          label="登录密码"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="输入账户登录密码"
-          secureTextEntry
-          autoCapitalize="none"
-          autoCorrect={false}
-          textContentType="password"
-          onSubmitEditing={() => void handleSubmit()}
-        />
-        <ActionButton
-          title={busy && busyMessage ? busyMessage : "登录账户"}
-          icon="lock.open.fill"
-          loading={busy}
-          disabled={!serverUrl.trim() || !email.trim() || !password}
-          onPress={() => void handleSubmit()}
-        />
-      </GlassSurface>
-
-      <View style={styles.diagRow}>
-        <ActionButton
-          title="测试连接"
-          variant="secondary"
-          size="sm"
-          icon="antenna.radiowaves.left.and.right"
-          loading={testing}
-          disabled={!serverUrl.trim()}
-          onPress={() => void handleQuickHealthTest()}
-          style={styles.flex}
-        />
-        <ActionButton
-          title="网络诊断"
-          variant="secondary"
-          size="sm"
-          icon="network"
-          onPress={() => router.push("/diagnostics")}
-          style={styles.flex}
-        />
       </View>
-    </ScrollView>
+
+      <KeyboardAvoidingView
+        behavior={process.env.EXPO_OS === "ios" ? "padding" : "height"}
+        style={styles.flex}
+      >
+        <ScrollView
+          style={styles.flex}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          contentContainerStyle={styles.scrollContent}
+        >
+          <Animated.View
+            entering={reducedMotion ? undefined : HERO_ENTER}
+            style={styles.hero}
+          >
+            <View
+              style={[
+                styles.emblem,
+                {
+                  backgroundColor: brand.accent,
+                  boxShadow: shadows.raised,
+                },
+              ]}
+            >
+              <SymbolIcon
+                name="key.fill"
+                size={28}
+                color={brand.accentContrast}
+                weight="semibold"
+              />
+            </View>
+            <ThemedText variant="largeTitle" style={styles.heroTitle}>
+              Keyora
+            </ThemedText>
+            <ThemedText variant="subhead" style={styles.heroSubtitle}>
+              端到端加密的个人密码库
+            </ThemedText>
+          </Animated.View>
+
+          {healthBanner ? (
+            <View
+              accessibilityRole="alert"
+              style={[
+                styles.banner,
+                {
+                  backgroundColor: healthBanner.ok
+                    ? brand.successSoft
+                    : brand.destructiveSoft,
+                },
+              ]}
+            >
+              <SymbolIcon
+                name={
+                  healthBanner.ok
+                    ? "checkmark.circle.fill"
+                    : "exclamationmark.circle.fill"
+                }
+                size={16}
+                color={healthBanner.ok ? colors.success : colors.destructive}
+              />
+              <ThemedText
+                variant="footnote"
+                selectable
+                style={{
+                  flex: 1,
+                  color: healthBanner.ok ? colors.success : colors.destructive,
+                }}
+              >
+                {healthBanner.message}
+              </ThemedText>
+            </View>
+          ) : null}
+
+          <View
+            style={[
+              styles.groupedForm,
+              {
+                backgroundColor: colors.secondaryGroupedBackground,
+                borderColor: brand.hairline,
+                boxShadow: shadows.card,
+              },
+            ]}
+          >
+            {editingServer ? (
+              <>
+                <View style={styles.inputRow}>
+                  <ThemedText variant="subhead" style={styles.rowLabel}>
+                    服务器
+                  </ThemedText>
+                  <TextInput
+                    value={serverUrl}
+                    onChangeText={setServerUrl}
+                    placeholder="https://keyora.gooney.app"
+                    placeholderTextColor={colors.tertiaryLabel as string}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    keyboardType="url"
+                    returnKeyType="next"
+                    onSubmitEditing={() => emailRef.current?.focus()}
+                    style={[
+                      styles.rowInput,
+                      type.callout,
+                      { color: colors.label },
+                    ]}
+                  />
+                </View>
+                <View
+                  style={[
+                    styles.hairline,
+                    { backgroundColor: colors.separator },
+                  ]}
+                />
+              </>
+            ) : null}
+
+            <View style={styles.inputRow}>
+              <ThemedText variant="subhead" style={styles.rowLabel}>
+                邮箱
+              </ThemedText>
+              <TextInput
+                ref={emailRef}
+                value={email}
+                onChangeText={setEmail}
+                placeholder="name@example.com"
+                placeholderTextColor={colors.tertiaryLabel as string}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="email-address"
+                textContentType="username"
+                autoComplete="email"
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                style={[styles.rowInput, type.callout, { color: colors.label }]}
+              />
+            </View>
+
+            <View
+              style={[styles.hairline, { backgroundColor: colors.separator }]}
+            />
+
+            <View style={styles.inputRow}>
+              <ThemedText variant="subhead" style={styles.rowLabel}>
+                密码
+              </ThemedText>
+              <TextInput
+                ref={passwordRef}
+                value={password}
+                onChangeText={setPassword}
+                placeholder="输入账户登录密码"
+                placeholderTextColor={colors.tertiaryLabel as string}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                textContentType="password"
+                autoComplete="password"
+                returnKeyType="go"
+                onSubmitEditing={() => void handleSubmit()}
+                style={[styles.rowInput, type.callout, { color: colors.label }]}
+              />
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={showPassword ? "隐藏密码" : "显示密码"}
+                onPress={() => setShowPassword((prev) => !prev)}
+                style={styles.inlineIconBtn}
+              >
+                <SymbolIcon
+                  name={showPassword ? "eye.slash" : "eye"}
+                  size={17}
+                  color={colors.secondaryLabel}
+                />
+              </PressableScale>
+            </View>
+          </View>
+
+          <ThemedText variant="footnote" style={styles.footnote}>
+            登录后需再输入主密码在本地派生密钥，服务端始终仅保存密文。
+          </ThemedText>
+        </ScrollView>
+
+        <View
+          style={[
+            styles.bottomDock,
+            {
+              backgroundColor: colors.groupedBackground,
+              borderTopColor: brand.hairline,
+              paddingBottom: keyboardOpen
+                ? spacing.smMd
+                : Math.max(insets.bottom, spacing.md),
+            },
+          ]}
+        >
+          <ActionButton
+            title={busy && busyMessage ? busyMessage : "继续登录"}
+            icon="lock.open.fill"
+            loading={busy}
+            disabled={!canSubmit}
+            onPress={() => void handleSubmit()}
+          />
+        </View>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
   flex: {
     flex: 1,
   },
-  content: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.smMd,
-    paddingBottom: spacing.xxl,
-    gap: spacing.md,
-  },
-  introCard: {
-    padding: spacing.md,
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.smMd,
+    justifyContent: "space-between",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    gap: spacing.sm,
   },
-  logoBadge: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.md,
-    borderCurve: "continuous",
+  topPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.smMd,
+    height: 34,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    maxWidth: "65%",
+  },
+  topActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  topIconBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
-  introText: {
-    flex: 1,
-    gap: 2,
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: "center",
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.lg,
+    gap: spacing.md,
   },
-  healthBanner: {
+  hero: {
+    alignItems: "center",
+    gap: spacing.xs,
+    marginBottom: spacing.sm,
+  },
+  emblem: {
+    width: 64,
+    height: 64,
+    borderRadius: radius.xl,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: spacing.sm,
+  },
+  heroTitle: {
+    textAlign: "center",
+  },
+  heroSubtitle: {
+    textAlign: "center",
+  },
+  banner: {
     flexDirection: "row",
     alignItems: "center",
     gap: spacing.sm,
-    padding: spacing.smMd,
+    paddingHorizontal: spacing.smMd,
+    paddingVertical: spacing.smMd,
     borderRadius: radius.md,
     borderCurve: "continuous",
   },
-  formCard: {
-    padding: spacing.md,
-    gap: spacing.md,
+  groupedForm: {
+    borderRadius: radius.lg,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    overflow: "hidden",
   },
-  diagRow: {
+  inputRow: {
+    minHeight: 52,
     flexDirection: "row",
-    gap: spacing.sm,
+    alignItems: "center",
+    paddingHorizontal: spacing.md,
+    gap: spacing.smMd,
+  },
+  rowLabel: {
+    width: 52,
+    color: colors.label,
+    fontWeight: "500",
+  },
+  rowInput: {
+    flex: 1,
+    paddingVertical: spacing.smMd,
+  },
+  inlineIconBtn: {
+    width: 32,
+    height: 32,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  hairline: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: spacing.md,
+  },
+  footnote: {
+    textAlign: "center",
+    paddingHorizontal: spacing.sm,
+  },
+  bottomDock: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.smMd,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
 });
