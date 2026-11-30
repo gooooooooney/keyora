@@ -2,13 +2,13 @@ import { selectRecords, type VaultRecord } from "@keyora/core/domain/vault";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
+  FlatList,
   Keyboard,
   type ListRenderItem,
   StyleSheet,
   useColorScheme,
   View,
 } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
 import { useShallow } from "zustand/react/shallow";
 import { FormField } from "@/components/form-field";
 import { RecordRow } from "@/components/record-row";
@@ -17,8 +17,6 @@ import { ThemedText } from "@/components/themed-text";
 import { useRecordRowActions } from "@/hooks/use-record-row-actions";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, spacing } from "@/theme";
-
-const ROW_REFLOW = LinearTransition.duration(200);
 
 export function SearchScreen() {
   useColorScheme();
@@ -89,11 +87,9 @@ export function SearchScreen() {
   }
 
   return (
-    <Animated.FlatList
+    <FlatList
       data={results}
       keyExtractor={(item) => item.id}
-      itemLayoutAnimation={ROW_REFLOW}
-      windowSize={9}
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"

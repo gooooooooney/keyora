@@ -3,13 +3,13 @@ import { router } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useCallback, useMemo } from "react";
 import {
+  FlatList,
   type ListRenderItem,
   RefreshControl,
   StyleSheet,
   useColorScheme,
   View,
 } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
 import { useShallow } from "zustand/react/shallow";
 import { PressableScale } from "@/components/pressable-scale";
 import { RecordRow } from "@/components/record-row";
@@ -20,8 +20,6 @@ import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useRecordRowActions } from "@/hooks/use-record-row-actions";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
-
-const ROW_REFLOW = LinearTransition.duration(200);
 
 export function FolderDetailScreen({ folderId }: { folderId: string }) {
   useColorScheme();
@@ -78,11 +76,9 @@ export function FolderDetailScreen({ folderId }: { folderId: string }) {
 
   return (
     <>
-      <Animated.FlatList
+      <FlatList
         data={records}
         keyExtractor={(item) => item.id}
-        itemLayoutAnimation={ROW_REFLOW}
-        windowSize={9}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.groupedBackground }}
         contentContainerStyle={styles.listContent}

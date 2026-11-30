@@ -9,6 +9,7 @@ import { router } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useCallback, useMemo, useState } from "react";
 import {
+  FlatList,
   Keyboard,
   type ListRenderItem,
   RefreshControl,
@@ -16,7 +17,6 @@ import {
   useColorScheme,
   View,
 } from "react-native";
-import Animated, { LinearTransition } from "react-native-reanimated";
 import { useShallow } from "zustand/react/shallow";
 import { ActionButton } from "@/components/action-button";
 import { GlassSurface } from "@/components/glass-surface";
@@ -43,8 +43,6 @@ const SCOPE_OPTIONS: { key: VaultScope; label: string }[] = [
   { key: "favorites", label: "收藏" },
   { key: "trash", label: "回收站" },
 ];
-
-const ROW_REFLOW = LinearTransition.duration(200);
 
 export function VaultListScreen() {
   useColorScheme();
@@ -290,11 +288,9 @@ export function VaultListScreen() {
 
   return (
     <>
-      <Animated.FlatList
+      <FlatList
         data={visibleRecords}
         keyExtractor={(item) => item.id}
-        itemLayoutAnimation={ROW_REFLOW}
-        windowSize={9}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.groupedBackground }}
         contentContainerStyle={styles.listContent}
