@@ -22,7 +22,24 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended"
+      "preset": "recommended",
+      "correctness": {
+        "noReactNativeRawText": {
+          "level": "error",
+          "options": {
+            "skip": [
+              "ThemedText",
+              "UIText",
+              "NativeTabs.Trigger.Label",
+              "NativeTabs.Trigger.Badge",
+              "Stack.Toolbar.MenuAction",
+              "Stack.Toolbar.Button",
+              "Stack.Title",
+              "Stack.Screen.Title"
+            ]
+          }
+        }
+      }
     }
   },
   "css": {

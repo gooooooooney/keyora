@@ -1,0 +1,413 @@
+import type { VaultRecord } from "@keyora/core/domain/vault";
+import { Link } from "expo-router";
+import { useRef } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import ReanimatedSwipeable, {
+  type SwipeableMethods,
+} from "react-native-gesture-handler/ReanimatedSwipeable";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  type SharedValue,
+  useAnimatedStyle,
+} from "react-native-reanimated";
+import { triggerLightImpact, triggerMediumImpact } from "@/hooks/use-haptics";
+import { colors, radius, spacing, useBrandColors } from "@/theme";
+import { PressableScale } from "./pressable-scale";
+import { SymbolIcon } from "./symbol-icon";
+import { ThemedText } from "./themed-text";
+
+type RecordRowProps = {
+  record: VaultRecord;
+  folderName?: string;
+  isFirst?: boolean;
+  isLast?: boolean;
+  onCopyPassword: (record: VaultRecord) => void;
+  onCopyUsername: (record: VaultRecord) => void;
+  onToggleFavorite: (record: VaultRecord) => void;
+  onTrash: (record: VaultRecord) => void;
+  onRestore?: (record: VaultRecord) => void;
+};
+
+function SwipeActionButton({
+  progress,
+  label,
+  icon,
+  backgroundColor,
+  color,
+  onPress,
+}: {
+  progress: SharedValue<number>;
+  label: string;
+  icon: "doc.on.doc" | "trash.fill" | "arrow.uturn.backward";
+  backgroundColor: string;
+  color: string;
+  onPress: () => void;
+}) {
+  const animStyle = useAnimatedStyle(() => {
+    const scale = interpolate(
+      progress.get(),
+      [0, 0.7, 1],
+      [0.9, 0.96, 1],
+      Extrapolation.CLAMP,
+    );
+    const opacity = interpolate(
+      progress.get(),
+      [0, 0.4, 1],
+      [0, 0.8, 1],
+      Extrapolation.CLAMP,
+    );
+    return {
+      opacity,
+      transform: [{ scale }],
+    };
+  });
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={[styles.swipeAction, { backgroundColor }]}
+    >
+      <Animated.View style={[styles.swipeActionInner, animStyle]}>
+        <SymbolIcon name={icon} size={18} color={color} weight="semibold" />
+        <ThemedText variant="caption" style={{ color }}>
+          {label}
+        </ThemedText>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/**
+ * Native vault record row:
+ * - Pressable full-width highlight (no squishing on full-width list rows)
+ * - Native iOS Link.Preview & Link.Menu context menu
+ * - UI-thread ReanimatedSwipeable for quick copy / trash / restore
+ */
+export function RecordRow({
+  record,
+  folderName,
+  isFirst = false,
+  isLast = false,
+  onCopyPassword,
+  onCopyUsername,
+  onToggleFavorite,
+  onTrash,
+  onRestore,
+}: RecordRowProps) {
+  const { brand } = useBrandColors();
+  const swipeableRef = useRef<SwipeableMethods>(null);
+  const inTrash = record.deletedAt !== null;
+  const monogram = (record.name.trim()[0] ?? "K").toUpperCase();
+
+  const rowContent = (
+    <Link
+      href={{ pathname: "/record/[id]", params: { id: record.id } }}
+      asChild
+    >
+      <Link.Trigger>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${record.name}，${record.username || record.website || "未填写用户名"}`}
+          style={({ pressed }) => [
+            styles.row,
+            {
+              backgroundColor: pressed
+                ? brand.rowHighlight
+                : colors.secondaryGroupedBackground,
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.avatar,
+              {
+                backgroundColor: colors.systemFill,
+                borderColor: brand.hairline,
+              },
+            ]}
+          >
+            <ThemedText variant="headline" style={styles.monogram}>
+              {monogram}
+            </ThemedText>
+          </View>
+
+          <View style={styles.body}>
+            <View style={styles.titleRow}>
+              <ThemedText
+                variant="headline"
+                style={styles.title}
+                numberOfLines={1}
+              >
+                {record.name}
+              </ThemedText>
+              {record.favorite ? (
+                <SymbolIcon
+                  name="star.fill"
+                  size={13}
+                  color={colors.favorite}
+                />
+              ) : null}
+            </View>
+            <View style={styles.metaRow}>
+              <ThemedText
+                variant="subhead"
+                style={styles.subtitle}
+                numberOfLines={1}
+              >
+                {record.username || record.website || "未填写用户名"}
+              </ThemedText>
+              {folderName ? (
+                <ThemedText variant="caption" numberOfLines={1}>
+                  · {folderName}
+                </ThemedText>
+              ) : null}
+            </View>
+          </View>
+
+          {!inTrash ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={`复制 ${record.name} 的密码`}
+              haptic
+              onPress={() => onCopyPassword(record)}
+              style={[
+                styles.quickCopy,
+                {
+                  backgroundColor: colors.systemFill,
+                },
+              ]}
+            >
+              <SymbolIcon
+                name="doc.on.doc"
+                size={15}
+                color={colors.label}
+                weight="semibold"
+              />
+            </PressableScale>
+          ) : (
+            <SymbolIcon
+              name="chevron.right"
+              size={14}
+              color={colors.tertiaryLabel}
+            />
+          )}
+        </Pressable>
+      </Link.Trigger>
+
+      <Link.Preview />
+
+      <Link.Menu>
+        {!inTrash ? (
+          <>
+            <Link.MenuAction
+              title="复制密码"
+              icon="key.fill"
+              onPress={() => {
+                triggerLightImpact();
+                onCopyPassword(record);
+              }}
+            />
+            {record.username ? (
+              <Link.MenuAction
+                title="复制用户名"
+                icon="doc.on.doc"
+                onPress={() => {
+                  triggerLightImpact();
+                  onCopyUsername(record);
+                }}
+              />
+            ) : null}
+            <Link.MenuAction
+              title={record.favorite ? "取消收藏" : "加入收藏"}
+              icon={record.favorite ? "star.slash" : "star"}
+              onPress={() => {
+                triggerLightImpact();
+                onToggleFavorite(record);
+              }}
+            />
+            <Link.MenuAction
+              title="移入回收站"
+              icon="trash"
+              destructive
+              onPress={() => {
+                triggerMediumImpact();
+                onTrash(record);
+              }}
+            />
+          </>
+        ) : onRestore ? (
+          <Link.MenuAction
+            title="从回收站恢复"
+            icon="arrow.uturn.backward"
+            onPress={() => {
+              triggerLightImpact();
+              onRestore(record);
+            }}
+          />
+        ) : null}
+      </Link.Menu>
+    </Link>
+  );
+
+  return (
+    <View
+      style={[
+        styles.clipContainer,
+        isFirst && styles.firstRadius,
+        isLast && styles.lastRadius,
+        {
+          borderColor: brand.hairline,
+          borderTopWidth: isFirst ? 1 : 0,
+          borderBottomWidth: isLast ? 1 : 0,
+        },
+      ]}
+    >
+      <ReanimatedSwipeable
+        ref={swipeableRef}
+        friction={2}
+        overshootRight={false}
+        rightThreshold={48}
+        onSwipeableWillOpen={() => triggerLightImpact()}
+        renderRightActions={(progress) => (
+          <View style={styles.swipeTray}>
+            {!inTrash ? (
+              <>
+                <SwipeActionButton
+                  progress={progress}
+                  label="复制"
+                  icon="doc.on.doc"
+                  backgroundColor={brand.copyBg}
+                  color={colors.onTint}
+                  onPress={() => {
+                    swipeableRef.current?.close();
+                    triggerLightImpact();
+                    onCopyPassword(record);
+                  }}
+                />
+                <SwipeActionButton
+                  progress={progress}
+                  label="回收站"
+                  icon="trash.fill"
+                  backgroundColor={brand.destructiveBg}
+                  color={colors.onTint}
+                  onPress={() => {
+                    swipeableRef.current?.close();
+                    triggerMediumImpact();
+                    onTrash(record);
+                  }}
+                />
+              </>
+            ) : onRestore ? (
+              <SwipeActionButton
+                progress={progress}
+                label="恢复"
+                icon="arrow.uturn.backward"
+                backgroundColor={brand.copyBg}
+                color={colors.onTint}
+                onPress={() => {
+                  swipeableRef.current?.close();
+                  triggerLightImpact();
+                  onRestore(record);
+                }}
+              />
+            ) : null}
+          </View>
+        )}
+      >
+        {rowContent}
+      </ReanimatedSwipeable>
+      {!isLast ? (
+        <View
+          style={[styles.separator, { backgroundColor: colors.separator }]}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  clipContainer: {
+    overflow: "hidden",
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+  },
+  firstRadius: {
+    borderTopLeftRadius: radius.lg,
+    borderTopRightRadius: radius.lg,
+    borderCurve: "continuous",
+  },
+  lastRadius: {
+    borderBottomLeftRadius: radius.lg,
+    borderBottomRightRadius: radius.lg,
+    borderCurve: "continuous",
+  },
+  row: {
+    minHeight: 64,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.smMd,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.smMd,
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monogram: {
+    fontSize: 16,
+  },
+  body: {
+    flex: 1,
+    gap: 2,
+  },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  title: {
+    flexShrink: 1,
+  },
+  metaRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  subtitle: {
+    flexShrink: 1,
+  },
+  quickCopy: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.sm,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  separator: {
+    height: StyleSheet.hairlineWidth,
+    marginLeft: spacing.md + 40 + spacing.smMd,
+  },
+  swipeTray: {
+    flexDirection: "row",
+    alignItems: "stretch",
+  },
+  swipeAction: {
+    width: 76,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  swipeActionInner: {
+    alignItems: "center",
+    justifyContent: "center",
+    gap: spacing.xs,
+  },
+});

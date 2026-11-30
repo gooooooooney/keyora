@@ -11,12 +11,14 @@
       "supportsTablet": true,
       "bundleIdentifier": "app.keyora.mobile",
       "infoPlist": {
-        "NSFaceIDUsageDescription": "用于保护和确认 Keyora 密码库的访问权限。"
+        "NSFaceIDUsageDescription": "用于保护和确认 Keyora 密码库的访问权限。",
+        "CADisableMinimumFrameDurationOnPhone": true
       }
     },
     "android": {
       "package": "app.keyora.mobile",
-      "edgeToEdgeEnabled": true
+      "edgeToEdgeEnabled": true,
+      "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
       "expo-secure-store",
@@ -25,7 +27,8 @@
         {
           "faceIDPermission": "允许 Keyora 使用面容 ID 确认身份。"
         }
-      ]
+      ],
+      "expo-router"
     ],
     "extra": {
       "apiOrigin": "https://keyora.gooney.app"

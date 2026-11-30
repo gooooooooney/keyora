@@ -1,5 +1,5 @@
 import * as SecureStore from "expo-secure-store";
-import type { ThemeMode } from "../theme/tokens";
+import type { ThemeMode } from "../theme";
 
 const KEYS = {
   serverUrl: "keyora.server_url",

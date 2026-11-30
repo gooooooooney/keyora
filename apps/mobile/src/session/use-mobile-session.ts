@@ -27,7 +27,7 @@ import {
   saveSessionToken,
   saveThemeMode,
 } from "../storage/secure";
-import type { ThemeMode } from "../theme/tokens";
+import type { ThemeMode } from "../theme";
 import { createMobileVaultService, MobileVaultError } from "./vault-service";
 
 export type AuthPhase = "booting" | "signed-out" | "signed-in";
