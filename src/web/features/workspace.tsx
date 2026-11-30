@@ -16,6 +16,8 @@ import {
 import { useState } from "react";
 import { Link, useLocation, useMatch, useNavigate } from "react-router";
 import {
+  type FolderColor,
+  folderColors,
   RETENTION_MS,
   selectRecords,
   type VaultFolder,
@@ -38,10 +40,11 @@ export function Workspace({ app }: { app: DemoController }) {
   const [query, setQuery] = useState("");
   const [folderEditor, setFolderEditor] = useState<
     | { kind: "create" }
-    | { kind: "rename-folder"; id: string; name: string }
+    | { kind: "rename-folder"; id: string; name: string; color?: FolderColor }
     | null
   >(null);
   const [folderName, setFolderName] = useState("");
+  const [folderColor, setFolderColor] = useState<FolderColor>("default");
   const editorDrawerDirection = useEditorDrawerDirection();
   const [editing, setEditing] = useState<{ record?: VaultRecord } | null>(null);
   const [editorDirty, setEditorDirty] = useState(false);
@@ -95,6 +98,7 @@ export function Workspace({ app }: { app: DemoController }) {
   function createFolder() {
     app.setNotice("");
     setFolderName("");
+    setFolderColor("default");
     setFolderEditor({ kind: "create" });
   }
   function closeFolderEditor() {
@@ -104,10 +108,12 @@ export function Workspace({ app }: { app: DemoController }) {
   function editFolder(folder: VaultFolder) {
     app.setNotice("");
     setFolderName(folder.name);
+    setFolderColor(folder.color ?? "default");
     setFolderEditor({
       kind: "rename-folder",
       id: folder.id,
       name: folder.name,
+      color: folder.color,
     });
   }
   function deleteFolder(folder: VaultFolder) {
@@ -118,9 +124,14 @@ export function Workspace({ app }: { app: DemoController }) {
     const creating = folderEditor.kind === "create";
     mutate(
       creating
-        ? { type: "add-folder", name: folderName }
-        : { type: "rename-folder", id: folderEditor.id, name: folderName },
-      creating ? "文件夹已创建。" : "文件夹已重命名。",
+        ? { type: "add-folder", name: folderName, color: folderColor }
+        : {
+            type: "rename-folder",
+            id: folderEditor.id,
+            name: folderName,
+            color: folderColor,
+          },
+      creating ? "文件夹已创建。" : "文件夹已更新。",
       closeFolderEditor,
     );
   }
@@ -212,7 +223,10 @@ export function Workspace({ app }: { app: DemoController }) {
                 }
                 onClick={() => chooseScope(`folder:${item.id}`)}
               >
-                <Folder size={15} />
+                <Folder
+                  size={15}
+                  color={item.color ? folderColors[item.color].hex : undefined}
+                />
                 {item.name}
                 <span>
                   {
@@ -549,6 +563,13 @@ export function Workspace({ app }: { app: DemoController }) {
         }
         direction={editorDrawerDirection}
         name={folderName}
+        color={folderColor}
+        originalColor={
+          folderEditor?.kind === "rename-folder"
+            ? (folderEditor.color ?? "default")
+            : "default"
+        }
+        onColorChange={setFolderColor}
         originalName={
           folderEditor?.kind === "rename-folder" ? folderEditor.name : undefined
         }

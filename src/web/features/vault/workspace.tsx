@@ -21,6 +21,8 @@ import type {
 } from "../../../contracts/vault-worker";
 import { objectIdSchema } from "../../../core/crypto/protocol";
 import {
+  type FolderColor,
+  folderColors,
   RETENTION_MS,
   type RecordDraft,
   selectRecords,
@@ -189,6 +191,7 @@ function VaultWorkspace({
     { kind: "create" } | Extract<VaultIntent, { kind: "rename-folder" }> | null
   >(null);
   const [folderName, setFolderName] = useState("");
+  const [folderColor, setFolderColor] = useState<FolderColor>("default");
   const [confirmation, setConfirmation] = useState<
     | null
     | { kind: "purge"; record: VaultRecord }
@@ -392,6 +395,7 @@ function VaultWorkspace({
   function createFolder() {
     app.setNotice("");
     setFolderName("");
+    setFolderColor("default");
     setFolderEditor({ kind: "create" });
   }
   function closeFolderEditor() {
@@ -405,10 +409,12 @@ function VaultWorkspace({
     if (!current) return;
     app.setNotice("");
     setFolderName(folder.name);
+    setFolderColor(folder.color ?? "default");
     setFolderEditor({
       kind: "rename-folder",
       id: current.id,
       name: folder.name,
+      color: folder.color,
       baseRevision: current.revision,
       baseGenerationId: view.generationId,
     });
@@ -428,10 +434,10 @@ function VaultWorkspace({
       {
         kind: "apply",
         intent: creating
-          ? { kind: "create-folder", name: folderName }
-          : { ...folderEditor, name: folderName },
+          ? { kind: "create-folder", name: folderName, color: folderColor }
+          : { ...folderEditor, name: folderName, color: folderColor },
       },
-      creating ? "文件夹已创建。" : "文件夹已重命名。",
+      creating ? "文件夹已创建。" : "文件夹已更新。",
       closeFolderEditor,
     );
   }
@@ -527,7 +533,12 @@ function VaultWorkspace({
                     }
                     onClick={() => chooseScope(`folder:${item.id}`)}
                   >
-                    <Folder size={15} />
+                    <Folder
+                      size={15}
+                      color={
+                        item.color ? folderColors[item.color].hex : undefined
+                      }
+                    />
                     <strong className="truncate font-medium">
                       {item.name}
                     </strong>
@@ -890,6 +901,13 @@ function VaultWorkspace({
         }
         direction={editorDrawerDirection}
         name={folderName}
+        color={folderColor}
+        originalColor={
+          folderEditor?.kind === "rename-folder"
+            ? (folderEditor.color ?? "default")
+            : "default"
+        }
+        onColorChange={setFolderColor}
         originalName={
           folderEditor?.kind === "rename-folder" ? folderEditor.name : undefined
         }

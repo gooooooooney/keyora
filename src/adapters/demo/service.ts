@@ -1,4 +1,5 @@
 import {
+  type FolderColor,
   RETENTION_MS,
   type RecordDraft,
   recordSchema,
@@ -145,8 +146,13 @@ export function createDemoService({
     async mutate(
       command:
         | { type: "trash" | "restore" | "purge" | "favorite"; id: string }
-        | { type: "add-folder"; name: string }
-        | { type: "rename-folder"; id: string; name: string }
+        | { type: "add-folder"; name: string; color?: FolderColor }
+        | {
+            type: "rename-folder";
+            id: string;
+            name: string;
+            color?: FolderColor;
+          }
         | { type: "delete-folder"; id: string },
       scenario: Scenario,
       current: StillCurrent,
@@ -163,13 +169,31 @@ export function createDemoService({
           return update({
             ...data,
             folders: data.folders.map((folder) =>
-              folder.id === command.id ? { ...folder, name } : folder,
+              folder.id === command.id
+                ? {
+                    ...folder,
+                    name,
+                    color:
+                      command.color === "default"
+                        ? undefined
+                        : (command.color ?? folder.color),
+                  }
+                : folder,
             ),
           });
         }
         return update({
           ...data,
-          folders: [...data.folders, { id: crypto.randomUUID(), name }],
+          folders: [
+            ...data.folders,
+            {
+              id: crypto.randomUUID(),
+              name,
+              ...(command.color && command.color !== "default"
+                ? { color: command.color }
+                : {}),
+            },
+          ],
         });
       }
       if (command.type === "delete-folder")

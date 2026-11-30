@@ -1,9 +1,16 @@
 import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import { selectRecords, type VaultRecord } from "@keyora/core/domain/vault";
-import { Stack } from "expo-router/stack";
-import { useMemo, useState } from "react";
-import { Alert, StyleSheet, useColorScheme, View } from "react-native";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import {
+  Alert,
+  Keyboard,
+  StyleSheet,
+  useColorScheme,
+  View,
+} from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
+import { FormField } from "@/components/form-field";
 import { RecordRow } from "@/components/record-row";
 import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
@@ -16,6 +23,7 @@ export function SearchScreen() {
   useColorScheme();
   const { vault, error, refresh, apply, copySecret } = useMobileSession();
   const [query, setQuery] = useState("");
+  useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
 
   const openVault = vault.kind === "open" ? vault : null;
 
@@ -77,66 +85,68 @@ export function SearchScreen() {
   }
 
   return (
-    <>
-      <Animated.FlatList
-        data={results}
-        keyExtractor={(item) => item.id}
-        itemLayoutAnimation={ROW_REFLOW}
-        contentInsetAdjustmentBehavior="automatic"
-        keyboardShouldPersistTaps="handled"
-        style={{ backgroundColor: colors.groupedBackground }}
-        contentContainerStyle={styles.listContent}
-        ListHeaderComponent={
-          query.trim() && results.length > 0 ? (
+    <Animated.FlatList
+      data={results}
+      keyExtractor={(item) => item.id}
+      itemLayoutAnimation={ROW_REFLOW}
+      contentInsetAdjustmentBehavior="automatic"
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      style={{ backgroundColor: colors.groupedBackground }}
+      contentContainerStyle={styles.listContent}
+      ListHeaderComponent={
+        <View style={styles.searchHeader}>
+          <FormField
+            label="搜索密码库"
+            accessibilityLabel="搜索密码库"
+            placeholder="名称、用户名或网址"
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            clearButtonMode="while-editing"
+            value={query}
+            onChangeText={setQuery}
+          />
+          {query.trim() && results.length > 0 ? (
             <ThemedText variant="caption" style={styles.resultCount}>
               找到 {results.length} 条匹配记录
             </ThemedText>
-          ) : undefined
-        }
-        ListEmptyComponent={
-          query.trim() ? (
-            <StateView
-              kind="empty"
-              icon="magnifyingglass"
-              title="未找到匹配的账号"
-              message={`没有与「${query.trim()}」相关的名称、用户名或网址。`}
-            />
-          ) : (
-            <StateView
-              kind="empty"
-              icon="magnifyingglass"
-              title="本地瞬时搜索"
-              message="输入网站名称、用户名或域名，全程在本地内存匹配，不向服务器发送任何关键词。"
-            />
-          )
-        }
-        renderItem={({ item, index }) => (
-          <RecordRow
-            record={item}
-            folderName={
-              item.folderId ? folderMap.get(item.folderId) : undefined
-            }
-            isFirst={index === 0}
-            isLast={index === results.length - 1}
-            onCopyPassword={(record) =>
-              void copySecret(record.password, "密码")
-            }
-            onCopyUsername={(record) =>
-              void copySecret(record.username, "用户名")
-            }
-            onToggleFavorite={(record) => void handleAction("favorite", record)}
-            onTrash={confirmTrash}
+          ) : null}
+        </View>
+      }
+      ListEmptyComponent={
+        query.trim() ? (
+          <StateView
+            kind="empty"
+            icon="magnifyingglass"
+            title="未找到匹配的账号"
+            message={`没有与「${query.trim()}」相关的名称、用户名或网址。`}
           />
-        )}
-      />
-
-      <Stack.SearchBar
-        placeholder="搜索名称、用户名或网址…"
-        autoCapitalize="none"
-        onChangeText={(event) => setQuery(event.nativeEvent.text)}
-        onCancelButtonPress={() => setQuery("")}
-      />
-    </>
+        ) : (
+          <StateView
+            kind="empty"
+            icon="magnifyingglass"
+            title="本地瞬时搜索"
+            message="输入网站名称、用户名或域名，全程在本地内存匹配，不向服务器发送任何关键词。"
+          />
+        )
+      }
+      renderItem={({ item, index }) => (
+        <RecordRow
+          record={item}
+          dismissKeyboardOnPress
+          folderName={item.folderId ? folderMap.get(item.folderId) : undefined}
+          isFirst={index === 0}
+          isLast={index === results.length - 1}
+          onCopyPassword={(record) => void copySecret(record.password, "密码")}
+          onCopyUsername={(record) =>
+            void copySecret(record.username, "用户名")
+          }
+          onToggleFavorite={(record) => void handleAction("favorite", record)}
+          onTrash={confirmTrash}
+        />
+      )}
+    />
   );
 }
 
@@ -149,6 +159,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.sm,
     paddingBottom: 112,
+  },
+  searchHeader: {
+    gap: spacing.sm,
+    marginBottom: spacing.md,
   },
   resultCount: {
     marginBottom: spacing.sm,

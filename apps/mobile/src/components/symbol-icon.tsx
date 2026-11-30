@@ -42,6 +42,7 @@ const SYMBOL_MAP = {
   "rectangle.portrait.and.arrow.right": "logout",
   "xmark.circle.fill": "cancel",
   xmark: "close",
+  checkmark: "check",
   "checkmark.circle.fill": "check-circle",
   calendar: "event",
   ellipsis: "more-horiz",

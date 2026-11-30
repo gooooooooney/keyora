@@ -121,7 +121,7 @@ export default function RootLayout() {
                   options={{
                     presentation: "formSheet",
                     sheetGrabberVisible: true,
-                    sheetAllowedDetents: [0.45, 0.75],
+                    sheetAllowedDetents: [0.65, 1.0],
                     headerShown: false,
                     contentStyle: { backgroundColor: "transparent" },
                   }}

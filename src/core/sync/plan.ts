@@ -105,7 +105,13 @@ export function planVaultIntent(
       break;
     }
     case "create-folder":
-      folders.push({ id: crypto.randomUUID(), name: intent.name });
+      folders.push({
+        id: crypto.randomUUID(),
+        name: intent.name,
+        ...(intent.color && intent.color !== "default"
+          ? { color: intent.color }
+          : {}),
+      });
       break;
     case "rename-folder": {
       const current = snapshot.objects.find(
@@ -118,7 +124,16 @@ export function planVaultIntent(
       )
         throw new DraftConflict();
       folders = folders.map((folder) =>
-        folder.id === intent.id ? { ...folder, name: intent.name } : folder,
+        folder.id === intent.id
+          ? {
+              ...folder,
+              name: intent.name,
+              color:
+                intent.color === "default"
+                  ? undefined
+                  : (intent.color ?? folder.color),
+            }
+          : folder,
       );
       break;
     }

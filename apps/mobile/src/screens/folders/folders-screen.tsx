@@ -1,5 +1,5 @@
 import { objectIdSchema } from "@keyora/core/crypto/protocol";
-import type { VaultFolder } from "@keyora/core/domain/vault";
+import { folderColors, type VaultFolder } from "@keyora/core/domain/vault";
 import { Link, router } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useMemo } from "react";
@@ -95,7 +95,11 @@ function FolderCardItem({
                   <SymbolIcon
                     name="folder.fill"
                     size={19}
-                    color={colors.label}
+                    color={
+                      folder.color
+                        ? folderColors[folder.color].hex
+                        : colors.label
+                    }
                   />
                 </View>
                 <View style={styles.folderBody}>
@@ -120,7 +124,7 @@ function FolderCardItem({
 
         <Link.Menu>
           <Link.MenuAction
-            title="重命名文件夹"
+            title="编辑文件夹"
             icon="pencil"
             onPress={() => {
               triggerLightImpact();

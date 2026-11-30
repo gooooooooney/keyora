@@ -1,13 +1,29 @@
+import {
+  type FolderColor,
+  folderColorSchema,
+  folderColors,
+} from "@keyora/core/domain/vault";
 import { router } from "expo-router";
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, useColorScheme, View } from "react-native";
+import {
+  Keyboard,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useColorScheme,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
 import { FormField } from "@/components/form-field";
 import { PressableScale } from "@/components/pressable-scale";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
-import { triggerErrorHaptic, triggerSuccessHaptic } from "@/hooks/use-haptics";
+import {
+  triggerErrorHaptic,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+} from "@/hooks/use-haptics";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing } from "@/theme";
 
@@ -26,9 +42,10 @@ export function FolderEditorSheet({ folderId }: { folderId?: string }) {
   );
 
   const [name, setName] = useState(existing?.name ?? "");
+  const [color, setColor] = useState<FolderColor>(existing?.color ?? "default");
 
   async function handleSave() {
-    if (!openVault) return;
+    if (!openVault || busy || (folderId && !existing)) return;
     const trimmed = name.trim();
     if (!trimmed) {
       triggerErrorHaptic();
@@ -45,6 +62,7 @@ export function FolderEditorSheet({ folderId }: { folderId?: string }) {
         kind: "rename-folder",
         id: meta.id,
         name: trimmed,
+        color,
         baseRevision: meta.revision,
         baseGenerationId: openVault.generationId,
       });
@@ -52,6 +70,7 @@ export function FolderEditorSheet({ folderId }: { folderId?: string }) {
       ok = await apply({
         kind: "create-folder",
         name: trimmed,
+        color,
       });
     }
 
@@ -78,7 +97,7 @@ export function FolderEditorSheet({ folderId }: { folderId?: string }) {
     >
       <View style={styles.header}>
         <ThemedText variant="title">
-          {existing ? "重命名文件夹" : "新建文件夹"}
+          {existing ? "编辑文件夹" : "新建文件夹"}
         </ThemedText>
         <PressableScale
           accessibilityRole="button"
@@ -101,13 +120,66 @@ export function FolderEditorSheet({ folderId }: { folderId?: string }) {
           value={name}
           onChangeText={setName}
           placeholder="例如：工作、云服务、金融"
-          autoFocus
+          maxLength={80}
           returnKeyType="done"
           onSubmitEditing={() => void handleSave()}
         />
 
+        <View style={styles.colorField}>
+          <ThemedText variant="caption">
+            颜色 · {folderColors[color].label}
+          </ThemedText>
+          <View
+            style={styles.palette}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="文件夹颜色"
+          >
+            {folderColorSchema.options.map((option) => {
+              const selected = option === color;
+              return (
+                <Pressable
+                  key={option}
+                  accessibilityRole="radio"
+                  accessibilityLabel={folderColors[option].label}
+                  accessibilityState={{ checked: selected, disabled: busy }}
+                  disabled={busy}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    triggerSelectionHaptic();
+                    setColor(option);
+                  }}
+                  style={styles.swatchButton}
+                >
+                  <View
+                    style={[
+                      styles.swatchRing,
+                      selected && { borderColor: colors.label },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.swatch,
+                        { backgroundColor: folderColors[option].hex },
+                      ]}
+                    >
+                      {selected ? (
+                        <SymbolIcon
+                          name="checkmark"
+                          size={13}
+                          color="#fff"
+                          weight="bold"
+                        />
+                      ) : null}
+                    </View>
+                  </View>
+                </Pressable>
+              );
+            })}
+          </View>
+        </View>
+
         <ActionButton
-          title={existing ? "保存名称" : "创建文件夹"}
+          title={existing ? "保存修改" : "创建文件夹"}
           icon={existing ? "checkmark.circle.fill" : "folder.badge.plus"}
           loading={busy}
           disabled={!name.trim()}
@@ -135,6 +207,35 @@ const styles = StyleSheet.create({
   closeBtn: {
     width: 34,
     height: 34,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  colorField: {
+    gap: spacing.xs,
+  },
+  palette: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  swatchButton: {
+    width: "25%",
+    minHeight: 44,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  swatchRing: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.full,
+    borderColor: "transparent",
+    borderWidth: 2,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  swatch: {
+    width: 24,
+    height: 24,
     borderRadius: radius.full,
     alignItems: "center",
     justifyContent: "center",

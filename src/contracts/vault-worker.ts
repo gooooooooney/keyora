@@ -10,6 +10,7 @@ import {
   MAX_BROWSER_CSV_RECORDS,
 } from "../core/domain/browser-csv";
 import {
+  folderColorSchema,
   folderSchema,
   recordSchema,
   vaultDataSchema,
@@ -43,12 +44,14 @@ export const vaultIntentSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("create-folder"),
+      color: folderColorSchema.optional(),
       name: folderSchema.shape.name,
     })
     .strict(),
   z
     .object({
       kind: z.literal("rename-folder"),
+      color: folderColorSchema.optional(),
       id: objectIdSchema,
       name: folderSchema.shape.name,
       baseRevision: z.number().int().positive(),

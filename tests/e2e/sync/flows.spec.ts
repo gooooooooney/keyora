@@ -805,7 +805,18 @@ test("a typed folder draft survives background sync before creation", async ({
   member,
 }) => {
   await setup(page, member);
-  await page.getByRole("button", { name: "新增文件夹", exact: true }).click();
+  const addFolder = page.getByRole("button", {
+    name: "新增文件夹",
+    exact: true,
+  });
+  if (await page.evaluate(() => matchMedia("(pointer: coarse)").matches)) {
+    await addFolder.tap();
+    await expect(
+      page.getByLabel("文件夹名称", { exact: true }),
+    ).not.toBeFocused();
+  } else {
+    await addFolder.click();
+  }
   const creation = page.getByRole("dialog", { name: "新建文件夹" });
   const desktop = await page.evaluate(
     () => matchMedia("(min-width: 768px)").matches,
@@ -813,6 +824,8 @@ test("a typed folder draft survives background sync before creation", async ({
   const direction = desktop ? "right" : "down";
   await expect(creation).toHaveAttribute("data-swipe-direction", direction);
 
+  await expect(creation.getByRole("radio", { name: "默认" })).toBeChecked();
+  await creation.getByRole("radio", { name: "蓝色" }).check();
   const name = page.getByLabel("文件夹名称", { exact: true });
   await name.fill("虚构未保存的文件夹");
   const response = page.waitForResponse(
@@ -825,10 +838,16 @@ test("a typed folder draft survives background sync before creation", async ({
   await expect(page.getByLabel("文件夹名称", { exact: true })).toHaveValue(
     "虚构未保存的文件夹",
   );
+  await expect(creation.getByRole("radio", { name: "蓝色" })).toBeChecked();
   await page.getByRole("button", { name: "创建文件夹", exact: true }).click();
   await expect(
     page.getByRole("button", { name: "虚构未保存的文件夹", exact: true }),
   ).toBeVisible();
+  await expect(
+    page
+      .getByRole("button", { name: "虚构未保存的文件夹", exact: true })
+      .locator("svg"),
+  ).toHaveAttribute("stroke", "#3182E6");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await page
@@ -840,6 +859,18 @@ test("a typed folder draft survives background sync before creation", async ({
   await expect(editor.getByLabel("文件夹名称")).toHaveValue(
     "虚构未保存的文件夹",
   );
+  await expect(editor.getByRole("radio", { name: "蓝色" })).toBeChecked();
+  await expect(editor.getByRole("button", { name: "保存修改" })).toBeDisabled();
+  await editor.getByRole("radio", { name: "绿色" }).check();
+  await editor.getByRole("button", { name: "保存修改" }).click();
+  await expect(editor).toBeHidden();
+  await refresh(page);
+  await page
+    .getByRole("button", { name: "虚构未保存的文件夹 的文件夹操作" })
+    .click();
+  await page.getByRole("menuitem", { name: "编辑文件夹" }).click();
+  await expect(editor.getByRole("radio", { name: "绿色" })).toBeChecked();
+  await editor.getByRole("radio", { name: "默认" }).check();
   await editor.getByLabel("文件夹名称").fill("已更名的虚构文件夹");
   await editor.getByRole("button", { name: "保存修改" }).click();
   await expect(editor).toBeHidden();
@@ -850,4 +881,9 @@ test("a typed folder draft survives background sync before creation", async ({
   await expect(
     page.getByRole("button", { name: "虚构未保存的文件夹", exact: true }),
   ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "已更名的虚构文件夹 的文件夹操作" })
+    .click();
+  await page.getByRole("menuitem", { name: "编辑文件夹" }).click();
+  await expect(editor.getByRole("radio", { name: "默认" })).toBeChecked();
 });

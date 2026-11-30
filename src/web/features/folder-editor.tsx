@@ -1,5 +1,10 @@
-import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
+import { Check, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import type { ReactNode } from "react";
+import {
+  type FolderColor,
+  folderColorSchema,
+  folderColors,
+} from "../../core/domain/vault";
 import { Button } from "../ui/button";
 import { Drawer, DrawerContent } from "../ui/drawer";
 import {
@@ -55,6 +60,9 @@ export function FolderEditor({
   direction,
   name,
   originalName,
+  color,
+  originalColor,
+  onColorChange,
   busy,
   saveBlocked,
   feedback,
@@ -66,6 +74,9 @@ export function FolderEditor({
   direction: "right" | "down";
   name: string;
   originalName?: string;
+  color: FolderColor;
+  originalColor: FolderColor;
+  onColorChange: (color: FolderColor) => void;
   busy: boolean;
   saveBlocked?: boolean;
   feedback?: ReactNode;
@@ -77,7 +88,7 @@ export function FolderEditor({
   const canSave = Boolean(
     mode &&
       name.trim() &&
-      name.trim() !== originalName &&
+      (name.trim() !== originalName || color !== originalColor) &&
       !busy &&
       !saveBlocked,
   );
@@ -90,7 +101,10 @@ export function FolderEditor({
         if (!open && !busy) onClose();
       }}
     >
-      <DrawerContent className="vault-drawer editor-drawer">
+      <DrawerContent
+        className="vault-drawer editor-drawer"
+        initialFocus={(interaction) => interaction !== "touch"}
+      >
         <EditorHeader
           title={creating ? "新建文件夹" : "编辑文件夹"}
           description={
@@ -122,6 +136,45 @@ export function FolderEditor({
                   onChange={(event) => onChange(event.target.value)}
                 />
               </Field>
+              <fieldset
+                disabled={busy}
+                className="m-0 grid min-w-0 gap-1 border-0 p-0"
+              >
+                <legend className="text-sm font-medium">
+                  颜色 · {folderColors[color].label}
+                </legend>
+                <div className="flex flex-wrap">
+                  {folderColorSchema.options.map((option) => (
+                    <label
+                      key={option}
+                      className="relative grid size-11 cursor-pointer place-items-center"
+                    >
+                      <input
+                        className="peer absolute inset-0 size-full cursor-pointer opacity-0"
+                        type="radio"
+                        name="folder-color"
+                        value={option}
+                        aria-label={folderColors[option].label}
+                        checked={color === option}
+                        onChange={() => onColorChange(option)}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="pointer-events-none grid size-8 place-items-center rounded-full border-2 border-transparent peer-checked:border-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring"
+                      >
+                        <span
+                          className="grid size-5 place-items-center rounded-full text-white"
+                          style={{ backgroundColor: folderColors[option].hex }}
+                        >
+                          {color === option && (
+                            <Check size={13} strokeWidth={3} />
+                          )}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             </FieldGroup>
 
             {feedback}

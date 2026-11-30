@@ -37,7 +37,8 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>安全</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
 
-      <NativeTabs.Trigger name="(search)" role="search">
+      <NativeTabs.Trigger name="(search)">
+        <NativeTabs.Trigger.Icon sf="magnifyingglass" md="search" />
         <NativeTabs.Trigger.Label>搜索</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>

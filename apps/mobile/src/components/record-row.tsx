@@ -1,7 +1,7 @@
 import type { VaultRecord } from "@keyora/core/domain/vault";
 import { Link } from "expo-router";
 import { useRef } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
 } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -19,6 +19,7 @@ import { ThemedText } from "./themed-text";
 
 type RecordRowProps = {
   record: VaultRecord;
+  dismissKeyboardOnPress?: boolean;
   folderName?: string;
   isFirst?: boolean;
   isLast?: boolean;
@@ -88,6 +89,7 @@ function SwipeActionButton({
  */
 export function RecordRow({
   record,
+  dismissKeyboardOnPress,
   folderName,
   isFirst = false,
   isLast = false,
@@ -109,6 +111,7 @@ export function RecordRow({
     >
       <Link.Trigger>
         <Pressable
+          onPressIn={dismissKeyboardOnPress ? Keyboard.dismiss : undefined}
           accessibilityRole="button"
           accessibilityLabel={`${record.name}，${record.username || record.website || "未填写用户名"}`}
           style={styles.pressableFill}

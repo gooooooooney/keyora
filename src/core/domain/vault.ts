@@ -18,9 +18,33 @@ export const recordSchema = z.object({
   revision: z.number().int().positive(),
   deletedAt: z.number().nonnegative().nullable(),
 });
+export const folderColors = {
+  default: { label: "默认", hex: "#8E8E93" },
+  red: { label: "红色", hex: "#E54A45" },
+  orange: { label: "橙色", hex: "#D77118" },
+  yellow: { label: "黄色", hex: "#B58A08" },
+  green: { label: "绿色", hex: "#288A50" },
+  blue: { label: "蓝色", hex: "#3182E6" },
+  purple: { label: "紫色", hex: "#9465DD" },
+  pink: { label: "粉色", hex: "#D4538D" },
+} as const;
+
+export const folderColorSchema = z.enum([
+  "default",
+  "red",
+  "orange",
+  "yellow",
+  "green",
+  "blue",
+  "purple",
+  "pink",
+]);
+export type FolderColor = z.infer<typeof folderColorSchema>;
+
 export const folderSchema = z.object({
   id: idSchema,
   name: z.string().trim().min(1).max(80),
+  color: folderColorSchema.exclude(["default"]).optional(),
 });
 export const vaultDataSchema = z
   .object({

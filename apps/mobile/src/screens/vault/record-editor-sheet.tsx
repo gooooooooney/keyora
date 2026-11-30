@@ -12,7 +12,13 @@ import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import { generatePassword } from "@keyora/core/domain/password";
 import { router } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, StyleSheet, useColorScheme, View } from "react-native";
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  useColorScheme,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
 import { FormField } from "@/components/form-field";
@@ -312,34 +318,36 @@ export function RecordEditorSheet({
       />
 
       <GlassSurface cornerRadius={radius.md} style={styles.nativeControlCard}>
-        <Host
-          matchContents={{ vertical: true }}
-          colorScheme={scheme}
-          style={styles.fullWidthHost}
-        >
-          <Row alignment="center">
-            <UIText>所属文件夹</UIText>
-            <Spacer flexible />
-            <Picker
-              selectedValue={folderId}
-              appearance="menu"
-              accessibilityLabel="选择所属文件夹"
-              onValueChange={(next) => {
-                triggerSelectionHaptic();
-                setFolderId(String(next));
-              }}
-            >
-              <Picker.Item label="未分类" value={UNASSIGNED_FOLDER} />
-              {folders.map((folder) => (
-                <Picker.Item
-                  key={folder.id}
-                  label={folder.name}
-                  value={folder.id}
-                />
-              ))}
-            </Picker>
-          </Row>
-        </Host>
+        <View onTouchStart={Keyboard.dismiss}>
+          <Host
+            matchContents={{ vertical: true }}
+            colorScheme={scheme}
+            style={styles.fullWidthHost}
+          >
+            <Row alignment="center">
+              <UIText>所属文件夹</UIText>
+              <Spacer flexible />
+              <Picker
+                selectedValue={folderId}
+                appearance="menu"
+                accessibilityLabel="选择所属文件夹"
+                onValueChange={(next) => {
+                  triggerSelectionHaptic();
+                  setFolderId(String(next));
+                }}
+              >
+                <Picker.Item label="未分类" value={UNASSIGNED_FOLDER} />
+                {folders.map((folder) => (
+                  <Picker.Item
+                    key={folder.id}
+                    label={folder.name}
+                    value={folder.id}
+                  />
+                ))}
+              </Picker>
+            </Row>
+          </Host>
+        </View>
 
         <View
           style={[styles.hairline, { backgroundColor: colors.separator }]}
@@ -380,7 +388,7 @@ export function RecordEditorSheet({
         </Host>
 
         {reminderEnabled ? (
-          <View style={styles.dateRow}>
+          <View style={styles.dateRow} onTouchStart={Keyboard.dismiss}>
             <ThemedText variant="footnote">计划轮换日期</ThemedText>
             {process.env.EXPO_OS === "ios" ? (
               <DateTimePicker
