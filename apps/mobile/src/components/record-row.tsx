@@ -206,7 +206,82 @@ export function RecordRow({
         </Pressable>
       </Link.Trigger>
 
-      <Link.Preview />
+      <Link.Preview style={{ width: 320, height: 216 }}>
+        <View
+          style={[
+            styles.previewCard,
+            { backgroundColor: colors.secondaryGroupedBackground },
+          ]}
+        >
+          <View style={styles.previewHeader}>
+            <View
+              style={[
+                styles.avatar,
+                {
+                  backgroundColor: colors.systemFill,
+                  borderColor: brand.hairline,
+                },
+              ]}
+            >
+              <ThemedText variant="headline" style={styles.monogram}>
+                {monogram}
+              </ThemedText>
+            </View>
+            <View style={styles.previewTitleWrap}>
+              <View style={styles.titleRow}>
+                <ThemedText
+                  variant="headline"
+                  style={styles.title}
+                  numberOfLines={1}
+                >
+                  {record.name}
+                </ThemedText>
+                {record.favorite ? (
+                  <SymbolIcon
+                    name="star.fill"
+                    size={13}
+                    color={colors.favorite}
+                  />
+                ) : null}
+              </View>
+              <ThemedText variant="caption" numberOfLines={1}>
+                {folderName ?? "未分类"}
+                {inTrash ? " · 回收站" : ""}
+              </ThemedText>
+            </View>
+          </View>
+
+          <View
+            style={[
+              styles.previewDivider,
+              { backgroundColor: colors.separator },
+            ]}
+          />
+
+          <View style={styles.previewFields}>
+            <View style={styles.previewField}>
+              <ThemedText variant="caption">用户名</ThemedText>
+              <ThemedText variant="subhead" numberOfLines={1}>
+                {record.username || "—"}
+              </ThemedText>
+            </View>
+            <View style={styles.previewField}>
+              <ThemedText variant="caption">密码</ThemedText>
+              <ThemedText variant="mono" numberOfLines={1}>
+                ••••••••••••
+              </ThemedText>
+            </View>
+            {record.website ? (
+              <View style={styles.previewField}>
+                <ThemedText variant="caption">网址</ThemedText>
+                <ThemedText variant="footnote" numberOfLines={1}>
+                  {record.website}
+                </ThemedText>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      </Link.Preview>
 
       <Link.Menu>
         {!inTrash ? (
@@ -426,5 +501,28 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: spacing.xs,
+  },
+  previewCard: {
+    flex: 1,
+    padding: spacing.md,
+    gap: spacing.smMd,
+  },
+  previewHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.smMd,
+  },
+  previewTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  previewDivider: {
+    height: StyleSheet.hairlineWidth,
+  },
+  previewFields: {
+    gap: spacing.sm,
+  },
+  previewField: {
+    gap: 2,
   },
 });
