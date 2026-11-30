@@ -27,6 +27,7 @@ export function SettingsModal({
   serverUrl,
   idleMinutes,
   themeMode,
+  preventScreenCapture,
   biometric,
   biometricEnabled,
   busy,
@@ -34,6 +35,7 @@ export function SettingsModal({
   onClose,
   onChangeIdleMinutes,
   onChangeThemeMode,
+  onToggleScreenCapture,
   onToggleBiometric,
   onLock,
   onSignOut,
@@ -44,6 +46,7 @@ export function SettingsModal({
   serverUrl: string;
   idleMinutes: number;
   themeMode: ThemeMode;
+  preventScreenCapture: boolean;
   biometric: BiometricCapability;
   biometricEnabled: boolean;
   busy: boolean;
@@ -51,6 +54,7 @@ export function SettingsModal({
   onClose: () => void;
   onChangeIdleMinutes: (minutes: number) => Promise<void>;
   onChangeThemeMode: (mode: ThemeMode) => Promise<void>;
+  onToggleScreenCapture: (enabled: boolean) => Promise<void>;
   onToggleBiometric: (enabled: boolean) => Promise<void>;
   onLock: () => Promise<void>;
   onSignOut: () => Promise<void>;
@@ -133,6 +137,30 @@ export function SettingsModal({
               value={biometricEnabled}
               disabled={!biometric.available}
               onValueChange={(next) => void onToggleBiometric(next)}
+            />
+          </View>
+
+          <View
+            style={[
+              styles.switchCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View style={styles.flex}>
+              <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                防截屏与录屏保护
+              </Text>
+              <Text style={[styles.helper, { color: palette.textMuted }]}>
+                开启后可阻止系统截屏和录屏；注意在 macOS「iPhone
+                镜像」或投屏下界面会显示为黑屏。
+              </Text>
+            </View>
+            <Switch
+              value={preventScreenCapture}
+              onValueChange={(next) => void onToggleScreenCapture(next)}
             />
           </View>
 

@@ -6,6 +6,7 @@ const KEYS = {
   sessionToken: "keyora.session_token",
   idleMinutes: "keyora.idle_minutes",
   themeMode: "keyora.theme_mode",
+  preventScreenCapture: "keyora.prevent_screen_capture",
 } as const;
 
 const STORE_OPTIONS: SecureStore.SecureStoreOptions = {
@@ -48,13 +49,16 @@ export async function loadPersistedConfig(): Promise<{
   sessionToken: string | null;
   idleMinutes: number;
   themeMode: ThemeMode;
+  preventScreenCapture: boolean;
 }> {
-  const [serverUrl, sessionToken, rawIdle, rawTheme] = await Promise.all([
-    SecureStore.getItemAsync(KEYS.serverUrl),
-    SecureStore.getItemAsync(KEYS.sessionToken),
-    SecureStore.getItemAsync(KEYS.idleMinutes),
-    SecureStore.getItemAsync(KEYS.themeMode),
-  ]);
+  const [serverUrl, sessionToken, rawIdle, rawTheme, rawScreenCapture] =
+    await Promise.all([
+      SecureStore.getItemAsync(KEYS.serverUrl),
+      SecureStore.getItemAsync(KEYS.sessionToken),
+      SecureStore.getItemAsync(KEYS.idleMinutes),
+      SecureStore.getItemAsync(KEYS.themeMode),
+      SecureStore.getItemAsync(KEYS.preventScreenCapture),
+    ]);
   const parsedIdle = Number(rawIdle);
   const idleMinutes =
     Number.isInteger(parsedIdle) && parsedIdle >= 1 && parsedIdle <= 60
@@ -69,6 +73,7 @@ export async function loadPersistedConfig(): Promise<{
     sessionToken: sessionToken ?? null,
     idleMinutes,
     themeMode,
+    preventScreenCapture: rawScreenCapture === "1",
   };
 }
 
@@ -94,4 +99,14 @@ export async function saveIdleMinutes(minutes: number): Promise<void> {
 
 export async function saveThemeMode(mode: ThemeMode): Promise<void> {
   await SecureStore.setItemAsync(KEYS.themeMode, mode, STORE_OPTIONS);
+}
+
+export async function savePreventScreenCapture(
+  enabled: boolean,
+): Promise<void> {
+  await SecureStore.setItemAsync(
+    KEYS.preventScreenCapture,
+    enabled ? "1" : "0",
+    STORE_OPTIONS,
+  );
 }

@@ -130,42 +130,51 @@ export function createMobileVaultService(options: {
   ): Promise<VaultData> {
     if (!key) throw new MobileVaultError("locked", "请先解锁密码库。");
     const libraryKey = key;
-    const decoded = await Promise.all(
-      next.objects.map(async (object) => {
-        const rawText = decodeUtf8(
-          await options.crypto.decryptObject(libraryKey, object),
-        );
+    const decoded: Array<
+      | { kind: "record"; value: ReturnType<typeof recordSchema.parse> }
+      | { kind: "folder"; value: ReturnType<typeof folderSchema.parse> }
+    > = [];
+    for (let index = 0; index < next.objects.length; index += 1) {
+      const object = next.objects[index];
+      if (!object) continue;
+      if (index > 0 && index % 20 === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 0));
         assertEpoch(activeEpoch);
-        const value: unknown = JSON.parse(rawText);
-        if (object.kind === "record") {
-          const record = recordSchema.strict().parse(value);
-          if (
-            record.id !== object.objectId ||
-            record.revision !== object.revision
-          ) {
-            throw new Error("Invalid record identity.");
-          }
-          const metadata = next.trash.find(
-            (item) => item.objectId === object.objectId,
-          );
-          if (
-            record.deletedAt === null
-              ? Boolean(metadata)
-              : !metadata ||
-                metadata.deletedAt !== record.deletedAt ||
-                metadata.purgeAt !== record.deletedAt + RETENTION_MS
-          ) {
-            throw new Error("Invalid trash state.");
-          }
-          return { kind: "record" as const, value: record };
+      }
+      const rawText = decodeUtf8(
+        await options.crypto.decryptObject(libraryKey, object),
+      );
+      assertEpoch(activeEpoch);
+      const value: unknown = JSON.parse(rawText);
+      if (object.kind === "record") {
+        const record = recordSchema.strict().parse(value);
+        if (
+          record.id !== object.objectId ||
+          record.revision !== object.revision
+        ) {
+          throw new Error("Invalid record identity.");
         }
+        const metadata = next.trash.find(
+          (item) => item.objectId === object.objectId,
+        );
+        if (
+          record.deletedAt === null
+            ? Boolean(metadata)
+            : !metadata ||
+              metadata.deletedAt !== record.deletedAt ||
+              metadata.purgeAt !== record.deletedAt + RETENTION_MS
+        ) {
+          throw new Error("Invalid trash state.");
+        }
+        decoded.push({ kind: "record", value: record });
+      } else {
         const folder = folderSchema.strict().parse(value);
         if (folder.id !== object.objectId) {
           throw new Error("Invalid folder identity.");
         }
-        return { kind: "folder" as const, value: folder };
-      }),
-    );
+        decoded.push({ kind: "folder", value: folder });
+      }
+    }
     assertEpoch(activeEpoch);
     if (new Set(decoded.map((item) => item.value.id)).size !== decoded.length) {
       throw new Error("Duplicate object identity.");

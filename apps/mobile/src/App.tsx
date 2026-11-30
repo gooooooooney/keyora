@@ -10,6 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { WasmArgon2Host } from "./crypto/WasmArgon2Host";
 import { LoginScreen } from "./screens/LoginScreen";
 import { UnlockScreen } from "./screens/UnlockScreen";
 import { VaultScreen } from "./screens/VaultScreen";
@@ -22,6 +23,7 @@ function RootContent() {
     phase,
     vault,
     themeMode,
+    preventScreenCapture,
     bootstrap,
     handleAppBackground,
     handleAppForeground,
@@ -45,7 +47,10 @@ function RootContent() {
   }, [handleAppBackground, handleAppForeground]);
 
   useEffect(() => {
-    if (vault.kind === "open" || vault.kind === "recovery") {
+    if (
+      preventScreenCapture &&
+      (vault.kind === "open" || vault.kind === "recovery")
+    ) {
       void ScreenCapture.preventScreenCaptureAsync();
       return () => {
         void ScreenCapture.allowScreenCaptureAsync();
@@ -53,11 +58,12 @@ function RootContent() {
     }
     void ScreenCapture.allowScreenCaptureAsync();
     return undefined;
-  }, [vault.kind]);
+  }, [preventScreenCapture, vault.kind]);
 
   return (
     <>
       <StatusBar style={isDark ? "light" : "dark"} />
+      <WasmArgon2Host />
       {phase === "booting" ? (
         <View style={[styles.booting, { backgroundColor: palette.background }]}>
           <ActivityIndicator size="small" color={palette.text} />

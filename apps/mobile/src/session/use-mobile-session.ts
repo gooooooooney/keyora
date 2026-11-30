@@ -22,6 +22,7 @@ import {
   loadPersistedConfig,
   normalizeServerUrl,
   saveIdleMinutes,
+  savePreventScreenCapture,
   saveServerUrl,
   saveSessionToken,
   saveThemeMode,
@@ -95,6 +96,7 @@ export type MobileSessionState = {
   notice: string | null;
   idleMinutes: number;
   themeMode: ThemeMode;
+  preventScreenCapture: boolean;
   biometric: BiometricCapability;
   biometricEnabled: boolean;
 
@@ -117,6 +119,7 @@ export type MobileSessionState = {
   copySecret: (value: string, label: string) => Promise<void>;
   setIdleMinutes: (minutes: number) => Promise<void>;
   setThemeMode: (mode: ThemeMode) => Promise<void>;
+  setPreventScreenCapture: (enabled: boolean) => Promise<void>;
   handleAppBackground: () => void;
   handleAppForeground: () => Promise<void>;
   clearFeedback: () => void;
@@ -162,6 +165,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     notice: null,
     idleMinutes: DEFAULT_IDLE_MINUTES,
     themeMode: "system",
+    preventScreenCapture: false,
     biometric: DEFAULT_BIOMETRIC,
     biometricEnabled: false,
 
@@ -181,6 +185,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         serverUrl: persisted.serverUrl,
         idleMinutes: persisted.idleMinutes,
         themeMode: persisted.themeMode,
+        preventScreenCapture: persisted.preventScreenCapture,
         biometric,
         biometricEnabled: biometric.available && biometricEnabled,
       });
@@ -581,6 +586,11 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     async setThemeMode(mode) {
       await saveThemeMode(mode);
       set({ themeMode: mode });
+    },
+
+    async setPreventScreenCapture(enabled) {
+      await savePreventScreenCapture(enabled);
+      set({ preventScreenCapture: enabled });
     },
 
     handleAppBackground() {

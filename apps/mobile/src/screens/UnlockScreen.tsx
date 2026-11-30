@@ -238,6 +238,11 @@ export function UnlockScreen({ palette }: { palette: ColorPalette }) {
                 disabled={!masterPassword}
                 palette={palette}
               />
+              {busy && busyMessage ? (
+                <Text style={[styles.busyHint, { color: palette.textMuted }]}>
+                  {busyMessage}
+                </Text>
+              ) : null}
             </View>
           ) : null}
 
@@ -407,6 +412,10 @@ const styles = StyleSheet.create({
   helper: {
     fontSize: 13,
     lineHeight: 19,
+  },
+  busyHint: {
+    fontSize: 12,
+    textAlign: "center",
   },
   biometricBlock: {
     gap: 14,

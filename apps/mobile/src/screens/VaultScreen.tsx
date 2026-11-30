@@ -42,6 +42,7 @@ export function VaultScreen({
     notice,
     idleMinutes,
     themeMode,
+    preventScreenCapture,
     biometric,
     biometricEnabled,
     lock,
@@ -51,6 +52,7 @@ export function VaultScreen({
     copySecret,
     setIdleMinutes,
     setThemeMode,
+    setPreventScreenCapture,
     setBiometricEnabled,
     signOut,
     revokeAllSessions,
@@ -410,6 +412,7 @@ export function VaultScreen({
         serverUrl={serverUrl}
         idleMinutes={idleMinutes}
         themeMode={themeMode}
+        preventScreenCapture={preventScreenCapture}
         biometric={biometric}
         biometricEnabled={biometricEnabled}
         busy={busy}
@@ -417,6 +420,7 @@ export function VaultScreen({
         onClose={() => setSettingsVisible(false)}
         onChangeIdleMinutes={setIdleMinutes}
         onChangeThemeMode={setThemeMode}
+        onToggleScreenCapture={setPreventScreenCapture}
         onToggleBiometric={setBiometricEnabled}
         onLock={lock}
         onSignOut={signOut}
