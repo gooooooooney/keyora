@@ -1,22 +1,23 @@
-import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import { selectRecords, type VaultRecord } from "@keyora/core/domain/vault";
 import { router } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import {
-  Alert,
+  type ListRenderItem,
   RefreshControl,
   StyleSheet,
   useColorScheme,
   View,
 } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
+import { useShallow } from "zustand/react/shallow";
 import { PressableScale } from "@/components/pressable-scale";
 import { RecordRow } from "@/components/record-row";
 import { StateView } from "@/components/state-view";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { triggerLightImpact } from "@/hooks/use-haptics";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
+import { useRecordRowActions } from "@/hooks/use-record-row-actions";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
 
@@ -25,7 +26,9 @@ const ROW_REFLOW = LinearTransition.duration(200);
 export function FolderDetailScreen({ folderId }: { folderId: string }) {
   useColorScheme();
   const { brand } = useBrandColors();
-  const { vault, error, refresh, apply, copySecret } = useMobileSession();
+  const { vault, error, refresh } = useMobileSession(
+    useShallow(({ vault, error, refresh }) => ({ vault, error, refresh })),
+  );
   const pullToRefresh = usePullToRefresh(refresh);
 
   const openVault = vault.kind === "open" ? vault : null;
@@ -39,28 +42,22 @@ export function FolderDetailScreen({ folderId }: { folderId: string }) {
     return selectRecords(openVault.data, `folder:${folder.id}`, "");
   }, [openVault, folder]);
 
-  async function handleAction(kind: "favorite" | "trash", record: VaultRecord) {
-    await apply({
-      kind,
-      id: objectIdSchema.parse(record.id),
-      baseRevision: record.revision,
-    });
-  }
-
-  function confirmTrash(record: VaultRecord) {
-    Alert.alert(
-      "移入回收站",
-      `确定将「${record.name}」移入回收站吗？30 天内可恢复。`,
-      [
-        { text: "取消", style: "cancel" },
-        {
-          text: "移入回收站",
-          style: "destructive",
-          onPress: () => void handleAction("trash", record),
-        },
-      ],
-    );
-  }
+  const { onCopyPassword, onCopyUsername, onToggleFavorite, onTrash } =
+    useRecordRowActions();
+  const renderItem = useCallback<ListRenderItem<VaultRecord>>(
+    ({ item, index }) => (
+      <RecordRow
+        record={item}
+        isFirst={index === 0}
+        isLast={index === records.length - 1}
+        onCopyPassword={onCopyPassword}
+        onCopyUsername={onCopyUsername}
+        onToggleFavorite={onToggleFavorite}
+        onTrash={onTrash}
+      />
+    ),
+    [onCopyPassword, onCopyUsername, onToggleFavorite, onTrash, records.length],
+  );
 
   if (!openVault || !folder) {
     return (
@@ -85,6 +82,7 @@ export function FolderDetailScreen({ folderId }: { folderId: string }) {
         data={records}
         keyExtractor={(item) => item.id}
         itemLayoutAnimation={ROW_REFLOW}
+        windowSize={9}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.groupedBackground }}
         contentContainerStyle={styles.listContent}
@@ -110,21 +108,7 @@ export function FolderDetailScreen({ folderId }: { folderId: string }) {
             }
           />
         }
-        renderItem={({ item, index }) => (
-          <RecordRow
-            record={item}
-            isFirst={index === 0}
-            isLast={index === records.length - 1}
-            onCopyPassword={(record) =>
-              void copySecret(record.password, "密码")
-            }
-            onCopyUsername={(record) =>
-              void copySecret(record.username, "用户名")
-            }
-            onToggleFavorite={(record) => void handleAction("favorite", record)}
-            onTrash={confirmTrash}
-          />
-        )}
+        renderItem={renderItem}
       />
 
       <Stack.Screen options={{ title: folder.name }} />

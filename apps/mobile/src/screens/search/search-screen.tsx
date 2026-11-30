@@ -1,19 +1,20 @@
-import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import { selectRecords, type VaultRecord } from "@keyora/core/domain/vault";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   Keyboard,
+  type ListRenderItem,
   StyleSheet,
   useColorScheme,
   View,
 } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
+import { useShallow } from "zustand/react/shallow";
 import { FormField } from "@/components/form-field";
 import { RecordRow } from "@/components/record-row";
 import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
+import { useRecordRowActions } from "@/hooks/use-record-row-actions";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, spacing } from "@/theme";
 
@@ -21,7 +22,9 @@ const ROW_REFLOW = LinearTransition.duration(200);
 
 export function SearchScreen() {
   useColorScheme();
-  const { vault, error, refresh, apply, copySecret } = useMobileSession();
+  const { vault, error, refresh } = useMobileSession(
+    useShallow(({ vault, error, refresh }) => ({ vault, error, refresh })),
+  );
   const [query, setQuery] = useState("");
   useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
 
@@ -43,28 +46,31 @@ export function SearchScreen() {
     return selectRecords(openVault.data, "all", trimmed);
   }, [openVault, query]);
 
-  async function handleAction(kind: "favorite" | "trash", record: VaultRecord) {
-    await apply({
-      kind,
-      id: objectIdSchema.parse(record.id),
-      baseRevision: record.revision,
-    });
-  }
-
-  function confirmTrash(record: VaultRecord) {
-    Alert.alert(
-      "移入回收站",
-      `确定将「${record.name}」移入回收站吗？30 天内可恢复。`,
-      [
-        { text: "取消", style: "cancel" },
-        {
-          text: "移入回收站",
-          style: "destructive",
-          onPress: () => void handleAction("trash", record),
-        },
-      ],
-    );
-  }
+  const { onCopyPassword, onCopyUsername, onToggleFavorite, onTrash } =
+    useRecordRowActions();
+  const renderItem = useCallback<ListRenderItem<VaultRecord>>(
+    ({ item, index }) => (
+      <RecordRow
+        record={item}
+        dismissKeyboardOnPress
+        folderName={item.folderId ? folderMap.get(item.folderId) : undefined}
+        isFirst={index === 0}
+        isLast={index === results.length - 1}
+        onCopyPassword={onCopyPassword}
+        onCopyUsername={onCopyUsername}
+        onToggleFavorite={onToggleFavorite}
+        onTrash={onTrash}
+      />
+    ),
+    [
+      folderMap,
+      onCopyPassword,
+      onCopyUsername,
+      onToggleFavorite,
+      onTrash,
+      results.length,
+    ],
+  );
 
   if (!openVault) {
     return (
@@ -87,6 +93,7 @@ export function SearchScreen() {
       data={results}
       keyExtractor={(item) => item.id}
       itemLayoutAnimation={ROW_REFLOW}
+      windowSize={9}
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
@@ -129,21 +136,7 @@ export function SearchScreen() {
           />
         )
       }
-      renderItem={({ item, index }) => (
-        <RecordRow
-          record={item}
-          dismissKeyboardOnPress
-          folderName={item.folderId ? folderMap.get(item.folderId) : undefined}
-          isFirst={index === 0}
-          isLast={index === results.length - 1}
-          onCopyPassword={(record) => void copySecret(record.password, "密码")}
-          onCopyUsername={(record) =>
-            void copySecret(record.username, "用户名")
-          }
-          onToggleFavorite={(record) => void handleAction("favorite", record)}
-          onTrash={confirmTrash}
-        />
-      )}
+      renderItem={renderItem}
     />
   );
 }

@@ -1,6 +1,6 @@
 import type { VaultRecord } from "@keyora/core/domain/vault";
 import { Link } from "expo-router";
-import { useRef } from "react";
+import { memo, useRef } from "react";
 import { Keyboard, Pressable, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable, {
   type SwipeableMethods,
@@ -92,7 +92,7 @@ function SwipeActionButton({
  * - Long-press preview and record actions
  * - UI-thread ReanimatedSwipeable for quick copy / trash / restore
  */
-export function RecordRow({
+export const RecordRow = memo(function RecordRow({
   record,
   dismissKeyboardOnPress,
   folderName,
@@ -430,7 +430,7 @@ export function RecordRow({
       ) : null}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   clipContainer: {

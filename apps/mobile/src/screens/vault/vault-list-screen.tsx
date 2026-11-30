@@ -1,6 +1,5 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
-import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import {
   selectRecords,
   type VaultRecord,
@@ -8,16 +7,17 @@ import {
 } from "@keyora/core/domain/vault";
 import { router } from "expo-router";
 import { Stack } from "expo-router/stack";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
-  Alert,
   Keyboard,
+  type ListRenderItem,
   RefreshControl,
   StyleSheet,
   useColorScheme,
   View,
 } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
+import { useShallow } from "zustand/react/shallow";
 import { ActionButton } from "@/components/action-button";
 import { GlassSurface } from "@/components/glass-surface";
 import { PressableScale } from "@/components/pressable-scale";
@@ -31,6 +31,7 @@ import {
   triggerSelectionHaptic,
 } from "@/hooks/use-haptics";
 import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
+import { useRecordRowActions } from "@/hooks/use-record-row-actions";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
 import { VaultSummaryCard } from "./vault-summary-card";
@@ -47,18 +48,30 @@ const ROW_REFLOW = LinearTransition.duration(200);
 
 export function VaultListScreen() {
   useColorScheme();
-  const {
-    account,
-    vault,
-    busy,
-    error,
-    themeMode,
-    lock,
-    refresh,
-    apply,
-    reconcile,
-    copySecret,
-  } = useMobileSession();
+  const { account, vault, busy, error, themeMode, lock, refresh, reconcile } =
+    useMobileSession(
+      useShallow(
+        ({
+          account,
+          vault,
+          busy,
+          error,
+          themeMode,
+          lock,
+          refresh,
+          reconcile,
+        }) => ({
+          account,
+          vault,
+          busy,
+          error,
+          themeMode,
+          lock,
+          refresh,
+          reconcile,
+        }),
+      ),
+    );
   const pullToRefresh = usePullToRefresh(() => {
     triggerLightImpact();
     return refresh();
@@ -111,33 +124,38 @@ export function VaultListScreen() {
       : list;
   }, [openVault, scope, sortBy]);
 
-  async function handleRecordAction(
-    kind: "favorite" | "trash" | "restore",
-    record: VaultRecord,
-  ) {
-    await apply({
-      kind,
-      id: objectIdSchema.parse(record.id),
-      baseRevision: record.revision,
-    });
-  }
+  const {
+    onCopyPassword,
+    onCopyUsername,
+    onToggleFavorite,
+    onTrash,
+    onRestore,
+  } = useRecordRowActions();
+  const renderItem = useCallback<ListRenderItem<VaultRecord>>(
+    ({ item, index }) => (
+      <RecordRow
+        record={item}
+        folderName={item.folderId ? folderMap.get(item.folderId) : undefined}
+        isFirst={index === 0}
+        isLast={index === visibleRecords.length - 1}
+        onCopyPassword={onCopyPassword}
+        onCopyUsername={onCopyUsername}
+        onToggleFavorite={onToggleFavorite}
+        onTrash={onTrash}
+        onRestore={onRestore}
+      />
+    ),
+    [
+      folderMap,
+      onCopyPassword,
+      onCopyUsername,
+      onToggleFavorite,
+      onTrash,
+      onRestore,
+      visibleRecords.length,
+    ],
+  );
 
-  function confirmTrash(record: VaultRecord) {
-    Alert.alert(
-      "移入回收站",
-      `确定将「${record.name}」移入回收站吗？30 天内可恢复。`,
-      [
-        { text: "取消", style: "cancel" },
-        {
-          text: "移入回收站",
-          style: "destructive",
-          onPress: () => void handleRecordAction("trash", record),
-        },
-      ],
-    );
-  }
-
-  // Loading state (before openVault becomes available)
   if (!openVault) {
     return (
       <View
@@ -276,6 +294,7 @@ export function VaultListScreen() {
         data={visibleRecords}
         keyExtractor={(item) => item.id}
         itemLayoutAnimation={ROW_REFLOW}
+        windowSize={9}
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.groupedBackground }}
         contentContainerStyle={styles.listContent}
@@ -331,27 +350,7 @@ export function VaultListScreen() {
             />
           )
         }
-        renderItem={({ item, index }) => (
-          <RecordRow
-            record={item}
-            folderName={
-              item.folderId ? folderMap.get(item.folderId) : undefined
-            }
-            isFirst={index === 0}
-            isLast={index === visibleRecords.length - 1}
-            onCopyPassword={(record) =>
-              void copySecret(record.password, "密码")
-            }
-            onCopyUsername={(record) =>
-              void copySecret(record.username, "用户名")
-            }
-            onToggleFavorite={(record) =>
-              void handleRecordAction("favorite", record)
-            }
-            onTrash={confirmTrash}
-            onRestore={(record) => void handleRecordAction("restore", record)}
-          />
-        )}
+        renderItem={renderItem}
       />
 
       {process.env.EXPO_OS === "ios" ? (
