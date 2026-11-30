@@ -179,12 +179,11 @@ export function SettingsScreen() {
               onPress={() => void signOut()}
             />
 
-            <UIButton
-              label="退出所有设备（撤销全部会话）"
-              variant="text"
-              disabled={busy}
-              onPress={confirmRevokeAll}
-            />
+            <UIButton variant="text" disabled={busy} onPress={confirmRevokeAll}>
+              <UIText textStyle={{ color: colors.destructive }}>
+                退出所有设备（撤销全部会话）
+              </UIText>
+            </UIButton>
           </FieldGroup.Section>
         </FieldGroup>
       </Host>

@@ -9,13 +9,15 @@ export default function SettingsStackLayout() {
     <Stack
       screenOptions={{
         animation: reducedMotion ? "fade" : "default",
-        headerTransparent: process.env.EXPO_OS === "ios",
+        headerTransparent: false,
         headerShadowVisible: false,
         headerLargeTitleShadowVisible: false,
-        headerLargeStyle: { backgroundColor: "transparent" },
+        headerStyle: { backgroundColor: colors.groupedBackground as string },
+        headerLargeStyle: {
+          backgroundColor: colors.groupedBackground as string,
+        },
         headerTitleStyle: { color: colors.label as string },
         headerLargeTitleEnabled: true,
-        headerBlurEffect: "none",
         headerBackButtonDisplayMode: "minimal",
       }}
     >

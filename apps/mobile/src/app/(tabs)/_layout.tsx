@@ -1,4 +1,4 @@
-import { NativeTabs } from "expo-router/unstable-native-tabs";
+import { NativeTabs } from "expo-router/native-tabs";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { useBrandColors } from "@/theme";
 

@@ -111,88 +111,97 @@ export function RecordRow({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`${record.name}，${record.username || record.website || "未填写用户名"}`}
-          style={({ pressed }) => [
-            styles.row,
-            {
-              backgroundColor: pressed
-                ? brand.rowHighlight
-                : colors.secondaryGroupedBackground,
-            },
-          ]}
+          style={styles.pressableFill}
         >
-          <View
-            style={[
-              styles.avatar,
-              {
-                backgroundColor: colors.systemFill,
-                borderColor: brand.hairline,
-              },
-            ]}
-          >
-            <ThemedText variant="headline" style={styles.monogram}>
-              {monogram}
-            </ThemedText>
-          </View>
-
-          <View style={styles.body}>
-            <View style={styles.titleRow}>
-              <ThemedText
-                variant="headline"
-                style={styles.title}
-                numberOfLines={1}
-              >
-                {record.name}
-              </ThemedText>
-              {record.favorite ? (
-                <SymbolIcon
-                  name="star.fill"
-                  size={13}
-                  color={colors.favorite}
-                />
-              ) : null}
-            </View>
-            <View style={styles.metaRow}>
-              <ThemedText
-                variant="subhead"
-                style={styles.subtitle}
-                numberOfLines={1}
-              >
-                {record.username || record.website || "未填写用户名"}
-              </ThemedText>
-              {folderName ? (
-                <ThemedText variant="caption" numberOfLines={1}>
-                  · {folderName}
-                </ThemedText>
-              ) : null}
-            </View>
-          </View>
-
-          {!inTrash ? (
-            <PressableScale
-              accessibilityRole="button"
-              accessibilityLabel={`复制 ${record.name} 的密码`}
-              haptic
-              onPress={() => onCopyPassword(record)}
+          {({ pressed }) => (
+            <View
               style={[
-                styles.quickCopy,
+                styles.row,
                 {
-                  backgroundColor: colors.systemFill,
+                  backgroundColor: pressed
+                    ? brand.rowHighlight
+                    : colors.secondaryGroupedBackground,
                 },
               ]}
             >
-              <SymbolIcon
-                name="doc.on.doc"
-                size={15}
-                color={colors.label}
-                weight="semibold"
-              />
-            </PressableScale>
-          ) : (
-            <SymbolIcon
-              name="chevron.right"
-              size={14}
-              color={colors.tertiaryLabel}
-            />
+              <View
+                style={[
+                  styles.avatar,
+                  {
+                    backgroundColor: colors.systemFill,
+                    borderColor: brand.hairline,
+                  },
+                ]}
+              >
+                <ThemedText variant="headline" style={styles.monogram}>
+                  {monogram}
+                </ThemedText>
+              </View>
+
+              <View style={styles.body}>
+                <View style={styles.titleRow}>
+                  <ThemedText
+                    variant="headline"
+                    style={styles.title}
+                    numberOfLines={1}
+                  >
+                    {record.name}
+                  </ThemedText>
+                  {record.favorite ? (
+                    <SymbolIcon
+                      name="star.fill"
+                      size={13}
+                      color={colors.favorite}
+                    />
+                  ) : null}
+                </View>
+                <View style={styles.metaRow}>
+                  <ThemedText
+                    variant="subhead"
+                    style={styles.subtitle}
+                    numberOfLines={1}
+                  >
+                    {record.username || record.website || "未填写用户名"}
+                  </ThemedText>
+                  {folderName ? (
+                    <ThemedText variant="caption" numberOfLines={1}>
+                      · {folderName}
+                    </ThemedText>
+                  ) : null}
+                </View>
+              </View>
+
+              {!inTrash ? (
+                <PressableScale
+                  accessibilityRole="button"
+                  accessibilityLabel={`复制 ${record.name} 的密码`}
+                  haptic
+                  onPress={(event) => {
+                    event.stopPropagation();
+                    onCopyPassword(record);
+                  }}
+                  style={[
+                    styles.quickCopy,
+                    {
+                      backgroundColor: colors.systemFill,
+                    },
+                  ]}
+                >
+                  <SymbolIcon
+                    name="doc.on.doc"
+                    size={15}
+                    color={colors.label}
+                    weight="semibold"
+                  />
+                </PressableScale>
+              ) : (
+                <SymbolIcon
+                  name="chevron.right"
+                  size={14}
+                  color={colors.tertiaryLabel}
+                />
+              )}
+            </View>
           )}
         </Pressable>
       </Link.Trigger>
@@ -270,6 +279,10 @@ export function RecordRow({
         friction={2}
         overshootRight={false}
         rightThreshold={48}
+        containerStyle={{ backgroundColor: colors.secondaryGroupedBackground }}
+        childrenContainerStyle={{
+          backgroundColor: colors.secondaryGroupedBackground,
+        }}
         onSwipeableWillOpen={() => triggerLightImpact()}
         renderRightActions={(progress) => (
           <View style={styles.swipeTray}>
@@ -344,7 +357,11 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: radius.lg,
     borderCurve: "continuous",
   },
+  pressableFill: {
+    width: "100%",
+  },
   row: {
+    width: "100%",
     minHeight: 64,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.smMd,

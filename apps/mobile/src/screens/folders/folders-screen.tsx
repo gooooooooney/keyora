@@ -72,34 +72,47 @@ function FolderCardItem({
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={`${folder.name}，包含 ${count} 条账号`}
-            style={({ pressed }) => [
-              styles.folderRow,
-              {
-                backgroundColor: pressed
-                  ? brand.rowHighlight
-                  : colors.secondaryGroupedBackground,
-                borderColor: brand.hairline,
-              },
-            ]}
+            style={styles.pressableFill}
           >
-            <View
-              style={[styles.iconBox, { backgroundColor: colors.systemFill }]}
-            >
-              <SymbolIcon name="folder.fill" size={19} color={colors.label} />
-            </View>
-            <View style={styles.folderBody}>
-              <ThemedText variant="headline" numberOfLines={1}>
-                {folder.name}
-              </ThemedText>
-              <ThemedText variant="footnote" style={styles.tabular}>
-                {count} 条账号
-              </ThemedText>
-            </View>
-            <SymbolIcon
-              name="chevron.right"
-              size={14}
-              color={colors.tertiaryLabel}
-            />
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.folderRow,
+                  {
+                    backgroundColor: pressed
+                      ? brand.rowHighlight
+                      : colors.secondaryGroupedBackground,
+                    borderColor: brand.hairline,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: colors.systemFill },
+                  ]}
+                >
+                  <SymbolIcon
+                    name="folder.fill"
+                    size={19}
+                    color={colors.label}
+                  />
+                </View>
+                <View style={styles.folderBody}>
+                  <ThemedText variant="headline" numberOfLines={1}>
+                    {folder.name}
+                  </ThemedText>
+                  <ThemedText variant="footnote" style={styles.tabular}>
+                    {count} 条账号
+                  </ThemedText>
+                </View>
+                <SymbolIcon
+                  name="chevron.right"
+                  size={14}
+                  color={colors.tertiaryLabel}
+                />
+              </View>
+            )}
           </Pressable>
         </Link.Trigger>
 
@@ -329,7 +342,11 @@ const styles = StyleSheet.create({
   list: {
     gap: spacing.sm,
   },
+  pressableFill: {
+    width: "100%",
+  },
   folderRow: {
+    width: "100%",
     minHeight: 64,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.smMd,
