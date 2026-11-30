@@ -42,6 +42,8 @@ export function VaultScreen({
     notice,
     idleMinutes,
     themeMode,
+    biometric,
+    biometricEnabled,
     lock,
     refresh,
     apply,
@@ -49,6 +51,7 @@ export function VaultScreen({
     copySecret,
     setIdleMinutes,
     setThemeMode,
+    setBiometricEnabled,
     signOut,
     revokeAllSessions,
     clearFeedback,
@@ -407,11 +410,14 @@ export function VaultScreen({
         serverUrl={serverUrl}
         idleMinutes={idleMinutes}
         themeMode={themeMode}
+        biometric={biometric}
+        biometricEnabled={biometricEnabled}
         busy={busy}
         palette={palette}
         onClose={() => setSettingsVisible(false)}
         onChangeIdleMinutes={setIdleMinutes}
         onChangeThemeMode={setThemeMode}
+        onToggleBiometric={setBiometricEnabled}
         onLock={lock}
         onSignOut={signOut}
         onRevokeAll={revokeAllSessions}

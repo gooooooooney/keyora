@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { NetworkDiagnosticsModal } from "../components/NetworkDiagnosticsModal";
 import { Banner, Button, TextField } from "../components/ui";
 import { useMobileSession } from "../session/use-mobile-session";
 import type { ColorPalette } from "../theme/tokens";
@@ -15,12 +17,16 @@ import type { ColorPalette } from "../theme/tokens";
 export function UnlockScreen({ palette }: { palette: ColorPalette }) {
   const {
     account,
+    serverUrl,
     vault,
     busy,
     busyMessage,
     error,
     notice,
+    biometric,
+    biometricEnabled,
     unlock,
+    unlockWithBiometrics,
     prepareSetup,
     confirmSetup,
     reconcile,
@@ -32,14 +38,34 @@ export function UnlockScreen({ palette }: { palette: ColorPalette }) {
   const [masterPassword, setMasterPassword] = useState("");
   const [confirmMaster, setConfirmMaster] = useState("");
   const [recoverySuffix, setRecoverySuffix] = useState("");
+  const [enableBiometricOnUnlock, setEnableBiometricOnUnlock] = useState(true);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [diagVisible, setDiagVisible] = useState(false);
+  const autoPromptedRef = useRef(false);
+
+  const canUseBiometrics =
+    vault.kind === "locked" && biometric.available && biometricEnabled;
+
+  useEffect(() => {
+    if (!canUseBiometrics) {
+      autoPromptedRef.current = false;
+      return;
+    }
+    if (autoPromptedRef.current) return;
+    autoPromptedRef.current = true;
+    void unlockWithBiometrics();
+  }, [canUseBiometrics, unlockWithBiometrics]);
 
   async function handleUnlock() {
     if (!masterPassword) return;
     setLocalError(null);
     const secret = masterPassword;
     setMasterPassword("");
-    await unlock(secret);
+    await unlock(secret, {
+      enableBiometric: biometric.available
+        ? biometricEnabled || enableBiometricOnUnlock
+        : false,
+    });
   }
 
   async function handlePrepareSetup() {
@@ -62,6 +88,15 @@ export function UnlockScreen({ palette }: { palette: ColorPalette }) {
     setLocalError(null);
     await confirmSetup(recoverySuffix);
   }
+
+  const biometricPriorityHint =
+    biometric.hasFace && biometric.hasFingerprint
+      ? "优先使用人脸识别，支持指纹回退，也可随时使用主密码。"
+      : biometric.hasFace
+        ? `优先使用${biometric.label}快速解锁，也支持主密码解锁。`
+        : biometric.hasFingerprint
+          ? `未检测到人脸识别，将使用${biometric.label}快速解锁，也支持主密码解锁。`
+          : "主密码仅在本地设备派生解密密钥，绝不会发送到服务器。";
 
   return (
     <SafeAreaView
@@ -113,8 +148,43 @@ export function UnlockScreen({ palette }: { palette: ColorPalette }) {
                 解锁密码库
               </Text>
               <Text style={[styles.helper, { color: palette.textMuted }]}>
-                主密码仅在本地设备派生解密密钥，绝不会发送到服务器。
+                {biometricPriorityHint}
               </Text>
+
+              {canUseBiometrics ? (
+                <View style={styles.biometricBlock}>
+                  <Button
+                    label={
+                      busy && busyMessage
+                        ? busyMessage
+                        : `使用${biometric.label}解锁`
+                    }
+                    onPress={() => void unlockWithBiometrics()}
+                    loading={busy}
+                    palette={palette}
+                  />
+                  <View style={styles.dividerRow}>
+                    <View
+                      style={[
+                        styles.dividerLine,
+                        { backgroundColor: palette.border },
+                      ]}
+                    />
+                    <Text
+                      style={[styles.dividerText, { color: palette.textMuted }]}
+                    >
+                      或使用主密码解锁
+                    </Text>
+                    <View
+                      style={[
+                        styles.dividerLine,
+                        { backgroundColor: palette.border },
+                      ]}
+                    />
+                  </View>
+                </View>
+              ) : null}
+
               <TextField
                 label="主密码"
                 value={masterPassword}
@@ -126,8 +196,43 @@ export function UnlockScreen({ palette }: { palette: ColorPalette }) {
                 onSubmitEditing={() => void handleUnlock()}
                 palette={palette}
               />
+
+              {biometric.available && !biometricEnabled ? (
+                <View
+                  style={[
+                    styles.optInRow,
+                    {
+                      backgroundColor: palette.surface,
+                      borderColor: palette.border,
+                    },
+                  ]}
+                >
+                  <View style={styles.flex}>
+                    <Text style={[styles.optInTitle, { color: palette.text }]}>
+                      解锁后开启{biometric.label}快速解锁
+                    </Text>
+                    <Text
+                      style={[styles.optInSub, { color: palette.textMuted }]}
+                    >
+                      主密码永不落盘；仅将解密密钥存入本机安全芯片。
+                    </Text>
+                  </View>
+                  <Switch
+                    value={enableBiometricOnUnlock}
+                    onValueChange={setEnableBiometricOnUnlock}
+                  />
+                </View>
+              ) : null}
+
               <Button
-                label={busy && busyMessage ? busyMessage : "解锁密码库"}
+                label={
+                  busy && busyMessage
+                    ? busyMessage
+                    : canUseBiometrics
+                      ? "使用主密码解锁"
+                      : "解锁密码库"
+                }
+                variant={canUseBiometrics ? "secondary" : "primary"}
                 onPress={() => void handleUnlock()}
                 loading={busy}
                 disabled={!masterPassword}
@@ -244,8 +349,16 @@ export function UnlockScreen({ palette }: { palette: ColorPalette }) {
 
           <View style={styles.footer}>
             <Button
+              label="网络诊断"
+              variant="ghost"
+              compact
+              palette={palette}
+              onPress={() => setDiagVisible(true)}
+            />
+            <Button
               label="退出登录"
               variant="ghost"
+              compact
               disabled={busy}
               palette={palette}
               onPress={() => void signOut()}
@@ -253,6 +366,13 @@ export function UnlockScreen({ palette }: { palette: ColorPalette }) {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <NetworkDiagnosticsModal
+        visible={diagVisible}
+        serverUrl={serverUrl}
+        palette={palette}
+        onClose={() => setDiagVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -288,6 +408,41 @@ const styles = StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
+  biometricBlock: {
+    gap: 14,
+    marginVertical: 4,
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  dividerLine: {
+    flex: 1,
+    height: 1,
+  },
+  dividerText: {
+    fontSize: 12,
+  },
+  optInRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  optInTitle: {
+    fontSize: 13,
+    fontWeight: "600",
+  },
+  optInSub: {
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 2,
+  },
   recoveryBox: {
     borderWidth: 1,
     borderRadius: 12,
@@ -301,6 +456,8 @@ const styles = StyleSheet.create({
   },
   footer: {
     marginTop: 8,
-    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 16,
   },
 });

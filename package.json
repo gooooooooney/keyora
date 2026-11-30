@@ -33,6 +33,7 @@
     "test:e2e:sync:perf": "KEYORA_P05_PERF=1 node scripts/verify-p05.mjs --project chromium --grep performance",
     "test:e2e:sync:record": "KEYORA_P05_RECORD=1 node scripts/verify-p05.mjs --project chromium --grep \"review recording\"",
     "mobile:start": "pnpm --filter @keyora/mobile start",
+    "mobile:tunnel": "pnpm --filter @keyora/mobile start:tunnel",
     "mobile:ios": "pnpm --filter @keyora/mobile ios",
     "mobile:android": "pnpm --filter @keyora/mobile android",
     "mobile:typecheck": "pnpm --filter @keyora/mobile typecheck"

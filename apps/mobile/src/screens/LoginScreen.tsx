@@ -9,8 +9,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import appConfig from "../../app.json";
+import { NetworkDiagnosticsModal } from "../components/NetworkDiagnosticsModal";
 import { Banner, Button, TextField } from "../components/ui";
+import { testServerHealth } from "../debug/network-log";
 import { useMobileSession } from "../session/use-mobile-session";
+import { normalizeServerUrl } from "../storage/secure";
 import type { ColorPalette } from "../theme/tokens";
 
 export function LoginScreen({ palette }: { palette: ColorPalette }) {
@@ -30,13 +33,37 @@ export function LoginScreen({ palette }: { palette: ColorPalette }) {
   const [serverUrl, setServerUrl] = useState(savedUrl || defaultOrigin);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [diagVisible, setDiagVisible] = useState(false);
+  const [healthBanner, setHealthBanner] = useState<{
+    ok: boolean;
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     if (savedUrl) setServerUrl(savedUrl);
   }, [savedUrl]);
 
   async function handleSubmit() {
+    setHealthBanner(null);
     await signIn(serverUrl, email, password);
+  }
+
+  async function handleQuickHealthTest() {
+    setTesting(true);
+    setHealthBanner(null);
+    try {
+      const normalized = normalizeServerUrl(serverUrl);
+      const result = await testServerHealth(normalized);
+      setHealthBanner({ ok: result.ok, message: result.detail });
+    } catch (err) {
+      setHealthBanner({
+        ok: false,
+        message: err instanceof Error ? err.message : String(err),
+      });
+    } finally {
+      setTesting(false);
+    }
   }
 
   return (
@@ -66,6 +93,14 @@ export function LoginScreen({ palette }: { palette: ColorPalette }) {
               onDismiss={clearFeedback}
             />
           ) : null}
+          {healthBanner ? (
+            <Banner
+              message={healthBanner.message}
+              kind={healthBanner.ok ? "notice" : "error"}
+              palette={palette}
+              onDismiss={() => setHealthBanner(null)}
+            />
+          ) : null}
           {notice ? (
             <Banner
               message={notice}
@@ -80,7 +115,7 @@ export function LoginScreen({ palette }: { palette: ColorPalette }) {
               label="服务器地址"
               value={serverUrl}
               onChangeText={setServerUrl}
-              placeholder="https://keyora.example.com"
+              placeholder="https://keyora.gooney.app"
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
@@ -116,9 +151,38 @@ export function LoginScreen({ palette }: { palette: ColorPalette }) {
               disabled={!serverUrl.trim() || !email.trim() || !password}
               palette={palette}
             />
+            <View style={styles.diagRow}>
+              <View style={styles.flex}>
+                <Button
+                  label="测试服务器连接"
+                  variant="secondary"
+                  compact
+                  loading={testing}
+                  disabled={!serverUrl.trim()}
+                  palette={palette}
+                  onPress={() => void handleQuickHealthTest()}
+                />
+              </View>
+              <View style={styles.flex}>
+                <Button
+                  label="网络日志诊断"
+                  variant="secondary"
+                  compact
+                  palette={palette}
+                  onPress={() => setDiagVisible(true)}
+                />
+              </View>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <NetworkDiagnosticsModal
+        visible={diagVisible}
+        serverUrl={serverUrl}
+        palette={palette}
+        onClose={() => setDiagVisible(false)}
+      />
     </SafeAreaView>
   );
 }
@@ -146,5 +210,10 @@ const styles = StyleSheet.create({
   },
   form: {
     gap: 14,
+  },
+  diagRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginTop: 4,
   },
 });

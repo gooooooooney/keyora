@@ -30,7 +30,10 @@ export function normalizeServerUrl(raw: string): string {
   const isLocal =
     parsed.hostname === "localhost" ||
     parsed.hostname === "127.0.0.1" ||
-    parsed.hostname.endsWith(".local");
+    parsed.hostname.endsWith(".local") ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(parsed.hostname) ||
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(parsed.hostname) ||
+    /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(parsed.hostname);
   if (
     parsed.protocol !== "https:" &&
     !(parsed.protocol === "http:" && isLocal)

@@ -1,7 +1,18 @@
-import { Alert, Modal, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import {
+  Alert,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import type { BiometricCapability } from "../auth/biometrics";
 import { IDLE_MINUTE_OPTIONS } from "../storage/secure";
 import type { ColorPalette, ThemeMode } from "../theme/tokens";
+import { NetworkDiagnosticsModal } from "./NetworkDiagnosticsModal";
 import { Button, Chip, ModalHeader } from "./ui";
 
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
@@ -16,11 +27,14 @@ export function SettingsModal({
   serverUrl,
   idleMinutes,
   themeMode,
+  biometric,
+  biometricEnabled,
   busy,
   palette,
   onClose,
   onChangeIdleMinutes,
   onChangeThemeMode,
+  onToggleBiometric,
   onLock,
   onSignOut,
   onRevokeAll,
@@ -30,15 +44,20 @@ export function SettingsModal({
   serverUrl: string;
   idleMinutes: number;
   themeMode: ThemeMode;
+  biometric: BiometricCapability;
+  biometricEnabled: boolean;
   busy: boolean;
   palette: ColorPalette;
   onClose: () => void;
   onChangeIdleMinutes: (minutes: number) => Promise<void>;
   onChangeThemeMode: (mode: ThemeMode) => Promise<void>;
+  onToggleBiometric: (enabled: boolean) => Promise<void>;
   onLock: () => Promise<void>;
   onSignOut: () => Promise<void>;
   onRevokeAll: () => Promise<void>;
 }) {
+  const [diagVisible, setDiagVisible] = useState(false);
+
   function confirmRevokeAll() {
     Alert.alert(
       "退出所有设备",
@@ -87,6 +106,36 @@ export function SettingsModal({
             </Text>
           </View>
 
+          <View
+            style={[
+              styles.switchCard,
+              {
+                backgroundColor: palette.surface,
+                borderColor: palette.border,
+              },
+            ]}
+          >
+            <View style={styles.flex}>
+              <Text style={[styles.sectionTitle, { color: palette.text }]}>
+                {biometric.available
+                  ? `${biometric.label}快速解锁`
+                  : "生物识别快速解锁"}
+              </Text>
+              <Text style={[styles.helper, { color: palette.textMuted }]}>
+                {biometric.available
+                  ? biometric.hasFace && biometric.hasFingerprint
+                    ? "优先使用人脸识别，支持指纹回退，同时保留主密码解锁。主密码永不落盘。"
+                    : `使用本机${biometric.label}快速解锁密码库，同时始终保留主密码解锁。主密码永不落盘。`
+                  : "当前设备未检测到已录入的面容 ID 或指纹，请在系统设置中开启后再试。"}
+              </Text>
+            </View>
+            <Switch
+              value={biometricEnabled}
+              disabled={!biometric.available}
+              onValueChange={(next) => void onToggleBiometric(next)}
+            />
+          </View>
+
           <View style={styles.section}>
             <Text style={[styles.sectionTitle, { color: palette.text }]}>
               后台自动锁定
@@ -126,6 +175,12 @@ export function SettingsModal({
 
           <View style={styles.actions}>
             <Button
+              label="网络诊断与请求日志"
+              variant="secondary"
+              palette={palette}
+              onPress={() => setDiagVisible(true)}
+            />
+            <Button
               label="立即锁定密码库"
               variant="secondary"
               palette={palette}
@@ -153,6 +208,13 @@ export function SettingsModal({
             />
           </View>
         </ScrollView>
+
+        <NetworkDiagnosticsModal
+          visible={diagVisible}
+          serverUrl={serverUrl}
+          palette={palette}
+          onClose={() => setDiagVisible(false)}
+        />
       </SafeAreaView>
     </Modal>
   );
@@ -160,9 +222,10 @@ export function SettingsModal({
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
+  flex: { flex: 1 },
   content: {
     padding: 16,
-    gap: 22,
+    gap: 20,
     paddingBottom: 40,
   },
   card: {
@@ -170,6 +233,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     gap: 4,
+  },
+  switchCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
   },
   label: {
     fontSize: 12,

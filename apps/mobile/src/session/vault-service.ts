@@ -56,11 +56,13 @@ export function createMobileVaultService(options: {
   baseUrl: string;
   getToken: () => string | null;
   crypto: CryptoEngine;
+  request?: typeof fetch;
   clock?: () => number;
 }) {
   const clock = options.clock ?? Date.now;
   const transport = createVaultTransport({
     baseUrl: options.baseUrl,
+    request: options.request,
     credentials: "omit",
     getHeaders: () => {
       const token = options.getToken();
@@ -282,6 +284,21 @@ export function createMobileVaultService(options: {
   return {
     view,
 
+    exportActiveVaultKey(): {
+      vaultKey: Uint8Array;
+      vaultId: string;
+      keyRevision: number;
+      generationId: string;
+    } | null {
+      if (!key || !snapshot) return null;
+      return {
+        vaultKey: new Uint8Array(key),
+        vaultId: snapshot.vaultId,
+        keyRevision: snapshot.keyRevision,
+        generationId: snapshot.generationId,
+      };
+    },
+
     lock() {
       clearSecrets();
       return view();
@@ -397,6 +414,60 @@ export function createMobileVaultService(options: {
           throw new MobileVaultError(
             "integrity",
             "密码库密文校验失败，已停止解锁以保护数据。",
+          );
+        }
+      } catch (error) {
+        if (error instanceof MobileVaultError) throw error;
+        if (error instanceof VaultHttpError) {
+          if (error.kind === "expired") clearSecrets();
+          throw new MobileVaultError(error.kind, error.message);
+        }
+        throw new MobileVaultError(
+          "unavailable",
+          "无法连接服务器，请稍后重试。",
+        );
+      }
+    },
+
+    async unlockWithVaultKey(input: {
+      vaultKey: Uint8Array;
+      vaultId: string;
+      keyRevision: number;
+      generationId: string;
+    }): Promise<VaultView> {
+      const activeEpoch = epoch;
+      try {
+        const next = await transport.snapshot();
+        assertEpoch(activeEpoch);
+        if (!next) {
+          clearSecrets();
+          snapshot = null;
+          return view();
+        }
+        if (
+          next.vaultId !== input.vaultId ||
+          next.keyRevision !== input.keyRevision ||
+          next.generationId !== input.generationId
+        ) {
+          throw new MobileVaultError(
+            "invalid",
+            "密码库密钥或版本已在其他设备更新，请重新输入主密码解锁。",
+          );
+        }
+        key?.fill(0);
+        key = new Uint8Array(input.vaultKey);
+        try {
+          const decoded = await decode(next, activeEpoch);
+          assertEpoch(activeEpoch);
+          snapshot = next;
+          data = decoded;
+          return view();
+        } catch (decodeError) {
+          clearSecrets();
+          if (decodeError instanceof MobileVaultError) throw decodeError;
+          throw new MobileVaultError(
+            "invalid",
+            "快速解锁密钥无法解密当前密码库，请使用主密码重新解锁。",
           );
         }
       } catch (error) {

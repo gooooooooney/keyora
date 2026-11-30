@@ -6,7 +6,16 @@ import type { AccountSession } from "@keyora/contracts/auth";
 import type { VaultIntent, VaultView } from "@keyora/contracts/vault-worker";
 import * as Clipboard from "expo-clipboard";
 import { create } from "zustand";
+import {
+  authenticateAndReadVaultKey,
+  type BiometricCapability,
+  clearBiometricVaultKey,
+  detectBiometricCapability,
+  isBiometricUnlockEnabled,
+  saveBiometricVaultKey,
+} from "../auth/biometrics";
 import { mobileCryptoEngine } from "../crypto/engine";
+import { loggedFetch } from "../debug/network-log";
 import {
   clearSessionToken,
   DEFAULT_IDLE_MINUTES,
@@ -34,6 +43,7 @@ let backgroundedAt: number | null = null;
 function configureClients(serverUrl: string) {
   authTransport = createAuthTransport({
     baseUrl: serverUrl,
+    request: loggedFetch,
     credentials: "omit",
     getHeaders: () => ({
       "x-keyora-client": "mobile",
@@ -42,6 +52,7 @@ function configureClients(serverUrl: string) {
   });
   vaultService = createMobileVaultService({
     baseUrl: serverUrl,
+    request: loggedFetch,
     getToken: () => activeToken,
     crypto: mobileCryptoEngine,
   });
@@ -65,6 +76,14 @@ async function clearClipboardIfOwned() {
   }
 }
 
+const DEFAULT_BIOMETRIC: BiometricCapability = {
+  available: false,
+  primaryKind: "none",
+  hasFace: false,
+  hasFingerprint: false,
+  label: "主密码",
+};
+
 export type MobileSessionState = {
   phase: AuthPhase;
   serverUrl: string;
@@ -76,12 +95,19 @@ export type MobileSessionState = {
   notice: string | null;
   idleMinutes: number;
   themeMode: ThemeMode;
+  biometric: BiometricCapability;
+  biometricEnabled: boolean;
 
   bootstrap: () => Promise<void>;
   signIn: (serverUrl: string, email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   revokeAllSessions: () => Promise<void>;
-  unlock: (masterPassword: string) => Promise<void>;
+  unlock: (
+    masterPassword: string,
+    options?: { enableBiometric?: boolean },
+  ) => Promise<void>;
+  unlockWithBiometrics: () => Promise<boolean>;
+  setBiometricEnabled: (enabled: boolean) => Promise<void>;
   prepareSetup: (masterPassword: string) => Promise<void>;
   confirmSetup: (recoverySuffix: string) => Promise<void>;
   lock: () => Promise<void>;
@@ -100,6 +126,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
   async function handleVaultError(error: unknown) {
     if (error instanceof MobileVaultError && error.code === "expired") {
       await clearSessionToken();
+      await clearBiometricVaultKey();
       await clearClipboardIfOwned();
       activeToken = null;
       vaultService?.lock();
@@ -107,6 +134,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         phase: "signed-out",
         account: null,
         vault: { kind: "locked" },
+        biometricEnabled: false,
         busy: false,
         busyMessage: null,
         error: "登录状态已失效，请重新登录。",
@@ -134,6 +162,8 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     notice: null,
     idleMinutes: DEFAULT_IDLE_MINUTES,
     themeMode: "system",
+    biometric: DEFAULT_BIOMETRIC,
+    biometricEnabled: false,
 
     clearFeedback() {
       set({ error: null, notice: null });
@@ -141,12 +171,18 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
 
     async bootstrap() {
       set({ phase: "booting", error: null });
-      const persisted = await loadPersistedConfig();
+      const [persisted, biometric, biometricEnabled] = await Promise.all([
+        loadPersistedConfig(),
+        detectBiometricCapability(),
+        isBiometricUnlockEnabled(),
+      ]);
       activeToken = persisted.sessionToken;
       set({
         serverUrl: persisted.serverUrl,
         idleMinutes: persisted.idleMinutes,
         themeMode: persisted.themeMode,
+        biometric,
+        biometricEnabled: biometric.available && biometricEnabled,
       });
       if (!persisted.serverUrl || !persisted.sessionToken) {
         set({ phase: "signed-out", account: null, vault: { kind: "locked" } });
@@ -157,11 +193,13 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         const session = await authTransport?.getAccountSession();
         if (!session) {
           await clearSessionToken();
+          await clearBiometricVaultKey();
           activeToken = null;
           set({
             phase: "signed-out",
             account: null,
             vault: { kind: "locked" },
+            biometricEnabled: false,
           });
           return;
         }
@@ -172,12 +210,14 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           vault: nextVault,
           error: null,
         });
-      } catch {
+      } catch (error) {
+        const detail =
+          error instanceof Error ? error.message : "无法连接到服务器";
         set({
           phase: "signed-out",
           account: null,
           vault: { kind: "locked" },
-          error: "无法连接到服务器或会话已过期，请重新登录。",
+          error: `会话恢复失败：${detail}`,
         });
       }
     },
@@ -201,12 +241,18 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         if (!session) {
           throw new Error("无法读取账户会话，请重试。");
         }
-        const nextVault = (await vaultService?.inspect()) ?? { kind: "locked" };
+        const [nextVault, biometric, biometricEnabled] = await Promise.all([
+          vaultService?.inspect(),
+          detectBiometricCapability(),
+          isBiometricUnlockEnabled(),
+        ]);
         set({
           phase: "signed-in",
           serverUrl: normalizedUrl,
           account: session,
-          vault: nextVault,
+          vault: nextVault ?? { kind: "locked" },
+          biometric,
+          biometricEnabled: biometric.available && biometricEnabled,
           busy: false,
           busyMessage: null,
           error: null,
@@ -231,12 +277,14 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       }
       await clearClipboardIfOwned();
       await clearSessionToken();
+      await clearBiometricVaultKey();
       activeToken = null;
       vaultService?.lock();
       set({
         phase: "signed-out",
         account: null,
         vault: { kind: "locked" },
+        biometricEnabled: false,
         busy: false,
         busyMessage: null,
         notice: "已安全退出当前设备。",
@@ -249,12 +297,14 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         await authTransport?.revokeSessions();
         await clearClipboardIfOwned();
         await clearSessionToken();
+        await clearBiometricVaultKey();
         activeToken = null;
         vaultService?.lock();
         set({
           phase: "signed-out",
           account: null,
           vault: { kind: "locked" },
+          biometricEnabled: false,
           busy: false,
           busyMessage: null,
           notice: "已撤销所有设备的登录会话。",
@@ -271,7 +321,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       }
     },
 
-    async unlock(masterPassword) {
+    async unlock(masterPassword, options) {
       if (!vaultService) return;
       set({
         busy: true,
@@ -281,14 +331,126 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       });
       try {
         const nextVault = await vaultService.unlock(masterPassword);
+        let biometricEnabled = get().biometricEnabled;
+        const shouldSaveBiometric =
+          get().biometric.available &&
+          (options?.enableBiometric ?? biometricEnabled);
+        if (shouldSaveBiometric && nextVault.kind === "open") {
+          const exported = vaultService.exportActiveVaultKey();
+          const email = get().account?.user.email;
+          if (exported && email) {
+            try {
+              await saveBiometricVaultKey({ ...exported, accountEmail: email });
+              biometricEnabled = true;
+            } finally {
+              exported.vaultKey.fill(0);
+            }
+          }
+        }
         set({
           vault: nextVault,
+          biometricEnabled,
           busy: false,
           busyMessage: null,
           error: null,
         });
       } catch (error) {
         await handleVaultError(error);
+      }
+    },
+
+    async unlockWithBiometrics() {
+      if (!vaultService) return false;
+      const state = get();
+      const email = state.account?.user.email;
+      if (!email || !state.biometric.available || !state.biometricEnabled) {
+        return false;
+      }
+      set({
+        busy: true,
+        busyMessage: `正在使用${state.biometric.label}验证…`,
+        error: null,
+        notice: null,
+      });
+      try {
+        const auth = await authenticateAndReadVaultKey(state.biometric, email);
+        if (auth.status === "cancelled") {
+          set({ busy: false, busyMessage: null });
+          return false;
+        }
+        if (auth.status === "unavailable") {
+          set({
+            busy: false,
+            busyMessage: null,
+            biometricEnabled: await isBiometricUnlockEnabled(),
+            error: auth.reason,
+          });
+          return false;
+        }
+        set({ busyMessage: "正在同步并解密密码库…" });
+        try {
+          const nextVault = await vaultService.unlockWithVaultKey({
+            vaultKey: auth.vaultKey,
+            vaultId: auth.vaultId,
+            keyRevision: auth.keyRevision,
+            generationId: auth.generationId,
+          });
+          set({
+            vault: nextVault,
+            busy: false,
+            busyMessage: null,
+            error: null,
+          });
+          return true;
+        } finally {
+          auth.vaultKey.fill(0);
+        }
+      } catch (error) {
+        if (error instanceof MobileVaultError && error.code === "invalid") {
+          await clearBiometricVaultKey();
+          set({ biometricEnabled: false });
+        }
+        await handleVaultError(error);
+        return false;
+      }
+    },
+
+    async setBiometricEnabled(enabled) {
+      if (!enabled) {
+        await clearBiometricVaultKey();
+        set({
+          biometricEnabled: false,
+          notice: `已关闭${get().biometric.label}快速解锁。`,
+        });
+        return;
+      }
+      const biometric = await detectBiometricCapability();
+      if (!biometric.available) {
+        set({
+          biometric,
+          biometricEnabled: false,
+          error: "当前设备未启用面容 ID 或指纹识别，请先在系统设置中录入。",
+        });
+        return;
+      }
+      const exported = vaultService?.exportActiveVaultKey();
+      const email = get().account?.user.email;
+      if (!exported || !email) {
+        set({
+          biometric,
+          error: "请先使用主密码解锁密码库，再开启生物识别快速解锁。",
+        });
+        return;
+      }
+      try {
+        await saveBiometricVaultKey({ ...exported, accountEmail: email });
+        set({
+          biometric,
+          biometricEnabled: true,
+          notice: `已开启${biometric.label}快速解锁（优先人脸，其次指纹）。`,
+        });
+      } finally {
+        exported.vaultKey.fill(0);
       }
     },
 
