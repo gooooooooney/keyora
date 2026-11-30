@@ -2,6 +2,8 @@ import {
   FieldGroup,
   Host,
   ListItem,
+  Picker,
+  Row,
   Spacer,
   Switch,
   Button as UIButton,
@@ -9,7 +11,6 @@ import {
 } from "@expo/ui";
 import { router } from "expo-router";
 import { Alert, StyleSheet, useColorScheme, View } from "react-native";
-import { ActionMenu, useActionMenu } from "@/components/action-menu";
 import {
   triggerMediumImpact,
   triggerSelectionHaptic,
@@ -44,7 +45,6 @@ export function SettingsScreen() {
     revokeAllSessions,
   } = useMobileSession();
 
-  const actionMenu = useActionMenu();
   const { scheme } = useBrandColors(themeMode);
 
   function confirmRevokeAll() {
@@ -101,24 +101,27 @@ export function SettingsScreen() {
               }}
             />
 
-            <ListItem
-              supportingText={`${idleMinutes} 分钟`}
-              onPress={() =>
-                actionMenu.open({
-                  title: "后台自动锁定",
-                  actions: IDLE_MINUTE_OPTIONS.map((minutes) => ({
-                    label: `${minutes} 分钟`,
-                    selected: minutes === idleMinutes,
-                    onPress: () => {
-                      triggerSelectionHaptic();
-                      void setIdleMinutes(minutes);
-                    },
-                  })),
-                })
-              }
-            >
+            <Row alignment="center">
               <UIText>后台自动锁定</UIText>
-            </ListItem>
+              <Spacer flexible />
+              <Picker
+                selectedValue={idleMinutes}
+                appearance="menu"
+                accessibilityLabel="后台自动锁定时间"
+                onValueChange={(next) => {
+                  triggerSelectionHaptic();
+                  void setIdleMinutes(Number(next));
+                }}
+              >
+                {IDLE_MINUTE_OPTIONS.map((minutes) => (
+                  <Picker.Item
+                    key={minutes}
+                    label={`${minutes} 分钟`}
+                    value={minutes}
+                  />
+                ))}
+              </Picker>
+            </Row>
 
             <FieldGroup.SectionFooter>
               <UIText>
@@ -128,26 +131,27 @@ export function SettingsScreen() {
           </FieldGroup.Section>
 
           <FieldGroup.Section title="外观">
-            <ListItem
-              supportingText={
-                THEME_LABELS.find((option) => option.value === themeMode)?.label
-              }
-              onPress={() =>
-                actionMenu.open({
-                  title: "主题模式",
-                  actions: THEME_LABELS.map(({ value, label }) => ({
-                    label,
-                    selected: value === themeMode,
-                    onPress: () => {
-                      triggerSelectionHaptic();
-                      void setThemeMode(value);
-                    },
-                  })),
-                })
-              }
-            >
+            <Row alignment="center">
               <UIText>主题模式</UIText>
-            </ListItem>
+              <Spacer flexible />
+              <Picker
+                selectedValue={themeMode}
+                appearance="menu"
+                accessibilityLabel="外观主题模式"
+                onValueChange={(next) => {
+                  triggerSelectionHaptic();
+                  void setThemeMode(next as ThemeMode);
+                }}
+              >
+                {THEME_LABELS.map((option) => (
+                  <Picker.Item
+                    key={option.value}
+                    label={option.label}
+                    value={option.value}
+                  />
+                ))}
+              </Picker>
+            </Row>
           </FieldGroup.Section>
 
           <FieldGroup.Section title="诊断与会话">
@@ -187,7 +191,6 @@ export function SettingsScreen() {
           </FieldGroup.Section>
         </FieldGroup>
       </Host>
-      <ActionMenu menu={actionMenu.menu} close={actionMenu.close} />
     </View>
   );
 }

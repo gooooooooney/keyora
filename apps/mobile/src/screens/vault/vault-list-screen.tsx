@@ -1,3 +1,4 @@
+import { MenuView } from "@expo/ui/community/menu";
 import { SegmentedControl } from "@expo/ui/community/segmented-control";
 import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import {
@@ -17,7 +18,6 @@ import {
 } from "react-native";
 import Animated, { LinearTransition } from "react-native-reanimated";
 import { ActionButton } from "@/components/action-button";
-import { ActionMenu, useActionMenu } from "@/components/action-menu";
 import { GlassSurface } from "@/components/glass-surface";
 import { PressableScale } from "@/components/pressable-scale";
 import { RecordRow } from "@/components/record-row";
@@ -58,7 +58,6 @@ export function VaultListScreen() {
     copySecret,
   } = useMobileSession();
 
-  const actionMenu = useActionMenu();
   const { scheme, brand } = useBrandColors(themeMode);
   const [scopeIndex, setScopeIndex] = useState(0);
   const [sortBy, setSortBy] = useState<SortKey>("name");
@@ -228,22 +227,29 @@ export function VaultListScreen() {
                 : "回收站（保留 30 天）"}
           </ThemedText>
 
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="排序方式"
-            onPress={() =>
-              actionMenu.open({
-                title: "排序方式",
-                actions: (["name", "revision"] as const).map((value) => ({
-                  label: value === "name" ? "按名称排序" : "按最近修订排序",
-                  selected: sortBy === value,
-                  onPress: () => {
-                    triggerSelectionHaptic();
-                    setSortBy(value);
-                  },
-                })),
-              })
-            }
+          <MenuView
+            title="排序方式"
+            onPressAction={({ nativeEvent }) => {
+              triggerSelectionHaptic();
+              if (
+                nativeEvent.event === "name" ||
+                nativeEvent.event === "revision"
+              ) {
+                setSortBy(nativeEvent.event);
+              }
+            }}
+            actions={[
+              {
+                id: "name",
+                title: "按名称排序",
+                state: sortBy === "name" ? "on" : "off",
+              },
+              {
+                id: "revision",
+                title: "按最近修订排序",
+                state: sortBy === "revision" ? "on" : "off",
+              },
+            ]}
           >
             <View style={styles.sortTrigger}>
               <SymbolIcon
@@ -255,7 +261,7 @@ export function VaultListScreen() {
                 {sortBy === "name" ? "按名称" : "最近修订"}
               </ThemedText>
             </View>
-          </PressableScale>
+          </MenuView>
         </View>
       </View>
     </View>
@@ -348,8 +354,6 @@ export function VaultListScreen() {
         )}
       />
 
-      <ActionMenu menu={actionMenu.menu} close={actionMenu.close} />
-
       {process.env.EXPO_OS === "ios" ? (
         <Stack.Toolbar placement="right">
           <Stack.Toolbar.Button
@@ -359,35 +363,30 @@ export function VaultListScreen() {
               router.push("/record/edit");
             }}
           />
-          <Stack.Toolbar.Button
-            icon="ellipsis.circle"
-            onPress={() =>
-              actionMenu.open({
-                title: "密码库操作",
-                actions: [
-                  {
-                    label: "立即同步云端",
-                    icon: "arrow.clockwise",
-                    onPress: () => void refresh(),
-                  },
-                  {
-                    label: "新建文件夹",
-                    icon: "folder.badge.plus",
-                    onPress: () => router.push("/folder-sheet"),
-                  },
-                  {
-                    label: "立即锁定密码库",
-                    icon: "lock.fill",
-                    destructive: true,
-                    onPress: () => {
-                      triggerMediumImpact();
-                      void lock();
-                    },
-                  },
-                ],
-              })
-            }
-          />
+          <Stack.Toolbar.Menu icon="ellipsis.circle">
+            <Stack.Toolbar.MenuAction
+              icon="arrow.clockwise"
+              onPress={() => void refresh()}
+            >
+              立即同步云端
+            </Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction
+              icon="folder.badge.plus"
+              onPress={() => router.push("/folder-sheet")}
+            >
+              新建文件夹
+            </Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction
+              icon="lock.fill"
+              destructive
+              onPress={() => {
+                triggerMediumImpact();
+                void lock();
+              }}
+            >
+              立即锁定密码库
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
         </Stack.Toolbar>
       ) : (
         <Stack.Screen

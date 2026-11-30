@@ -1,6 +1,6 @@
 import { objectIdSchema } from "@keyora/core/crypto/protocol";
 import { folderColors, type VaultFolder } from "@keyora/core/domain/vault";
-import { router } from "expo-router";
+import { Link, router } from "expo-router";
 import { Stack } from "expo-router/stack";
 import { useMemo } from "react";
 import {
@@ -16,7 +16,11 @@ import Animated, {
   FadeInDown,
   useReducedMotion,
 } from "react-native-reanimated";
-import { ActionMenu, useActionMenu } from "@/components/action-menu";
+import {
+  ActionMenu,
+  type MenuAction,
+  useActionMenu,
+} from "@/components/action-menu";
 import { GlassSurface } from "@/components/glass-surface";
 import { PressableScale } from "@/components/pressable-scale";
 import { StateView } from "@/components/state-view";
@@ -61,90 +65,114 @@ function FolderCardItem({
     [index, reducedMotion],
   );
 
+  const actions: MenuAction[] = [
+    {
+      label: "编辑文件夹",
+      icon: "pencil",
+      onPress: () =>
+        router.push({
+          pathname: "/folder-sheet",
+          params: { id: folder.id },
+        }),
+    },
+    {
+      label: "删除文件夹",
+      icon: "trash",
+      destructive: true,
+      onPress: () => {
+        triggerMediumImpact();
+        onDelete(folder);
+      },
+    },
+  ];
+
   function openActions() {
     triggerLightImpact();
-    actionMenu.open({
-      title: folder.name,
-      actions: [
-        {
-          label: "编辑文件夹",
-          icon: "pencil",
-          onPress: () =>
-            router.push({
-              pathname: "/folder-sheet",
-              params: { id: folder.id },
-            }),
-        },
-        {
-          label: "删除文件夹",
-          icon: "trash",
-          destructive: true,
-          onPress: () => {
-            triggerMediumImpact();
-            onDelete(folder);
-          },
-        },
-      ],
-    });
+    actionMenu.open({ title: folder.name, actions });
   }
 
   return (
     <Animated.View entering={entering}>
-      <Pressable
-        onPress={() =>
-          router.push({
-            pathname: "/(tabs)/(folders)/[folderId]",
-            params: { folderId: folder.id },
-          })
-        }
-        onLongPress={openActions}
-        accessibilityActions={[{ name: "showMenu", label: "显示文件夹操作" }]}
-        onAccessibilityAction={(event) => {
-          if (event.nativeEvent.actionName === "showMenu") openActions();
+      <Link
+        href={{
+          pathname: "/(tabs)/(folders)/[folderId]",
+          params: { folderId: folder.id },
         }}
-        accessibilityRole="button"
-        accessibilityLabel={`${folder.name}，包含 ${count} 条账号`}
-        style={styles.pressableFill}
+        asChild
       >
-        {({ pressed }) => (
-          <View
-            style={[
-              styles.folderRow,
-              {
-                backgroundColor: pressed
-                  ? brand.rowHighlight
-                  : colors.secondaryGroupedBackground,
-                borderColor: brand.hairline,
-              },
+        <Link.Trigger>
+          <Pressable
+            onLongPress={
+              process.env.EXPO_OS === "ios" ? undefined : openActions
+            }
+            accessibilityActions={[
+              { name: "showMenu", label: "显示文件夹操作" },
             ]}
+            onAccessibilityAction={(event) => {
+              if (event.nativeEvent.actionName === "showMenu") openActions();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={`${folder.name}，包含 ${count} 条账号`}
+            style={styles.pressableFill}
           >
-            <View
-              style={[styles.iconBox, { backgroundColor: colors.systemFill }]}
-            >
-              <SymbolIcon
-                name="folder.fill"
-                size={19}
-                color={
-                  folder.color ? folderColors[folder.color].hex : colors.label
-                }
-              />
-            </View>
-            <View style={styles.folderBody}>
-              <ThemedText variant="headline" numberOfLines={1}>
-                {folder.name}
-              </ThemedText>
-              <ThemedText variant="footnote" style={styles.tabular}>
-                {count} 条账号
-              </ThemedText>
-            </View>
-            <SymbolIcon
-              name="chevron.right"
-              size={14}
-              color={colors.tertiaryLabel}
+            {({ pressed }) => (
+              <View
+                style={[
+                  styles.folderRow,
+                  {
+                    backgroundColor: pressed
+                      ? brand.rowHighlight
+                      : colors.secondaryGroupedBackground,
+                    borderColor: brand.hairline,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.iconBox,
+                    { backgroundColor: colors.systemFill },
+                  ]}
+                >
+                  <SymbolIcon
+                    name="folder.fill"
+                    size={19}
+                    color={
+                      folder.color
+                        ? folderColors[folder.color].hex
+                        : colors.label
+                    }
+                  />
+                </View>
+                <View style={styles.folderBody}>
+                  <ThemedText variant="headline" numberOfLines={1}>
+                    {folder.name}
+                  </ThemedText>
+                  <ThemedText variant="footnote" style={styles.tabular}>
+                    {count} 条账号
+                  </ThemedText>
+                </View>
+                <SymbolIcon
+                  name="chevron.right"
+                  size={14}
+                  color={colors.tertiaryLabel}
+                />
+              </View>
+            )}
+          </Pressable>
+        </Link.Trigger>
+        <Link.Preview />
+        <Link.Menu>
+          {actions.map((action) => (
+            <Link.MenuAction
+              key={action.label}
+              title={action.label}
+              icon={action.icon}
+              destructive={action.destructive}
+              onPress={action.onPress}
             />
-          </View>
-        )}
-      </Pressable>
+          ))}
+        </Link.Menu>
+      </Link>
       <ActionMenu menu={actionMenu.menu} close={actionMenu.close} />
     </Animated.View>
   );

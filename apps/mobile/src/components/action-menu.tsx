@@ -12,7 +12,7 @@ import { colors, radius, spacing } from "@/theme";
 import { type AppSymbolName, SymbolIcon } from "./symbol-icon";
 import { ThemedText } from "./themed-text";
 
-type MenuAction = {
+export type MenuAction = {
   id?: string;
   label: string;
   onPress: () => void;
