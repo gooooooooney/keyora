@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeInDown, FadeOutDown } from "react-native-reanimated";
+import Animated, { FadeInUp, FadeOutUp } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   EASE_OUT,
@@ -13,8 +13,8 @@ import {
 import { SymbolIcon } from "./symbol-icon";
 import { ThemedText } from "./themed-text";
 
-const TOAST_ENTER = FadeInDown.duration(motion.base).easing(EASE_OUT);
-const TOAST_EXIT = FadeOutDown.duration(200).easing(EASE_OUT);
+const TOAST_ENTER = FadeInUp.duration(motion.base).easing(EASE_OUT);
+const TOAST_EXIT = FadeOutUp.duration(200).easing(EASE_OUT);
 
 export function FeedbackToast({
   message,
@@ -46,7 +46,7 @@ export function FeedbackToast({
       style={[
         styles.wrapper,
         {
-          bottom: Math.max(insets.bottom, spacing.md) + spacing.sm,
+          top: insets.top + spacing.sm,
         },
       ]}
     >

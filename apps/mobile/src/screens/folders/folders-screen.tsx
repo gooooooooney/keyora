@@ -31,6 +31,7 @@ import {
   triggerMediumImpact,
   triggerSuccessHaptic,
 } from "@/hooks/use-haptics";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useMobileSession } from "@/session/use-mobile-session";
 import {
   colors,
@@ -181,7 +182,8 @@ function FolderCardItem({
 export function FoldersScreen() {
   useColorScheme();
   const { brand } = useBrandColors();
-  const { vault, busy, error, refresh, apply } = useMobileSession();
+  const { vault, error, refresh, apply } = useMobileSession();
+  const pullToRefresh = usePullToRefresh(refresh);
 
   const openVault = vault.kind === "open" ? vault : null;
 
@@ -250,8 +252,8 @@ export function FoldersScreen() {
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl
-            refreshing={busy}
-            onRefresh={() => void refresh()}
+            refreshing={pullToRefresh.refreshing}
+            onRefresh={pullToRefresh.onRefresh}
             tintColor={colors.label as string}
           />
         }

@@ -16,6 +16,7 @@ import { RecordRow } from "@/components/record-row";
 import { StateView } from "@/components/state-view";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { triggerLightImpact } from "@/hooks/use-haptics";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
 
@@ -24,7 +25,8 @@ const ROW_REFLOW = LinearTransition.duration(200);
 export function FolderDetailScreen({ folderId }: { folderId: string }) {
   useColorScheme();
   const { brand } = useBrandColors();
-  const { vault, busy, error, refresh, apply, copySecret } = useMobileSession();
+  const { vault, error, refresh, apply, copySecret } = useMobileSession();
+  const pullToRefresh = usePullToRefresh(refresh);
 
   const openVault = vault.kind === "open" ? vault : null;
   const folder = useMemo(
@@ -88,8 +90,8 @@ export function FolderDetailScreen({ folderId }: { folderId: string }) {
         contentContainerStyle={styles.listContent}
         refreshControl={
           <RefreshControl
-            refreshing={busy}
-            onRefresh={() => void refresh()}
+            refreshing={pullToRefresh.refreshing}
+            onRefresh={pullToRefresh.onRefresh}
             tintColor={colors.label as string}
           />
         }

@@ -30,6 +30,7 @@ import {
   triggerMediumImpact,
   triggerSelectionHaptic,
 } from "@/hooks/use-haptics";
+import { usePullToRefresh } from "@/hooks/use-pull-to-refresh";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
 import { VaultSummaryCard } from "./vault-summary-card";
@@ -58,6 +59,10 @@ export function VaultListScreen() {
     reconcile,
     copySecret,
   } = useMobileSession();
+  const pullToRefresh = usePullToRefresh(() => {
+    triggerLightImpact();
+    return refresh();
+  });
 
   const { scheme, brand } = useBrandColors(themeMode);
   const [scopeIndex, setScopeIndex] = useState(0);
@@ -277,11 +282,8 @@ export function VaultListScreen() {
         ListHeaderComponent={listHeader}
         refreshControl={
           <RefreshControl
-            refreshing={busy}
-            onRefresh={() => {
-              triggerLightImpact();
-              void refresh();
-            }}
+            refreshing={pullToRefresh.refreshing}
+            onRefresh={pullToRefresh.onRefresh}
             tintColor={colors.label as string}
           />
         }
