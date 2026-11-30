@@ -11,6 +11,7 @@ import { Stack } from "expo-router/stack";
 import { useMemo, useState } from "react";
 import {
   Alert,
+  Keyboard,
   RefreshControl,
   StyleSheet,
   useColorScheme,
@@ -222,41 +223,43 @@ export function VaultListScreen() {
                 : "回收站（保留 30 天）"}
           </ThemedText>
 
-          <MenuView
-            title="排序方式"
-            onPressAction={({ nativeEvent }) => {
-              triggerSelectionHaptic();
-              if (
-                nativeEvent.event === "name" ||
-                nativeEvent.event === "modified"
-              ) {
-                setSortBy(nativeEvent.event);
-              }
-            }}
-            actions={[
-              {
-                id: "name",
-                title: "按名称排序",
-                state: sortBy === "name" ? "on" : "off",
-              },
-              {
-                id: "modified",
-                title: "按最近修改排序",
-                state: sortBy === "modified" ? "on" : "off",
-              },
-            ]}
-          >
-            <View style={styles.sortTrigger}>
-              <SymbolIcon
-                name="slider.horizontal.3"
-                size={14}
-                color={colors.secondaryLabel}
-              />
-              <ThemedText variant="caption">
-                {sortBy === "name" ? "按名称" : "最近修改"}
-              </ThemedText>
-            </View>
-          </MenuView>
+          <View onTouchStart={Keyboard.dismiss}>
+            <MenuView
+              title="排序方式"
+              onPressAction={({ nativeEvent }) => {
+                triggerSelectionHaptic();
+                if (
+                  nativeEvent.event === "name" ||
+                  nativeEvent.event === "modified"
+                ) {
+                  setSortBy(nativeEvent.event);
+                }
+              }}
+              actions={[
+                {
+                  id: "name",
+                  title: "按名称排序",
+                  state: sortBy === "name" ? "on" : "off",
+                },
+                {
+                  id: "modified",
+                  title: "按最近修改排序",
+                  state: sortBy === "modified" ? "on" : "off",
+                },
+              ]}
+            >
+              <View style={styles.sortTrigger}>
+                <SymbolIcon
+                  name="slider.horizontal.3"
+                  size={14}
+                  color={colors.secondaryLabel}
+                />
+                <ThemedText variant="caption">
+                  {sortBy === "name" ? "按名称" : "最近修改"}
+                </ThemedText>
+              </View>
+            </MenuView>
+          </View>
         </View>
       </View>
     </View>
