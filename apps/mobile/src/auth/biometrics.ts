@@ -183,7 +183,7 @@ export async function authenticateAndReadVaultKey(
   }
 
   const promptTitle = `使用${capability.label}解锁 Keyora 密码库`;
-  const authResult = await LocalAuthentication.authenticateAsync({
+  const baseOptions: LocalAuthentication.LocalAuthenticationOptions = {
     promptMessage: promptTitle,
     promptSubtitle:
       capability.hasFace && capability.hasFingerprint
@@ -195,7 +195,24 @@ export async function authenticateAndReadVaultKey(
     // On Android: allow weak/strong so both Face Unlock and Fingerprint work smoothly;
     // when face is absent or fails, Android BiometricPrompt lets the user use Fingerprint.
     biometricsSecurityLevel: capability.hasFace ? "weak" : "strong",
-  });
+  };
+
+  let authResult = await LocalAuthentication.authenticateAsync(baseOptions);
+
+  // Expo Go on iOS omits NSFaceIDUsageDescription in its own Info.plist, causing
+  // `missing_usage_description` when disableDeviceFallback is true.
+  // Automatically fall back to device passcode inside Expo Go so quick-unlock still works;
+  // standalone/dev builds (expo run:ios / eas build) use app.json's NSFaceIDUsageDescription directly.
+  if (
+    !authResult.success &&
+    String(authResult.error) === "missing_usage_description"
+  ) {
+    authResult = await LocalAuthentication.authenticateAsync({
+      ...baseOptions,
+      promptMessage: "Expo Go 不含面容 ID 权限，使用本机锁屏密码快速解锁",
+      disableDeviceFallback: false,
+    });
+  }
 
   if (!authResult.success) {
     if (
@@ -205,6 +222,13 @@ export async function authenticateAndReadVaultKey(
       authResult.error === "user_fallback"
     ) {
       return { status: "cancelled" };
+    }
+    if (String(authResult.error) === "missing_usage_description") {
+      return {
+        status: "unavailable",
+        reason:
+          "当前运行在 Expo Go 中（其自带壳应用缺少面容 ID 权限），请打独立安装包（pnpm mobile:ios 或 EAS Build）体验原生面容 ID，或先用主密码解锁。",
+      };
     }
     return {
       status: "unavailable",
