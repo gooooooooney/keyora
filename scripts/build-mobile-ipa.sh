@@ -155,8 +155,12 @@ else
 fi
 
 echo "==> [1/5] 检查依赖"
-if [[ ! -d "$ROOT_DIR/node_modules" || ! -d "$MOBILE_DIR/node_modules" ]]; then
-  echo "    安装 monorepo 依赖..."
+if [[ ! -d "$ROOT_DIR/node_modules" \
+   || ! -d "$MOBILE_DIR/node_modules" \
+   || ! -d "$MOBILE_DIR/node_modules/babel-preset-expo" \
+   || ! -f "$ROOT_DIR/node_modules/.modules.yaml" \
+   || "$ROOT_DIR/pnpm-lock.yaml" -nt "$ROOT_DIR/node_modules/.modules.yaml" ]]; then
+  echo "    同步 monorepo 依赖..."
   (cd "$ROOT_DIR" && pnpm install --frozen-lockfile)
 fi
 
