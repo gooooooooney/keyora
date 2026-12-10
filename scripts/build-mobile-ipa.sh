@@ -110,8 +110,25 @@ fi
 
 export LANG="${LANG:-en_US.UTF-8}"
 export LC_ALL="${LC_ALL:-en_US.UTF-8}"
-NODE_BIN="$(command -v node)"
+
+# Resolve the actual Node binary (not a mise/asdf/volta shim), otherwise Xcode
+# build phases running inside apps/mobile/ios/Pods can resolve an older global Node.
+NODE_BIN="$(node -p 'process.execPath')"
+NODE_VERSION="$(node -p 'process.versions.node')"
+NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])')"
+if [[ ! -x "$NODE_BIN" ]]; then
+  echo "错误: 无法解析真实的 Node 可执行文件路径（当前结果: $NODE_BIN）。" >&2
+  exit 1
+fi
+if (( NODE_MAJOR < 20 )); then
+  echo "错误: 当前 Node 版本为 v$NODE_VERSION ($NODE_BIN)，需要 Node >= 20（推荐 >= 24）。" >&2
+  echo "请先切换到高版本 Node（例如: mise use node@24 或 nvm use 24）后再重新运行。" >&2
+  exit 1
+fi
+NODE_BIN_DIR="$(dirname "$NODE_BIN")"
 export NODE_BINARY="$NODE_BIN"
+export PATH="$NODE_BIN_DIR:$PATH"
+echo "==> 使用 Node v$NODE_VERSION ($NODE_BIN)"
 
 APP_VERSION="$(node -p "require('$MOBILE_DIR/app.json').expo.version || '0.1.0'")"
 APP_NAME="$(node -p "require('$MOBILE_DIR/app.json').expo.name || 'Keyora'")"
@@ -150,9 +167,10 @@ else
   echo "    已跳过 prebuild，复用现有 apps/mobile/ios"
 fi
 
-# Ensure Xcode build phases always find the exact Node binary (works with nvm/fnm/volta/homebrew).
+# Ensure Xcode build phases always use the real Node binary (bypassing mise/asdf/volta/nvm shims).
 cat > "$MOBILE_DIR/ios/.xcode.env.local" <<EOF
 export NODE_BINARY="$NODE_BIN"
+export PATH="$NODE_BIN_DIR:\$PATH"
 EOF
 
 echo "==> [3/5] 安装 CocoaPods 原生依赖"
