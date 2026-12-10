@@ -25,6 +25,29 @@ pnpm mobile:ios
 pnpm mobile:android
 ```
 
+## 本地 / GitHub Actions 生成未签名 iOS IPA（AltServer / AltStore 自签）
+
+无需付费 Apple 开发者账号，可直接生成内置离线 JS 包的未签名 `.ipa` 并使用 AltServer / AltStore 自签安装到 iPhone：
+
+### 方式一：在 macOS 上本地构建
+
+确保已安装完整版 Xcode 与 CocoaPods，在仓库根目录执行：
+
+```bash
+pnpm mobile:ipa
+```
+
+构建产物输出至 `apps/mobile/dist/Keyora-<version>-unsigned.ipa`（可用 `--output` 自定义路径，或 `--skip-prebuild` 复用现有 `ios/` 目录加快二次打包）。
+
+### 方式二：无 Mac 时通过 GitHub Actions 云端构建
+
+打开 GitHub 仓库的 **Actions** -> **Build Mobile iOS IPA** -> 点击 **Run workflow**，等待构建完成后下载 `keyora-ios-unsigned-ipa` 产物压缩包并解压得到 `.ipa`。
+
+### 安装到手机（AltServer / AltStore）
+
+- **手机端 AltStore**：将 `.ipa` 隔空投送或传输到 iPhone，确保电脑运行 AltServer 且与手机在同一局域网（或数据线连接），在 AltStore 的「My Apps」点击左上角「+」选择该 `.ipa` 即可自动签名安装。
+- **电脑端 AltServer**：按住 `Option`（Mac）或 `Shift`（Windows）点击菜单栏/托盘中的 AltServer 图标，选择 **Sideload .ipa...** -> 选择你的 iPhone 并选中该 `.ipa`。
+
 ## 云端打安装包（iOS TestFlight / Android APK）
 
 无需本地配置复杂原生环境，可使用 Expo EAS Build：

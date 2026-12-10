@@ -4,12 +4,19 @@
     "slug": "keyora",
     "version": "0.1.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "scheme": "keyora",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "app.keyora.mobile",
+      "buildNumber": "1",
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "infoPlist": {
         "NSFaceIDUsageDescription": "用于保护和确认 Keyora 密码库的访问权限。",
         "CADisableMinimumFrameDurationOnPhone": true
@@ -17,7 +24,11 @@
     },
     "android": {
       "package": "app.keyora.mobile",
-      "edgeToEdgeEnabled": true,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "monochromeImage": "./assets/monochrome-icon.png",
+        "backgroundColor": "#18181b"
+      },
       "softwareKeyboardLayoutMode": "resize"
     },
     "plugins": [
@@ -28,7 +39,21 @@
           "faceIDPermission": "允许 Keyora 使用面容 ID 确认身份。"
         }
       ],
-      "expo-router"
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#ffffff",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 132,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#000000",
+            "image": "./assets/splash-icon-dark.png"
+          }
+        }
+      ],
+      "expo-font"
     ],
     "extra": {
       "apiOrigin": "https://keyora.gooney.app"

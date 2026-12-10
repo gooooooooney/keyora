@@ -5,17 +5,38 @@ import {
 } from "expo-router/react-navigation";
 import { Stack } from "expo-router/stack";
 import * as ScreenCapture from "expo-screen-capture";
+import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
-import { AppState, StyleSheet, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  AppState,
+  Image,
+  StyleSheet,
+  View,
+} from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { useReducedMotion } from "react-native-reanimated";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 import { FeedbackToast } from "@/components/feedback-toast";
-import { StateView } from "@/components/state-view";
+import { ThemedText } from "@/components/themed-text";
 import { WasmArgon2Host } from "@/crypto/WasmArgon2Host";
 import { useMobileSession } from "@/session/use-mobile-session";
-import { colors, useBrandColors } from "@/theme";
+import { colors, spacing, useBrandColors } from "@/theme";
+
+void SplashScreen.preventAutoHideAsync().catch(() => {
+  // Ignore when already hidden (e.g. Fast Refresh or Expo Go reloads).
+});
+
+SplashScreen.setOptions({
+  duration: 280,
+  fade: true,
+});
+
+const SPLASH_HOLD_TIMEOUT_MS = 1200;
+
+const splashIconLight = require("../../assets/splash-icon.png");
+const splashIconDark = require("../../assets/splash-icon-dark.png");
 
 export default function RootLayout() {
   const {
@@ -35,9 +56,42 @@ export default function RootLayout() {
   const reducedMotion = useReducedMotion();
   const isUnlocked = phase === "signed-in" && vault.kind === "open";
 
+  const [rootLaidOut, setRootLaidOut] = useState(false);
+  const [splashTimedOut, setSplashTimedOut] = useState(false);
+  const splashHiddenRef = useRef(false);
+
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSplashTimedOut(true);
+    }, SPLASH_HOLD_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const hideSplashIfReady = useCallback(() => {
+    if (splashHiddenRef.current) return;
+    if (!rootLaidOut) return;
+    if (phase === "booting" && !splashTimedOut) return;
+    splashHiddenRef.current = true;
+    try {
+      SplashScreen.hide();
+    } catch {
+      // Ignore if native splash is already dismissed.
+    }
+  }, [phase, rootLaidOut, splashTimedOut]);
+
+  useEffect(() => {
+    hideSplashIfReady();
+  }, [hideSplashIfReady]);
+
+  const handleRootLayout = useCallback(() => {
+    if (!rootLaidOut) {
+      setRootLaidOut(true);
+    }
+  }, [rootLaidOut]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener("change", (nextState) => {
@@ -68,7 +122,7 @@ export default function RootLayout() {
   const activeToastKind = error ? "error" : "notice";
 
   return (
-    <GestureHandlerRootView style={styles.root}>
+    <GestureHandlerRootView style={styles.root} onLayout={handleRootLayout}>
       <SafeAreaProvider>
         <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
           <StatusBar style={isDark ? "light" : "dark"} />
@@ -78,14 +132,24 @@ export default function RootLayout() {
             <View
               style={[
                 styles.booting,
-                { backgroundColor: colors.systemBackground },
+                { backgroundColor: isDark ? "#000000" : "#ffffff" },
               ]}
             >
-              <StateView
-                kind="loading"
-                title="正在恢复安全会话"
-                message="正在检查本地安全存储与加密环境…"
+              <Image
+                source={isDark ? splashIconDark : splashIconLight}
+                style={styles.bootMark}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
               />
+              <View style={styles.bootStatus}>
+                <ActivityIndicator
+                  size="small"
+                  color={colors.secondaryLabel as string}
+                />
+                <ThemedText variant="footnote" style={styles.bootCaption}>
+                  正在恢复安全会话…
+                </ThemedText>
+              </View>
             </View>
           ) : (
             <Stack
@@ -162,6 +226,21 @@ const styles = StyleSheet.create({
   },
   booting: {
     flex: 1,
+    alignItems: "center",
     justifyContent: "center",
+  },
+  bootMark: {
+    width: 132,
+    height: 132,
+  },
+  bootStatus: {
+    position: "absolute",
+    bottom: 72,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+  },
+  bootCaption: {
+    color: colors.secondaryLabel,
   },
 });

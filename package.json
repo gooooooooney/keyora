@@ -35,6 +35,7 @@
     "mobile:start": "pnpm --filter @keyora/mobile start",
     "mobile:tunnel": "pnpm --filter @keyora/mobile start:tunnel",
     "mobile:ios": "pnpm --filter @keyora/mobile ios",
+    "mobile:ipa": "bash scripts/build-mobile-ipa.sh",
     "mobile:android": "pnpm --filter @keyora/mobile android",
     "mobile:typecheck": "pnpm --filter @keyora/mobile typecheck"
   },
