@@ -159,12 +159,15 @@ export const RecordRow = memo(function RecordRow({
           style={[
             styles.avatar,
             {
-              backgroundColor: colors.systemFill,
-              borderColor: brand.hairline,
+              backgroundColor: brand.techSoft,
+              borderColor: brand.techBorder,
             },
           ]}
         >
-          <ThemedText variant="headline" style={styles.monogram}>
+          <ThemedText
+            variant="headline"
+            style={[styles.monogram, { color: brand.techCyan }]}
+          >
             {monogram}
           </ThemedText>
         </View>
@@ -255,12 +258,15 @@ export const RecordRow = memo(function RecordRow({
                 style={[
                   styles.avatar,
                   {
-                    backgroundColor: colors.systemFill,
-                    borderColor: brand.hairline,
+                    backgroundColor: brand.techSoft,
+                    borderColor: brand.techBorder,
                   },
                 ]}
               >
-                <ThemedText variant="headline" style={styles.monogram}>
+                <ThemedText
+                  variant="headline"
+                  style={[styles.monogram, { color: brand.techCyan }]}
+                >
                   {monogram}
                 </ThemedText>
               </View>
@@ -310,14 +316,16 @@ export const RecordRow = memo(function RecordRow({
                   style={[
                     styles.quickCopy,
                     {
-                      backgroundColor: colors.systemFill,
+                      backgroundColor: brand.techSoft,
+                      borderWidth: 1,
+                      borderColor: brand.techBorder,
                     },
                   ]}
                 >
                   <SymbolIcon
                     name="doc.on.doc"
                     size={15}
-                    color={colors.label}
+                    color={brand.techCyan}
                     weight="semibold"
                   />
                 </PressableScale>

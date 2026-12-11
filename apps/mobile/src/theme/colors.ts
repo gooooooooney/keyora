@@ -105,42 +105,85 @@ export const colors: {
 };
 
 /**
- * Keyora neutral brand palette + Reanimated-safe static hex colors.
+ * Keyora Precision Optical Glass palette + Reanimated-safe static hex/rgba colors.
+ * Ice Cyan / Cobalt tech accent paired with neutral titanium surfaces.
  * Never pass PlatformColor/Color objects into Reanimated worklet styles;
  * consume these via useBrandColors() instead.
  */
 const brandPalettes = {
   light: {
-    accent: "#18181b",
-    accentContrast: "#fafafa",
-    hairline: "rgba(9, 9, 11, 0.08)",
-    rowHighlight: "rgba(9, 9, 11, 0.05)",
+    accent: "#1D4ED8",
+    accentContrast: "#ffffff",
+    techCyan: "#0284C7",
+    techCobalt: "#2563EB",
+    techSoft: "rgba(37, 99, 235, 0.10)",
+    techBorder: "rgba(37, 99, 235, 0.22)",
+    specularBorder: "rgba(255, 255, 255, 0.78)",
+    hairline: "rgba(15, 23, 42, 0.09)",
+    rowHighlight: "rgba(37, 99, 235, 0.06)",
     surfaceSolid: "#ffffff",
-    surfaceSubtle: "#f4f4f5",
+    surfaceSubtle: "#f1f5f9",
+    surfaceGlass: "rgba(255, 255, 255, 0.76)",
+    stageBackground: "#eef3f9",
+    stageGradient:
+      "radial-gradient(ellipse 85% 55% at 50% -8%, rgba(56, 189, 248, 0.24) 0%, rgba(37, 99, 235, 0.09) 42%, transparent 74%), radial-gradient(circle at 88% 22%, rgba(99, 102, 241, 0.14) 0%, transparent 48%), radial-gradient(circle at 12% 78%, rgba(14, 165, 233, 0.12) 0%, transparent 52%)",
+    subtleAuraGradient:
+      "radial-gradient(ellipse 90% 42% at 50% -10%, rgba(56, 189, 248, 0.16) 0%, rgba(37, 99, 235, 0.05) 48%, transparent 78%)",
+    dotMatrixColor: "rgba(15, 23, 42, 0.06)",
+    buttonGradient:
+      "linear-gradient(135deg, #0284C7 0%, #2563EB 58%, #1D4ED8 100%)",
+    emblemGradient:
+      "linear-gradient(145deg, #0F172A 0%, #1E293B 55%, #1D4ED8 100%)",
+    emblemRing: "rgba(37, 99, 235, 0.24)",
+    emblemHalo: "rgba(56, 189, 248, 0.16)",
+    emblemGlow: "0 10px 28px rgba(37, 99, 235, 0.24)",
+    buttonGlow: "0 6px 18px rgba(37, 99, 235, 0.26)",
     destructiveBg: "#dc2626",
     destructiveSoft: "rgba(220, 38, 38, 0.12)",
     warningSoft: "rgba(217, 119, 6, 0.14)",
-    successSoft: "rgba(22, 163, 74, 0.12)",
-    copyBg: "#18181b",
-    toastBg: "#18181b",
-    toastText: "#fafafa",
-    tintHex: "#007aff",
+    successSoft: "rgba(16, 185, 129, 0.12)",
+    liveDot: "#0EA5E9",
+    copyBg: "#0284C7",
+    toastBg: "#0f172a",
+    toastText: "#f8fafc",
+    tintHex: "#2563EB",
   },
   dark: {
-    accent: "#fafafa",
-    accentContrast: "#09090b",
-    hairline: "rgba(250, 250, 250, 0.12)",
-    rowHighlight: "rgba(250, 250, 250, 0.08)",
-    surfaceSolid: "#1c1c1e",
-    surfaceSubtle: "#2c2c2e",
+    accent: "#38BDF8",
+    accentContrast: "#041220",
+    techCyan: "#38BDF8",
+    techCobalt: "#60A5FA",
+    techSoft: "rgba(56, 189, 248, 0.14)",
+    techBorder: "rgba(56, 189, 248, 0.28)",
+    specularBorder: "rgba(255, 255, 255, 0.14)",
+    hairline: "rgba(148, 163, 184, 0.16)",
+    rowHighlight: "rgba(56, 189, 248, 0.10)",
+    surfaceSolid: "#111827",
+    surfaceSubtle: "#1e293b",
+    surfaceGlass: "rgba(15, 23, 42, 0.72)",
+    stageBackground: "#070B14",
+    stageGradient:
+      "radial-gradient(ellipse 85% 55% at 50% -8%, rgba(56, 189, 248, 0.24) 0%, rgba(37, 99, 235, 0.14) 40%, transparent 74%), radial-gradient(circle at 86% 24%, rgba(99, 102, 241, 0.16) 0%, transparent 48%), radial-gradient(circle at 14% 76%, rgba(14, 165, 233, 0.14) 0%, transparent 52%)",
+    subtleAuraGradient:
+      "radial-gradient(ellipse 90% 42% at 50% -10%, rgba(56, 189, 248, 0.16) 0%, rgba(37, 99, 235, 0.08) 45%, transparent 76%)",
+    dotMatrixColor: "rgba(148, 163, 184, 0.10)",
+    buttonGradient:
+      "linear-gradient(135deg, #38BDF8 0%, #3B82F6 60%, #2563EB 100%)",
+    emblemGradient:
+      "linear-gradient(145deg, #0F172A 0%, #172554 55%, #0284C7 100%)",
+    emblemRing: "rgba(56, 189, 248, 0.34)",
+    emblemHalo: "rgba(56, 189, 248, 0.16)",
+    emblemGlow: "0 12px 32px rgba(56, 189, 248, 0.28)",
+    buttonGlow: "0 6px 20px rgba(56, 189, 248, 0.28)",
     destructiveBg: "#ef4444",
     destructiveSoft: "rgba(239, 68, 68, 0.18)",
     warningSoft: "rgba(251, 191, 36, 0.18)",
-    successSoft: "rgba(74, 222, 128, 0.16)",
-    copyBg: "#3f3f46",
-    toastBg: "#27272a",
-    toastText: "#fafafa",
-    tintHex: "#0a84ff",
+    successSoft: "rgba(52, 211, 153, 0.16)",
+    liveDot: "#38BDF8",
+    copyBg: "#0284C7",
+    toastBg: "#1e293b",
+    toastText: "#f8fafc",
+    tintHex: "#38BDF8",
   },
 } as const;
 

@@ -42,20 +42,26 @@ export function ActionButton({
 
   const paletteStyle: ViewStyle =
     variant === "primary"
-      ? { backgroundColor: brand.accent }
+      ? {
+          backgroundColor: brand.accent,
+          experimental_backgroundImage: brand.buttonGradient,
+          borderWidth: 1,
+          borderColor: brand.specularBorder,
+          boxShadow: isDisabled ? undefined : brand.buttonGlow,
+        }
       : variant === "destructive"
         ? { backgroundColor: brand.destructiveBg }
         : variant === "secondary"
           ? {
               backgroundColor: colors.secondarySystemBackground,
               borderWidth: 1,
-              borderColor: brand.hairline,
+              borderColor: brand.techBorder,
             }
           : { backgroundColor: "transparent" };
 
   const textColor =
     variant === "primary"
-      ? brand.accentContrast
+      ? "#ffffff"
       : variant === "destructive"
         ? colors.onTint
         : colors.label;

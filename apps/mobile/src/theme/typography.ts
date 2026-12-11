@@ -77,6 +77,15 @@ export const type = {
     fontVariant: ["tabular-nums"],
     color: colors.label,
   },
+  telemetry: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "600",
+    letterSpacing: 0.9,
+    fontFamily: monoFont,
+    fontVariant: ["tabular-nums"],
+    color: colors.secondaryLabel,
+  },
   metric: {
     fontSize: 24,
     lineHeight: 28,

@@ -181,6 +181,13 @@ export function VaultListScreen() {
 
   const listHeader = (
     <View style={styles.headerContent}>
+      <View
+        pointerEvents="none"
+        style={[
+          styles.topAura,
+          { experimental_backgroundImage: brand.subtleAuraGradient },
+        ]}
+      />
       <VaultSummaryCard
         totalCount={stats.total}
         favoriteCount={stats.favorites}
@@ -299,7 +306,7 @@ export function VaultListScreen() {
           <RefreshControl
             refreshing={pullToRefresh.refreshing}
             onRefresh={pullToRefresh.onRefresh}
-            tintColor={colors.label as string}
+            tintColor={brand.techCyan}
           />
         }
         ListEmptyComponent={
@@ -437,6 +444,13 @@ const styles = StyleSheet.create({
   headerContent: {
     gap: spacing.md,
     marginBottom: spacing.smMd,
+  },
+  topAura: {
+    position: "absolute",
+    top: -120,
+    left: -spacing.md,
+    right: -spacing.md,
+    height: 280,
   },
   controlsBar: {
     gap: spacing.smMd,

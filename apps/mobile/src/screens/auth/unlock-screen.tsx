@@ -16,9 +16,13 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
+import { AmbientBackdrop } from "@/components/ambient-backdrop";
+import { CryptoStatusBar } from "@/components/crypto-status-bar";
+import { GlassSurface } from "@/components/glass-surface";
 import { PressableScale } from "@/components/pressable-scale";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
+import { VaultEmblem } from "@/components/vault-emblem";
 import {
   triggerErrorHaptic,
   triggerSelectionHaptic,
@@ -31,7 +35,6 @@ import {
   EASE_OUT,
   motion,
   radius,
-  shadows,
   spacing,
   type,
   useBrandColors,
@@ -217,66 +220,65 @@ export function UnlockScreen() {
       style={[
         styles.root,
         {
-          backgroundColor: colors.groupedBackground,
+          backgroundColor: brand.stageBackground,
           paddingTop: insets.top,
         },
       ]}
     >
+      <AmbientBackdrop variant="stage" themeMode={themeMode} />
+
       <View style={styles.topBar}>
-        <View
-          style={[
-            styles.accountPill,
-            {
-              backgroundColor: colors.secondaryGroupedBackground,
-              borderColor: brand.hairline,
-            },
-          ]}
+        <GlassSurface
+          accentBorder
+          cornerRadius={radius.full}
+          style={styles.accountPillSurface}
         >
-          <SymbolIcon
-            name="person.crop.circle"
-            size={15}
-            color={colors.secondaryLabel}
-          />
-          <ThemedText variant="caption" numberOfLines={1}>
-            {account?.user.email ?? "Keyora 账户"}
-          </ThemedText>
-        </View>
+          <View style={styles.accountPill}>
+            <View
+              style={[styles.statusDot, { backgroundColor: brand.liveDot }]}
+            />
+            <SymbolIcon
+              name="person.crop.circle"
+              size={14}
+              color={brand.techCyan}
+            />
+            <ThemedText
+              variant="caption"
+              numberOfLines={1}
+              style={{ color: colors.label }}
+            >
+              {account?.user.email ?? "Keyora 账户"}
+            </ThemedText>
+          </View>
+        </GlassSurface>
 
         <View style={styles.topActions}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="网络诊断"
-            onPress={() => router.push("/diagnostics")}
-            style={[
-              styles.topIconBtn,
-              {
-                backgroundColor: colors.secondaryGroupedBackground,
-                borderColor: brand.hairline,
-              },
-            ]}
-          >
-            <SymbolIcon name="network" size={16} color={colors.label} />
-          </PressableScale>
+          <GlassSurface interactive accentBorder cornerRadius={radius.full}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="网络诊断"
+              onPress={() => router.push("/diagnostics")}
+              style={styles.topIconBtn}
+            >
+              <SymbolIcon name="network" size={15} color={colors.label} />
+            </PressableScale>
+          </GlassSurface>
 
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="退出登录"
-            disabled={busy}
-            onPress={() => void signOut()}
-            style={[
-              styles.topIconBtn,
-              {
-                backgroundColor: colors.secondaryGroupedBackground,
-                borderColor: brand.hairline,
-              },
-            ]}
-          >
-            <SymbolIcon
-              name="rectangle.portrait.and.arrow.right"
-              size={16}
-              color={colors.label}
-            />
-          </PressableScale>
+          <GlassSurface interactive accentBorder cornerRadius={radius.full}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="退出登录"
+              disabled={busy}
+              onPress={() => void signOut()}
+              style={styles.topIconBtn}
+            >
+              <SymbolIcon
+                name="rectangle.portrait.and.arrow.right"
+                size={15}
+                color={colors.label}
+              />
+            </PressableScale>
+          </GlassSurface>
         </View>
       </View>
 
@@ -294,22 +296,12 @@ export function UnlockScreen() {
             entering={reducedMotion ? undefined : HERO_ENTER}
             style={styles.hero}
           >
-            <View
-              style={[
-                styles.emblem,
-                {
-                  backgroundColor: brand.accent,
-                  boxShadow: shadows.raised,
-                },
-              ]}
-            >
-              <SymbolIcon
-                name={heroIcon}
-                size={26}
-                color={brand.accentContrast}
-                weight="semibold"
-              />
-            </View>
+            <VaultEmblem
+              icon={heroIcon}
+              size={70}
+              iconSize={28}
+              themeMode={themeMode}
+            />
             <ThemedText variant="title" style={styles.heroTitle}>
               {heroTitle}
             </ThemedText>
@@ -320,6 +312,19 @@ export function UnlockScreen() {
                   ? "忘记主密码时仅能凭此恢复密钥找回，请离线妥善保存。"
                   : "主密码仅在本机派生解密密钥，绝不离开你的设备。"}
             </ThemedText>
+            <View style={styles.telemetryWrap}>
+              <CryptoStatusBar
+                label={
+                  vault.kind === "absent"
+                    ? "KEYGEN · 256-BIT VAULT KEY"
+                    : vault.kind === "recovery"
+                      ? "OFFLINE RECOVERY · VERIFY 8 CHARS"
+                      : "LOCAL KDF · ARGON2ID · AES-256-GCM"
+                }
+                status={vault.kind === "recovery" ? "warning" : "active"}
+                themeMode={themeMode}
+              />
+            </View>
           </Animated.View>
 
           {localError ? (
@@ -347,15 +352,10 @@ export function UnlockScreen() {
 
           {vault.kind === "locked" ? (
             <View style={styles.formStack}>
-              <View
-                style={[
-                  styles.groupedForm,
-                  {
-                    backgroundColor: colors.secondaryGroupedBackground,
-                    borderColor: brand.hairline,
-                    boxShadow: shadows.card,
-                  },
-                ]}
+              <GlassSurface
+                accentBorder
+                cornerRadius={radius.xl}
+                style={styles.groupedForm}
               >
                 <View style={styles.inputRow}>
                   <SymbolIcon
@@ -439,21 +439,16 @@ export function UnlockScreen() {
                     </View>
                   </>
                 ) : null}
-              </View>
+              </GlassSurface>
             </View>
           ) : null}
 
           {vault.kind === "absent" ? (
             <View style={styles.formStack}>
-              <View
-                style={[
-                  styles.groupedForm,
-                  {
-                    backgroundColor: colors.secondaryGroupedBackground,
-                    borderColor: brand.hairline,
-                    boxShadow: shadows.card,
-                  },
-                ]}
+              <GlassSurface
+                accentBorder
+                cornerRadius={radius.xl}
+                style={styles.groupedForm}
               >
                 <View style={styles.inputRow}>
                   <ThemedText variant="subhead" style={styles.setupLabel}>
@@ -518,7 +513,7 @@ export function UnlockScreen() {
                     ]}
                   />
                 </View>
-              </View>
+              </GlassSurface>
 
               <ThemedText variant="caption" style={styles.strengthHint}>
                 当前长度：{masterPassword.length} / 12 位
@@ -528,15 +523,10 @@ export function UnlockScreen() {
 
           {vault.kind === "recovery" ? (
             <View style={styles.formStack}>
-              <View
-                style={[
-                  styles.recoveryCard,
-                  {
-                    backgroundColor: colors.secondaryGroupedBackground,
-                    borderColor: brand.hairline,
-                    boxShadow: shadows.card,
-                  },
-                ]}
+              <GlassSurface
+                accentBorder
+                cornerRadius={radius.xl}
+                style={styles.recoveryCard}
               >
                 <ThemedText variant="mono" selectable>
                   {vault.recoveryKey}
@@ -548,17 +538,12 @@ export function UnlockScreen() {
                   icon="doc.on.doc"
                   onPress={() => void copySecret(vault.recoveryKey, "恢复密钥")}
                 />
-              </View>
+              </GlassSurface>
 
-              <View
-                style={[
-                  styles.groupedForm,
-                  {
-                    backgroundColor: colors.secondaryGroupedBackground,
-                    borderColor: brand.hairline,
-                    boxShadow: shadows.card,
-                  },
-                ]}
+              <GlassSurface
+                accentBorder
+                cornerRadius={radius.xl}
+                style={styles.groupedForm}
               >
                 <View style={styles.inputRow}>
                   <ThemedText variant="subhead" style={styles.setupLabel}>
@@ -580,7 +565,7 @@ export function UnlockScreen() {
                     ]}
                   />
                 </View>
-              </View>
+              </GlassSurface>
             </View>
           ) : null}
         </ScrollView>
@@ -590,8 +575,8 @@ export function UnlockScreen() {
             style={[
               styles.bottomDock,
               {
-                backgroundColor: colors.groupedBackground,
-                borderTopColor: brand.hairline,
+                backgroundColor: brand.surfaceGlass,
+                borderTopColor: brand.techBorder,
                 paddingBottom: keyboardOpen
                   ? spacing.smMd
                   : Math.max(insets.bottom, spacing.md),
@@ -621,15 +606,20 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
+  accountPillSurface: {
+    maxWidth: "68%",
+  },
   accountPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
     paddingHorizontal: spacing.smMd,
     height: 34,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    maxWidth: "68%",
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   topActions: {
     flexDirection: "row",
@@ -639,8 +629,6 @@ const styles = StyleSheet.create({
   topIconBtn: {
     width: 34,
     height: 34,
-    borderRadius: radius.full,
-    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -648,22 +636,16 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
     gap: spacing.md,
   },
   hero: {
     alignItems: "center",
     gap: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  emblem: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.xl,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.sm,
+  telemetryWrap: {
+    marginTop: spacing.xs,
   },
   heroTitle: {
     textAlign: "center",
@@ -685,10 +667,7 @@ const styles = StyleSheet.create({
     gap: spacing.smMd,
   },
   groupedForm: {
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    overflow: "hidden",
+    paddingVertical: spacing.xs,
   },
   inputRow: {
     minHeight: 52,
@@ -728,9 +707,6 @@ const styles = StyleSheet.create({
     fontVariant: ["tabular-nums"],
   },
   recoveryCard: {
-    borderWidth: 1,
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
     padding: spacing.md,
     gap: spacing.smMd,
   },

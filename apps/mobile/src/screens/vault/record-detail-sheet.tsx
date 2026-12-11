@@ -193,7 +193,11 @@ export function RecordDetailSheet({ recordId }: { recordId: string }) {
         </View>
       </View>
 
-      <GlassSurface cornerRadius={radius.lg} style={styles.detailCard}>
+      <GlassSurface
+        accentBorder
+        cornerRadius={radius.xl}
+        style={styles.detailCard}
+      >
         <DetailFieldRow
           label="用户名"
           value={record.username || "—"}

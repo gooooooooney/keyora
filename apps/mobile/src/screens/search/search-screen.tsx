@@ -16,13 +16,19 @@ import { StateView } from "@/components/state-view";
 import { ThemedText } from "@/components/themed-text";
 import { useRecordRowActions } from "@/hooks/use-record-row-actions";
 import { useMobileSession } from "@/session/use-mobile-session";
-import { colors, spacing } from "@/theme";
+import { colors, spacing, useBrandColors } from "@/theme";
 
 export function SearchScreen() {
   useColorScheme();
-  const { vault, error, refresh } = useMobileSession(
-    useShallow(({ vault, error, refresh }) => ({ vault, error, refresh })),
+  const { vault, error, themeMode, refresh } = useMobileSession(
+    useShallow(({ vault, error, themeMode, refresh }) => ({
+      vault,
+      error,
+      themeMode,
+      refresh,
+    })),
   );
+  const { brand } = useBrandColors(themeMode);
   const [query, setQuery] = useState("");
   useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
 
@@ -97,6 +103,13 @@ export function SearchScreen() {
       contentContainerStyle={styles.listContent}
       ListHeaderComponent={
         <View style={styles.searchHeader}>
+          <View
+            pointerEvents="none"
+            style={[
+              styles.topAura,
+              { experimental_backgroundImage: brand.subtleAuraGradient },
+            ]}
+          />
           <FormField
             label="搜索密码库"
             accessibilityLabel="搜索密码库"
@@ -150,6 +163,13 @@ const styles = StyleSheet.create({
   searchHeader: {
     gap: spacing.sm,
     marginBottom: spacing.md,
+  },
+  topAura: {
+    position: "absolute",
+    top: -120,
+    left: -spacing.md,
+    right: -spacing.md,
+    height: 240,
   },
   resultCount: {
     marginBottom: spacing.sm,

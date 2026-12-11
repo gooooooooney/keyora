@@ -33,18 +33,23 @@ export function StateView({
         ? "tray"
         : "lock.shield.fill");
 
-  const iconTint =
-    kind === "error" ? colors.destructive : colors.secondaryLabel;
-  const iconBg = kind === "error" ? brand.destructiveSoft : colors.systemFill;
+  const iconTint = kind === "error" ? colors.destructive : brand.techCyan;
+  const iconBg = kind === "error" ? brand.destructiveSoft : brand.techSoft;
+  const iconBorder = kind === "error" ? colors.destructive : brand.techBorder;
 
   return (
     <View
       style={styles.container}
       accessibilityRole={kind === "error" ? "alert" : undefined}
     >
-      <View style={[styles.iconBadge, { backgroundColor: iconBg }]}>
+      <View
+        style={[
+          styles.iconBadge,
+          { backgroundColor: iconBg, borderColor: iconBorder },
+        ]}
+      >
         {kind === "loading" ? (
-          <ActivityIndicator size="small" color={colors.label as string} />
+          <ActivityIndicator size="small" color={brand.techCyan} />
         ) : (
           <SymbolIcon name={resolvedIcon} size={24} color={iconTint} />
         )}
@@ -90,10 +95,11 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   iconBadge: {
-    width: 52,
-    height: 52,
+    width: 56,
+    height: 56,
     borderRadius: radius.lg,
     borderCurve: "continuous",
+    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: spacing.xs,

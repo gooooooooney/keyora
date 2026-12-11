@@ -22,6 +22,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
+import { AmbientBackdrop } from "@/components/ambient-backdrop";
+import { CryptoStatusBar } from "@/components/crypto-status-bar";
+import { GlassSurface } from "@/components/glass-surface";
 import { PressableScale } from "@/components/pressable-scale";
 import { SegmentedControl } from "@/components/segmented-control";
 import {
@@ -30,6 +33,7 @@ import {
 } from "@/components/send-code-button";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
+import { VaultEmblem } from "@/components/vault-emblem";
 import { testServerHealth } from "@/debug/network-log";
 import {
   triggerErrorHaptic,
@@ -44,7 +48,6 @@ import {
   EASE_OUT,
   motion,
   radius,
-  shadows,
   spacing,
   type,
   useBrandColors,
@@ -324,75 +327,86 @@ export function LoginScreen() {
       style={[
         styles.root,
         {
-          backgroundColor: colors.groupedBackground,
+          backgroundColor: brand.stageBackground,
           paddingTop: insets.top,
         },
       ]}
     >
+      <AmbientBackdrop variant="stage" themeMode={themeMode} />
+
       <View style={styles.topBar}>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="测试服务器连接"
-          onPress={() => void handleQuickHealthTest()}
-          disabled={!serverUrl.trim() || testing}
-          style={[
-            styles.topPill,
-            {
-              backgroundColor: colors.secondaryGroupedBackground,
-              borderColor: brand.hairline,
-            },
-          ]}
+        <GlassSurface
+          interactive
+          accentBorder
+          cornerRadius={radius.full}
+          style={styles.topPillSurface}
         >
-          {testing ? (
-            <ActivityIndicator size="small" color={colors.label as string} />
-          ) : (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="测试服务器连接"
+            onPress={() => void handleQuickHealthTest()}
+            disabled={!serverUrl.trim() || testing}
+            style={styles.topPill}
+          >
+            {testing ? (
+              <ActivityIndicator size="small" color={brand.techCyan} />
+            ) : (
+              <View
+                style={[
+                  styles.statusDot,
+                  {
+                    backgroundColor: healthBanner
+                      ? healthBanner.ok
+                        ? colors.success
+                        : colors.destructive
+                      : brand.liveDot,
+                  },
+                ]}
+              />
+            )}
             <SymbolIcon
               name="antenna.radiowaves.left.and.right"
-              size={14}
-              color={colors.secondaryLabel}
+              size={13}
+              color={brand.techCyan}
             />
-          )}
-          <ThemedText variant="caption" numberOfLines={1}>
-            {displayHost || "配置服务器"}
-          </ThemedText>
-        </PressableScale>
+            <ThemedText
+              variant="telemetry"
+              numberOfLines={1}
+              style={{ color: colors.label, letterSpacing: 0.2 }}
+            >
+              {displayHost || "配置服务器"}
+            </ThemedText>
+          </PressableScale>
+        </GlassSurface>
 
         <View style={styles.topActions}>
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={
-              editingServer ? "收起服务器设置" : "修改服务器地址"
-            }
-            onPress={() => setEditingServer((previous) => !previous)}
-            style={[
-              styles.topIconBtn,
-              {
-                backgroundColor: colors.secondaryGroupedBackground,
-                borderColor: brand.hairline,
-              },
-            ]}
-          >
-            <SymbolIcon
-              name="server.rack"
-              size={16}
-              color={editingServer ? colors.tint : colors.label}
-            />
-          </PressableScale>
+          <GlassSurface interactive accentBorder cornerRadius={radius.full}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={
+                editingServer ? "收起服务器设置" : "修改服务器地址"
+              }
+              onPress={() => setEditingServer((previous) => !previous)}
+              style={styles.topIconBtn}
+            >
+              <SymbolIcon
+                name="server.rack"
+                size={15}
+                color={editingServer ? brand.techCyan : colors.label}
+              />
+            </PressableScale>
+          </GlassSurface>
 
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel="网络诊断"
-            onPress={() => router.push("/diagnostics")}
-            style={[
-              styles.topIconBtn,
-              {
-                backgroundColor: colors.secondaryGroupedBackground,
-                borderColor: brand.hairline,
-              },
-            ]}
-          >
-            <SymbolIcon name="network" size={16} color={colors.label} />
-          </PressableScale>
+          <GlassSurface interactive accentBorder cornerRadius={radius.full}>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="网络诊断"
+              onPress={() => router.push("/diagnostics")}
+              style={styles.topIconBtn}
+            >
+              <SymbolIcon name="network" size={15} color={colors.label} />
+            </PressableScale>
+          </GlassSurface>
         </View>
       </View>
 
@@ -410,28 +424,24 @@ export function LoginScreen() {
             entering={reducedMotion ? undefined : HERO_ENTER}
             style={styles.hero}
           >
-            <View
-              style={[
-                styles.emblem,
-                {
-                  backgroundColor: brand.accent,
-                  boxShadow: shadows.raised,
-                },
-              ]}
-            >
-              <SymbolIcon
-                name="key.fill"
-                size={28}
-                color={brand.accentContrast}
-                weight="semibold"
-              />
-            </View>
+            <VaultEmblem
+              icon={view === "forgot" ? "lock.shield.fill" : "key.fill"}
+              size={72}
+              iconSize={30}
+              themeMode={themeMode}
+            />
             <ThemedText variant="largeTitle" style={styles.heroTitle}>
               Keyora
             </ThemedText>
             <ThemedText variant="subhead" style={styles.heroSubtitle}>
               端到端加密的个人密码库
             </ThemedText>
+            <View style={styles.telemetryWrap}>
+              <CryptoStatusBar
+                label="E2EE · AES-256-GCM · ARGON2ID"
+                themeMode={themeMode}
+              />
+            </View>
           </Animated.View>
 
           {healthBanner ? (
@@ -478,15 +488,10 @@ export function LoginScreen() {
             />
           ) : null}
 
-          <View
-            style={[
-              styles.groupedForm,
-              {
-                backgroundColor: colors.secondaryGroupedBackground,
-                borderColor: brand.hairline,
-                boxShadow: shadows.card,
-              },
-            ]}
+          <GlassSurface
+            accentBorder
+            cornerRadius={radius.xl}
+            style={styles.groupedForm}
           >
             {editingServer ? (
               <>
@@ -647,7 +652,7 @@ export function LoginScreen() {
                 ) : null}
               </>
             )}
-          </View>
+          </GlassSurface>
 
           {view === "forgot" ? (
             <PressableScale
@@ -697,8 +702,8 @@ export function LoginScreen() {
           style={[
             styles.bottomDock,
             {
-              backgroundColor: colors.groupedBackground,
-              borderTopColor: brand.hairline,
+              backgroundColor: brand.surfaceGlass,
+              borderTopColor: brand.techBorder,
               paddingBottom: keyboardOpen
                 ? spacing.smMd
                 : Math.max(insets.bottom, spacing.md),
@@ -712,6 +717,11 @@ export function LoginScreen() {
             disabled={actionDisabled}
             onPress={actionPress}
           />
+          {!keyboardOpen ? (
+            <ThemedText variant="telemetry" style={styles.dockMeta}>
+              ZERO-KNOWLEDGE VAULT · LOCAL KEY DERIVATION
+            </ThemedText>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </View>
@@ -733,15 +743,20 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     gap: spacing.sm,
   },
+  topPillSurface: {
+    maxWidth: "66%",
+  },
   topPill: {
     flexDirection: "row",
     alignItems: "center",
-    gap: spacing.xs,
+    gap: spacing.xs + 2,
     paddingHorizontal: spacing.smMd,
     height: 34,
-    borderRadius: radius.full,
-    borderWidth: 1,
-    maxWidth: "65%",
+  },
+  statusDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   topActions: {
     flexDirection: "row",
@@ -751,8 +766,6 @@ const styles = StyleSheet.create({
   topIconBtn: {
     width: 34,
     height: 34,
-    borderRadius: radius.full,
-    borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -760,22 +773,16 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: "center",
     paddingHorizontal: spacing.md,
-    paddingVertical: spacing.lg,
+    paddingVertical: spacing.md,
     gap: spacing.md,
   },
   hero: {
     alignItems: "center",
     gap: spacing.xs,
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xs,
   },
-  emblem: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.xl,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: spacing.sm,
+  telemetryWrap: {
+    marginTop: spacing.xs,
   },
   heroTitle: {
     textAlign: "center",
@@ -793,10 +800,7 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
   },
   groupedForm: {
-    borderRadius: radius.lg,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    overflow: "hidden",
+    paddingVertical: spacing.xs,
   },
   inputRow: {
     minHeight: 52,
@@ -836,5 +840,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingTop: spacing.smMd,
     borderTopWidth: StyleSheet.hairlineWidth,
+    gap: spacing.sm,
+  },
+  dockMeta: {
+    textAlign: "center",
+    opacity: 0.72,
   },
 });

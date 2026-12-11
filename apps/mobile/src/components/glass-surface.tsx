@@ -8,6 +8,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import {
   AccessibilityInfo,
   type StyleProp,
+  StyleSheet,
   useColorScheme,
   View,
   type ViewStyle,
@@ -22,11 +23,13 @@ const supportsLiquidGlass =
 export function GlassSurface({
   children,
   interactive = false,
+  accentBorder = false,
   cornerRadius = radius.lg,
   style,
 }: {
   children: ReactNode;
   interactive?: boolean;
+  accentBorder?: boolean;
   cornerRadius?: number;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -49,6 +52,8 @@ export function GlassSurface({
     };
   }, []);
 
+  const borderColor = accentBorder ? brand.techBorder : brand.hairline;
+
   const baseRadiusStyle: ViewStyle = {
     borderRadius: cornerRadius,
     borderCurve: "continuous",
@@ -62,7 +67,7 @@ export function GlassSurface({
           {
             backgroundColor: colors.secondaryGroupedBackground,
             borderWidth: 1,
-            borderColor: brand.hairline,
+            borderColor,
             boxShadow: shadows.card,
           },
           style,
@@ -81,7 +86,9 @@ export function GlassSurface({
         style={[
           baseRadiusStyle,
           {
-            boxShadow: shadows.card,
+            borderWidth: accentBorder ? StyleSheet.hairlineWidth : 0,
+            borderColor: accentBorder ? brand.techBorder : undefined,
+            boxShadow: shadows.glass,
           },
           style,
         ]}
@@ -95,14 +102,14 @@ export function GlassSurface({
     return (
       <BlurView
         tint="systemMaterial"
-        intensity={80}
+        intensity={82}
         style={[
           baseRadiusStyle,
           {
             overflow: "hidden",
             borderWidth: 1,
-            borderColor: brand.hairline,
-            boxShadow: shadows.card,
+            borderColor,
+            boxShadow: shadows.glass,
           },
           style,
         ]}
@@ -120,7 +127,7 @@ export function GlassSurface({
         {
           backgroundColor: colors.secondaryGroupedBackground,
           borderWidth: 1,
-          borderColor: brand.hairline,
+          borderColor,
           boxShadow: shadows.raised,
         },
         style,

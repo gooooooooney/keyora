@@ -131,7 +131,11 @@ function FolderCardItem({
                 <View
                   style={[
                     styles.iconBox,
-                    { backgroundColor: colors.systemFill },
+                    {
+                      backgroundColor: brand.techSoft,
+                      borderWidth: 1,
+                      borderColor: brand.techBorder,
+                    },
                   ]}
                 >
                   <SymbolIcon
@@ -140,7 +144,7 @@ function FolderCardItem({
                     color={
                       folder.color
                         ? folderColors[folder.color].hex
-                        : colors.label
+                        : brand.techCyan
                     }
                   />
                 </View>
@@ -254,14 +258,27 @@ export function FoldersScreen() {
           <RefreshControl
             refreshing={pullToRefresh.refreshing}
             onRefresh={pullToRefresh.onRefresh}
-            tintColor={colors.label as string}
+            tintColor={brand.techCyan}
           />
         }
       >
-        <GlassSurface cornerRadius={radius.lg} style={styles.summaryCard}>
+        <View
+          pointerEvents="none"
+          style={[
+            styles.topAura,
+            { experimental_backgroundImage: brand.subtleAuraGradient },
+          ]}
+        />
+        <GlassSurface
+          accentBorder
+          cornerRadius={radius.xl}
+          style={styles.summaryCard}
+        >
           <View style={styles.summaryRow}>
             <View style={styles.summaryCol}>
-              <ThemedText variant="metric">{folders.length}</ThemedText>
+              <ThemedText variant="metric" style={{ color: brand.techCyan }}>
+                {folders.length}
+              </ThemedText>
               <ThemedText variant="caption">自定义文件夹</ThemedText>
             </View>
             <View
@@ -357,6 +374,13 @@ const styles = StyleSheet.create({
     paddingTop: spacing.sm,
     paddingBottom: 112,
     gap: spacing.md,
+  },
+  topAura: {
+    position: "absolute",
+    top: -120,
+    left: 0,
+    right: 0,
+    height: 280,
   },
   summaryCard: {
     padding: spacing.md,
