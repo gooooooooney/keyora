@@ -6,86 +6,38 @@ import { ActionButton } from "@/components/action-button";
 import { FormField } from "@/components/form-field";
 import { GlassSurface } from "@/components/glass-surface";
 import { PressableScale } from "@/components/pressable-scale";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   SendCodeButton,
   useResendCooldown,
 } from "@/components/send-code-button";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
-import {
-  triggerErrorHaptic,
-  triggerSelectionHaptic,
-  triggerSuccessHaptic,
-} from "@/hooks/use-haptics";
+import { triggerErrorHaptic, triggerSuccessHaptic } from "@/hooks/use-haptics";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
 
 type PasswordMode = "password" | "otp";
 
 const PASSWORD_MODES: { value: PasswordMode; label: string }[] = [
-  { value: "password", label: "使用当前密码修改" },
-  { value: "otp", label: "通过邮箱验证码设置/重置" },
+  { value: "password", label: "当前密码修改" },
+  { value: "otp", label: "邮箱验证码重置" },
 ];
-
-function ModeSwitch({
-  mode,
-  onChange,
-}: {
-  mode: PasswordMode;
-  onChange: (mode: PasswordMode) => void;
-}) {
-  return (
-    <View
-      accessibilityRole="tablist"
-      accessibilityLabel="登录密码修改方式"
-      style={[styles.modeSwitch, { backgroundColor: colors.systemFill }]}
-    >
-      {PASSWORD_MODES.map((option) => {
-        const active = mode === option.value;
-        return (
-          <PressableScale
-            key={option.value}
-            accessibilityRole="button"
-            accessibilityLabel={option.label}
-            accessibilityState={{ selected: active }}
-            onPress={() => {
-              triggerSelectionHaptic();
-              onChange(option.value);
-            }}
-            style={[
-              styles.modeOption,
-              active && { backgroundColor: colors.secondaryGroupedBackground },
-            ]}
-          >
-            <ThemedText
-              variant="footnote"
-              style={{
-                color: active ? colors.label : colors.secondaryLabel,
-                fontWeight: active ? "600" : "400",
-              }}
-            >
-              {option.label}
-            </ThemedText>
-          </PressableScale>
-        );
-      })}
-    </View>
-  );
-}
 
 export function AccountSecurityScreen() {
   useColorScheme();
   const insets = useSafeAreaInsets();
-  const { brand } = useBrandColors();
   const {
     account,
     serverUrl,
+    themeMode,
     sendOtp,
     sendAccountEmailVerificationOtp,
     verifyAccountEmail,
     changeLoginPassword,
     resetAccountPasswordWithOtp,
   } = useMobileSession();
+  const { brand, scheme } = useBrandColors(themeMode);
 
   const email = account?.user.email ?? "";
   const emailVerified = account?.user.emailVerified ?? false;
@@ -317,7 +269,13 @@ export function AccountSecurityScreen() {
           登录密码与密码库主密码相互独立，修改登录密码不会影响密码库内容；重置成功后所有设备需重新登录。
         </ThemedText>
 
-        <ModeSwitch mode={passwordMode} onChange={setPasswordMode} />
+        <SegmentedControl
+          accessibilityLabel="登录密码修改方式"
+          options={PASSWORD_MODES}
+          value={passwordMode}
+          onChange={setPasswordMode}
+          colorScheme={scheme}
+        />
 
         {passwordMode === "password" ? (
           <>
@@ -470,19 +428,5 @@ const styles = StyleSheet.create({
   },
   note: {
     color: colors.secondaryLabel,
-  },
-  modeSwitch: {
-    flexDirection: "row",
-    padding: 2,
-    borderRadius: radius.full,
-    gap: 2,
-  },
-  modeOption: {
-    flex: 1,
-    minHeight: 34,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: spacing.xs,
   },
 });

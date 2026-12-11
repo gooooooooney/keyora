@@ -56,6 +56,7 @@ export function SendCodeButton({
       ) : (
         <ThemedText
           variant="caption"
+          numberOfLines={1}
           style={{ color: enabled ? colors.tint : colors.tertiaryLabel }}
         >
           {secondsLeft > 0 ? `${secondsLeft}s 后重发` : label}

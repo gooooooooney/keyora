@@ -23,6 +23,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
 import { PressableScale } from "@/components/pressable-scale";
+import { SegmentedControl } from "@/components/segmented-control";
 import {
   SendCodeButton,
   useResendCooldown,
@@ -123,9 +124,9 @@ export function LoginScreen() {
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const reducedMotion = useReducedMotion();
-  const { brand } = useBrandColors();
   const {
     serverUrl: savedUrl,
+    themeMode,
     busy,
     busyMessage,
     signIn,
@@ -133,6 +134,7 @@ export function LoginScreen() {
     signInWithOtp,
     resetPasswordWithOtp,
   } = useMobileSession();
+  const { brand, scheme } = useBrandColors(themeMode);
 
   const defaultOrigin =
     typeof appConfig.expo?.extra?.apiOrigin === "string"
@@ -467,44 +469,13 @@ export function LoginScreen() {
           ) : null}
 
           {view !== "forgot" ? (
-            <View
-              accessibilityRole="tablist"
+            <SegmentedControl
               accessibilityLabel="登录方式"
-              style={[
-                styles.modeSwitch,
-                { backgroundColor: colors.systemFill },
-              ]}
-            >
-              {modeOptions.map((option) => {
-                const active = view === option.value;
-                return (
-                  <PressableScale
-                    key={option.value}
-                    accessibilityRole="button"
-                    accessibilityLabel={option.label}
-                    accessibilityState={{ selected: active }}
-                    onPress={() => switchView(option.value)}
-                    style={[
-                      styles.modeOption,
-                      active && {
-                        backgroundColor: colors.secondaryGroupedBackground,
-                        boxShadow: shadows.card,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      variant="subhead"
-                      style={{
-                        color: active ? colors.label : colors.secondaryLabel,
-                        fontWeight: active ? "600" : "400",
-                      }}
-                    >
-                      {option.label}
-                    </ThemedText>
-                  </PressableScale>
-                );
-              })}
-            </View>
+              options={modeOptions}
+              value={view}
+              onChange={switchView}
+              colorScheme={scheme}
+            />
           ) : null}
 
           <View
@@ -820,19 +791,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.smMd,
     borderRadius: radius.md,
     borderCurve: "continuous",
-  },
-  modeSwitch: {
-    flexDirection: "row",
-    padding: 2,
-    borderRadius: radius.full,
-    gap: 2,
-  },
-  modeOption: {
-    flex: 1,
-    minHeight: 34,
-    borderRadius: radius.full,
-    alignItems: "center",
-    justifyContent: "center",
   },
   groupedForm: {
     borderRadius: radius.lg,
