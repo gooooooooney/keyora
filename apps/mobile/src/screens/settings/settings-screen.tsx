@@ -101,6 +101,61 @@ function TrailingDisclosure({
   );
 }
 
+function SettingRow({
+  title,
+  subtitle,
+  icon,
+  tint,
+  backgroundColor,
+  borderColor,
+  badge,
+  badgeColor,
+  badgeBg,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  icon: AppSymbolName;
+  tint: string;
+  backgroundColor: string;
+  borderColor: string;
+  badge?: string;
+  badgeColor?: string;
+  badgeBg?: string;
+  onPress: () => void;
+}) {
+  return (
+    <ListItem
+      leading={
+        <LeadingIconBadge
+          icon={icon}
+          tint={tint}
+          backgroundColor={backgroundColor}
+          borderColor={borderColor}
+        />
+      }
+      trailing={
+        <TrailingDisclosure
+          badge={badge}
+          badgeColor={badgeColor}
+          badgeBg={badgeBg}
+        />
+      }
+      onPress={onPress}
+    >
+      <UIText textStyle={{ fontSize: 16, fontWeight: "500" }}>{title}</UIText>
+      <ListItem.Supporting>
+        <UIText
+          textStyle={{ fontSize: 13, color: colors.secondaryLabel }}
+          numberOfLines={1}
+        >
+          {subtitle}
+        </UIText>
+      </ListItem.Supporting>
+    </ListItem>
+  );
+}
+
 export function SettingsScreen() {
   useColorScheme();
   const {
@@ -163,51 +218,36 @@ export function SettingsScreen() {
       <Host style={styles.host} colorScheme={scheme}>
         <FieldGroup>
           <FieldGroup.Section title="当前账户">
-            <ListItem
-              leading={
-                <LeadingIconBadge
-                  icon="person.crop.circle"
-                  tint={brand.techCyan}
-                  backgroundColor={brand.techSoft}
-                  borderColor={brand.techBorder}
-                />
-              }
-              trailing={
-                <TrailingDisclosure
-                  badge={emailVerified ? "已验证" : "未验证"}
-                  badgeColor={emailVerified ? brand.techCyan : brand.tintHex}
-                  badgeBg={brand.techSoft}
-                />
-              }
-              supportingText="管理邮箱验证与账户登录密码"
+            <SettingRow
+              title={account?.user.email ?? "Keyora 账户"}
+              subtitle="管理邮箱验证与登录密码"
+              icon="person.crop.circle"
+              tint={brand.techCyan}
+              backgroundColor={brand.techSoft}
+              borderColor={brand.techBorder}
+              badge={emailVerified ? "已验证" : "未验证"}
+              badgeColor={emailVerified ? brand.techCyan : brand.tintHex}
+              badgeBg={brand.techSoft}
               onPress={() => {
                 triggerSelectionHaptic();
                 router.push("/account-security");
               }}
-            >
-              <UIText>{account?.user.email ?? "Keyora 账户"}</UIText>
-            </ListItem>
+            />
           </FieldGroup.Section>
 
           <FieldGroup.Section title="安全与隐私">
-            <ListItem
-              leading={
-                <LeadingIconBadge
-                  icon="key.fill"
-                  tint={brand.techCyan}
-                  backgroundColor={brand.techSoft}
-                  borderColor={brand.techBorder}
-                />
-              }
-              trailing={<TrailingDisclosure />}
-              supportingText="修改账户登录密码（与主密码相互独立）"
+            <SettingRow
+              title="修改登录密码"
+              subtitle="独立于密码库主密码"
+              icon="key.fill"
+              tint={brand.techCyan}
+              backgroundColor={brand.techSoft}
+              borderColor={brand.techBorder}
               onPress={() => {
                 triggerSelectionHaptic();
                 router.push("/account-security");
               }}
-            >
-              <UIText>修改登录密码</UIText>
-            </ListItem>
+            />
 
             <Switch
               label={
@@ -308,43 +348,31 @@ export function SettingsScreen() {
           </FieldGroup.Section>
 
           <FieldGroup.Section title="诊断与会话">
-            <ListItem
-              leading={
-                <LeadingIconBadge
-                  icon="antenna.radiowaves.left.and.right"
-                  tint={brand.techCyan}
-                  backgroundColor={brand.techSoft}
-                  borderColor={brand.techBorder}
-                />
-              }
-              trailing={<TrailingDisclosure />}
-              supportingText={`节点 ${displayHost || "未配置"} · 测试连通性与脱敏日志`}
+            <SettingRow
+              title="网络诊断与请求日志"
+              subtitle={displayHost || "测试连通性与脱敏日志"}
+              icon="antenna.radiowaves.left.and.right"
+              tint={brand.techCyan}
+              backgroundColor={brand.techSoft}
+              borderColor={brand.techBorder}
               onPress={() => {
                 triggerSelectionHaptic();
                 router.push("/diagnostics");
               }}
-            >
-              <UIText>网络诊断与请求日志</UIText>
-            </ListItem>
+            />
 
-            <ListItem
-              leading={
-                <LeadingIconBadge
-                  icon="lock.fill"
-                  tint={brand.techCyan}
-                  backgroundColor={brand.techSoft}
-                  borderColor={brand.techBorder}
-                />
-              }
-              trailing={<TrailingDisclosure />}
-              supportingText="清空内存明文与剪贴板，返回解锁页"
+            <SettingRow
+              title="立即锁定密码库"
+              subtitle="清空内存明文并返回解锁页"
+              icon="lock.fill"
+              tint={brand.techCyan}
+              backgroundColor={brand.techSoft}
+              borderColor={brand.techBorder}
               onPress={() => {
                 triggerMediumImpact();
                 void lock();
               }}
-            >
-              <UIText>立即锁定密码库</UIText>
-            </ListItem>
+            />
 
             <UIButton
               label="退出当前设备"
