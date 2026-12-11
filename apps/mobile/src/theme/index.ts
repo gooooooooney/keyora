@@ -1,8 +1,14 @@
 export {
+  applySystemColorScheme,
   type BrandColors,
   colors,
+  DEFAULT_THEME_PRESET,
+  getActiveThemePreset,
   resolveColorScheme,
+  setActiveThemePreset,
+  THEME_PRESET_OPTIONS,
   type ThemeMode,
+  type ThemePreset,
   useBrandColors,
 } from "./colors";
 export {

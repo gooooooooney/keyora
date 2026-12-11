@@ -75,7 +75,7 @@ export function VaultListScreen() {
     return refresh();
   });
 
-  const { scheme, brand } = useBrandColors(themeMode);
+  const { scheme, isDark, brand } = useBrandColors(themeMode);
   const [scopeIndex, setScopeIndex] = useState(0);
   const [sortBy, setSortBy] = useState<SortKey>("modified");
 
@@ -159,7 +159,11 @@ export function VaultListScreen() {
       <View
         style={[
           styles.centeredScreen,
-          { backgroundColor: colors.groupedBackground },
+          {
+            backgroundColor: isDark
+              ? brand.stageBackground
+              : colors.groupedBackground,
+          },
         ]}
       >
         <StateView
@@ -299,7 +303,11 @@ export function VaultListScreen() {
         data={visibleRecords}
         keyExtractor={(item) => item.id}
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: colors.groupedBackground }}
+        style={{
+          backgroundColor: isDark
+            ? brand.stageBackground
+            : colors.groupedBackground,
+        }}
         contentContainerStyle={styles.listContent}
         ListHeaderComponent={listHeader}
         refreshControl={

@@ -28,7 +28,7 @@ export function SearchScreen() {
       refresh,
     })),
   );
-  const { brand } = useBrandColors(themeMode);
+  const { isDark, brand } = useBrandColors(themeMode);
   const [query, setQuery] = useState("");
   useFocusEffect(useCallback(() => () => Keyboard.dismiss(), []));
 
@@ -79,7 +79,14 @@ export function SearchScreen() {
   if (!openVault) {
     return (
       <View
-        style={[styles.centered, { backgroundColor: colors.groupedBackground }]}
+        style={[
+          styles.centered,
+          {
+            backgroundColor: isDark
+              ? brand.stageBackground
+              : colors.groupedBackground,
+          },
+        ]}
       >
         <StateView
           kind={error ? "error" : "loading"}
@@ -99,7 +106,11 @@ export function SearchScreen() {
       contentInsetAdjustmentBehavior="automatic"
       keyboardDismissMode="on-drag"
       keyboardShouldPersistTaps="handled"
-      style={{ backgroundColor: colors.groupedBackground }}
+      style={{
+        backgroundColor: isDark
+          ? brand.stageBackground
+          : colors.groupedBackground,
+      }}
       contentContainerStyle={styles.listContent}
       ListHeaderComponent={
         <View style={styles.searchHeader}>

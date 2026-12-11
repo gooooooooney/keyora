@@ -18,7 +18,7 @@ export function AmbientBackdrop({
   variant?: "stage" | "subtle";
   themeMode?: ThemeMode;
 }) {
-  const { brand } = useBrandColors(themeMode);
+  const { isDark, brand } = useBrandColors(themeMode);
 
   if (variant === "subtle") {
     return (
@@ -28,7 +28,25 @@ export function AmbientBackdrop({
           styles.subtleAura,
           { experimental_backgroundImage: brand.subtleAuraGradient },
         ]}
-      />
+      >
+        {isDark ? (
+          <View style={styles.subtleGrid}>
+            {RETICLE_ROWS.slice(0, 3).map((row) => (
+              <View key={row} style={styles.dotRow}>
+                {RETICLE_COLS.map((col) => (
+                  <View
+                    key={col}
+                    style={[
+                      styles.dot,
+                      { backgroundColor: brand.dotMatrixColor },
+                    ]}
+                  />
+                ))}
+              </View>
+            ))}
+          </View>
+        ) : null}
+      </View>
     );
   }
 
@@ -80,6 +98,12 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 260,
+    alignItems: "center",
+  },
+  subtleGrid: {
+    marginTop: 24,
+    gap: 36,
+    opacity: 0.65,
   },
   reticleWrap: {
     position: "absolute",

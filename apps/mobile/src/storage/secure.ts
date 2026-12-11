@@ -1,11 +1,16 @@
 import * as SecureStore from "expo-secure-store";
-import type { ThemeMode } from "../theme";
+import {
+  DEFAULT_THEME_PRESET,
+  type ThemeMode,
+  type ThemePreset,
+} from "../theme";
 
 const KEYS = {
   serverUrl: "keyora.server_url",
   sessionToken: "keyora.session_token",
   idleMinutes: "keyora.idle_minutes",
   themeMode: "keyora.theme_mode",
+  themePreset: "keyora.theme_preset",
   preventScreenCapture: "keyora.prevent_screen_capture",
 } as const;
 
@@ -49,16 +54,24 @@ export async function loadPersistedConfig(): Promise<{
   sessionToken: string | null;
   idleMinutes: number;
   themeMode: ThemeMode;
+  themePreset: ThemePreset;
   preventScreenCapture: boolean;
 }> {
-  const [serverUrl, sessionToken, rawIdle, rawTheme, rawScreenCapture] =
-    await Promise.all([
-      SecureStore.getItemAsync(KEYS.serverUrl),
-      SecureStore.getItemAsync(KEYS.sessionToken),
-      SecureStore.getItemAsync(KEYS.idleMinutes),
-      SecureStore.getItemAsync(KEYS.themeMode),
-      SecureStore.getItemAsync(KEYS.preventScreenCapture),
-    ]);
+  const [
+    serverUrl,
+    sessionToken,
+    rawIdle,
+    rawTheme,
+    rawPreset,
+    rawScreenCapture,
+  ] = await Promise.all([
+    SecureStore.getItemAsync(KEYS.serverUrl),
+    SecureStore.getItemAsync(KEYS.sessionToken),
+    SecureStore.getItemAsync(KEYS.idleMinutes),
+    SecureStore.getItemAsync(KEYS.themeMode),
+    SecureStore.getItemAsync(KEYS.themePreset),
+    SecureStore.getItemAsync(KEYS.preventScreenCapture),
+  ]);
   const parsedIdle = Number(rawIdle);
   const idleMinutes =
     Number.isInteger(parsedIdle) && parsedIdle >= 1 && parsedIdle <= 60
@@ -68,11 +81,19 @@ export async function loadPersistedConfig(): Promise<{
     rawTheme === "light" || rawTheme === "dark" || rawTheme === "system"
       ? rawTheme
       : "system";
+  const themePreset: ThemePreset =
+    rawPreset === "emerald" ||
+    rawPreset === "quantum" ||
+    rawPreset === "titanium" ||
+    rawPreset === "amber"
+      ? rawPreset
+      : DEFAULT_THEME_PRESET;
   return {
     serverUrl: serverUrl ?? "",
     sessionToken: sessionToken ?? null,
     idleMinutes,
     themeMode,
+    themePreset,
     preventScreenCapture: rawScreenCapture === "1",
   };
 }
@@ -99,6 +120,10 @@ export async function saveIdleMinutes(minutes: number): Promise<void> {
 
 export async function saveThemeMode(mode: ThemeMode): Promise<void> {
   await SecureStore.setItemAsync(KEYS.themeMode, mode, STORE_OPTIONS);
+}
+
+export async function saveThemePreset(preset: ThemePreset): Promise<void> {
+  await SecureStore.setItemAsync(KEYS.themePreset, preset, STORE_OPTIONS);
 }
 
 export async function savePreventScreenCapture(

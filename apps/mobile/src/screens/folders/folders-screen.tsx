@@ -53,7 +53,7 @@ function FolderCardItem({
   index: number;
   onDelete: (folder: VaultFolder) => void;
 }) {
-  const { brand } = useBrandColors();
+  const { isDark, brand } = useBrandColors();
   const actionMenu = useActionMenu();
   const reducedMotion = useReducedMotion();
   const entering = useMemo(
@@ -123,8 +123,10 @@ function FolderCardItem({
                   {
                     backgroundColor: pressed
                       ? brand.rowHighlight
-                      : colors.secondaryGroupedBackground,
-                    borderColor: brand.hairline,
+                      : isDark
+                        ? brand.surfaceSolid
+                        : colors.secondaryGroupedBackground,
+                    borderColor: isDark ? brand.techBorder : brand.hairline,
                   },
                 ]}
               >
@@ -185,8 +187,8 @@ function FolderCardItem({
 
 export function FoldersScreen() {
   useColorScheme();
-  const { brand } = useBrandColors();
-  const { vault, error, refresh, apply } = useMobileSession();
+  const { vault, error, themeMode, refresh, apply } = useMobileSession();
+  const { isDark, brand } = useBrandColors(themeMode);
   const pullToRefresh = usePullToRefresh(refresh);
 
   const openVault = vault.kind === "open" ? vault : null;
@@ -252,7 +254,11 @@ export function FoldersScreen() {
     <>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
-        style={{ backgroundColor: colors.groupedBackground }}
+        style={{
+          backgroundColor: isDark
+            ? brand.stageBackground
+            : colors.groupedBackground,
+        }}
         contentContainerStyle={styles.content}
         refreshControl={
           <RefreshControl

@@ -11,19 +11,95 @@ import {
 } from "@expo/ui";
 import { router } from "expo-router";
 import { Alert, StyleSheet, useColorScheme, View } from "react-native";
+import { AmbientBackdrop } from "@/components/ambient-backdrop";
+import { type AppSymbolName, SymbolIcon } from "@/components/symbol-icon";
+import { ThemedText } from "@/components/themed-text";
 import {
   triggerMediumImpact,
   triggerSelectionHaptic,
 } from "@/hooks/use-haptics";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { IDLE_MINUTE_OPTIONS } from "@/storage/secure";
-import { colors, type ThemeMode, useBrandColors } from "@/theme";
+import {
+  colors,
+  radius,
+  spacing,
+  THEME_PRESET_OPTIONS,
+  type ThemeMode,
+  type ThemePreset,
+  useBrandColors,
+} from "@/theme";
 
 const THEME_LABELS: { value: ThemeMode; label: string }[] = [
   { value: "system", label: "跟随系统" },
   { value: "light", label: "浅色" },
   { value: "dark", label: "深色" },
 ];
+
+function LeadingIconBadge({
+  icon,
+  tint,
+  backgroundColor,
+  borderColor,
+}: {
+  icon: AppSymbolName;
+  tint: string;
+  backgroundColor: string;
+  borderColor: string;
+}) {
+  return (
+    <View
+      style={[
+        styles.leadingBadge,
+        {
+          backgroundColor,
+          borderColor,
+        },
+      ]}
+    >
+      <SymbolIcon name={icon} size={16} color={tint} weight="semibold" />
+    </View>
+  );
+}
+
+function TrailingDisclosure({
+  badge,
+  badgeColor,
+  badgeBg,
+}: {
+  badge?: string;
+  badgeColor?: string;
+  badgeBg?: string;
+}) {
+  return (
+    <View style={styles.trailingWrap}>
+      {badge ? (
+        <View
+          style={[
+            styles.statusPill,
+            { backgroundColor: badgeBg ?? "transparent" },
+          ]}
+        >
+          <ThemedText
+            variant="caption"
+            style={{
+              color: badgeColor ?? colors.secondaryLabel,
+              fontWeight: "600",
+            }}
+          >
+            {badge}
+          </ThemedText>
+        </View>
+      ) : null}
+      <SymbolIcon
+        name="chevron.right"
+        size={13}
+        color={colors.tertiaryLabel}
+        weight="semibold"
+      />
+    </View>
+  );
+}
 
 export function SettingsScreen() {
   useColorScheme();
@@ -32,12 +108,14 @@ export function SettingsScreen() {
     serverUrl,
     idleMinutes,
     themeMode,
+    themePreset,
     preventScreenCapture,
     biometric,
     biometricEnabled,
     busy,
     setIdleMinutes,
     setThemeMode,
+    setThemePreset,
     setPreventScreenCapture,
     setBiometricEnabled,
     lock,
@@ -45,8 +123,11 @@ export function SettingsScreen() {
     revokeAllSessions,
   } = useMobileSession();
 
-  const { scheme } = useBrandColors(themeMode);
+  const { scheme, isDark, brand } = useBrandColors(themeMode, themePreset);
   const emailVerified = account?.user.emailVerified ?? false;
+  const displayHost = serverUrl
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "");
 
   function confirmRevokeAll() {
     Alert.alert(
@@ -68,40 +149,64 @@ export function SettingsScreen() {
 
   return (
     <View
-      style={[styles.container, { backgroundColor: colors.groupedBackground }]}
+      style={[
+        styles.container,
+        {
+          backgroundColor: isDark
+            ? brand.stageBackground
+            : colors.groupedBackground,
+        },
+      ]}
     >
+      <AmbientBackdrop variant="subtle" themeMode={themeMode} />
+
       <Host style={styles.host} colorScheme={scheme}>
         <FieldGroup>
           <FieldGroup.Section title="当前账户">
-            <ListItem supportingText={serverUrl || "未配置服务器"}>
-              <UIText>{account?.user.email ?? "Keyora 账户"}</UIText>
-            </ListItem>
             <ListItem
-              supportingText={
-                emailVerified
-                  ? "可用于验证码登录、密码重置及接收安全提醒"
-                  : "验证后可用于验证码登录与密码重置"
+              leading={
+                <LeadingIconBadge
+                  icon="person.crop.circle"
+                  tint={brand.techCyan}
+                  backgroundColor={brand.techSoft}
+                  borderColor={brand.techBorder}
+                />
               }
+              trailing={
+                <TrailingDisclosure
+                  badge={emailVerified ? "已验证" : "未验证"}
+                  badgeColor={emailVerified ? brand.techCyan : brand.tintHex}
+                  badgeBg={brand.techSoft}
+                />
+              }
+              supportingText="管理邮箱验证与账户登录密码"
               onPress={() => {
                 triggerSelectionHaptic();
                 router.push("/account-security");
               }}
             >
-              <UIText>
-                {emailVerified ? "邮箱已验证" : "邮箱未验证 · 点击验证"}
-              </UIText>
+              <UIText>{account?.user.email ?? "Keyora 账户"}</UIText>
             </ListItem>
           </FieldGroup.Section>
 
           <FieldGroup.Section title="安全与隐私">
             <ListItem
-              supportingText="验证邮箱或修改登录密码（登录密码与主密码相互独立）"
+              leading={
+                <LeadingIconBadge
+                  icon="key.fill"
+                  tint={brand.techCyan}
+                  backgroundColor={brand.techSoft}
+                  borderColor={brand.techBorder}
+                />
+              }
+              trailing={<TrailingDisclosure />}
+              supportingText="修改账户登录密码（与主密码相互独立）"
               onPress={() => {
                 triggerSelectionHaptic();
                 router.push("/account-security");
               }}
             >
-              <UIText>邮箱验证与登录密码</UIText>
+              <UIText>修改登录密码</UIText>
             </ListItem>
 
             <Switch
@@ -156,14 +261,14 @@ export function SettingsScreen() {
             </FieldGroup.SectionFooter>
           </FieldGroup.Section>
 
-          <FieldGroup.Section title="外观">
+          <FieldGroup.Section title="外观与主题">
             <Row alignment="center">
-              <UIText>主题模式</UIText>
+              <UIText>明暗模式</UIText>
               <Spacer flexible />
               <Picker
                 selectedValue={themeMode}
                 appearance="menu"
-                accessibilityLabel="外观主题模式"
+                accessibilityLabel="明暗模式"
                 onValueChange={(next) => {
                   triggerSelectionHaptic();
                   void setThemeMode(next as ThemeMode);
@@ -178,17 +283,60 @@ export function SettingsScreen() {
                 ))}
               </Picker>
             </Row>
+
+            <Row alignment="center">
+              <UIText>科技主题色</UIText>
+              <Spacer flexible />
+              <Picker
+                selectedValue={themePreset}
+                appearance="menu"
+                accessibilityLabel="科技主题色"
+                onValueChange={(next) => {
+                  triggerSelectionHaptic();
+                  void setThemePreset(next as ThemePreset);
+                }}
+              >
+                {THEME_PRESET_OPTIONS.map((option) => (
+                  <Picker.Item
+                    key={option.value}
+                    label={option.label}
+                    value={option.value}
+                  />
+                ))}
+              </Picker>
+            </Row>
           </FieldGroup.Section>
 
           <FieldGroup.Section title="诊断与会话">
             <ListItem
-              supportingText="测试 /api/health 并查看脱敏请求日志"
-              onPress={() => router.push("/diagnostics")}
+              leading={
+                <LeadingIconBadge
+                  icon="antenna.radiowaves.left.and.right"
+                  tint={brand.techCyan}
+                  backgroundColor={brand.techSoft}
+                  borderColor={brand.techBorder}
+                />
+              }
+              trailing={<TrailingDisclosure />}
+              supportingText={`节点 ${displayHost || "未配置"} · 测试连通性与脱敏日志`}
+              onPress={() => {
+                triggerSelectionHaptic();
+                router.push("/diagnostics");
+              }}
             >
               <UIText>网络诊断与请求日志</UIText>
             </ListItem>
 
             <ListItem
+              leading={
+                <LeadingIconBadge
+                  icon="lock.fill"
+                  tint={brand.techCyan}
+                  backgroundColor={brand.techSoft}
+                  borderColor={brand.techBorder}
+                />
+              }
+              trailing={<TrailingDisclosure />}
               supportingText="清空内存明文与剪贴板，返回解锁页"
               onPress={() => {
                 triggerMediumImpact();
@@ -227,5 +375,24 @@ const styles = StyleSheet.create({
   },
   host: {
     flex: 1,
+  },
+  leadingBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.sm,
+    borderCurve: "continuous",
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  trailingWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs + 2,
+  },
+  statusPill: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.full,
   },
 });

@@ -22,7 +22,12 @@ import { FeedbackToast } from "@/components/feedback-toast";
 import { ThemedText } from "@/components/themed-text";
 import { WasmArgon2Host } from "@/crypto/WasmArgon2Host";
 import { useMobileSession } from "@/session/use-mobile-session";
-import { colors, spacing, useBrandColors } from "@/theme";
+import {
+  applySystemColorScheme,
+  colors,
+  spacing,
+  useBrandColors,
+} from "@/theme";
 
 void SplashScreen.preventAutoHideAsync().catch(() => {
   // Ignore when already hidden (e.g. Fast Refresh or Expo Go reloads).
@@ -63,6 +68,10 @@ export default function RootLayout() {
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
+
+  useEffect(() => {
+    applySystemColorScheme(themeMode);
+  }, [themeMode]);
 
   useEffect(() => {
     const timer = setTimeout(() => {

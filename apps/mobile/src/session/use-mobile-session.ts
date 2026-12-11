@@ -26,8 +26,15 @@ import {
   saveServerUrl,
   saveSessionToken,
   saveThemeMode,
+  saveThemePreset,
 } from "../storage/secure";
-import type { ThemeMode } from "../theme";
+import {
+  applySystemColorScheme,
+  DEFAULT_THEME_PRESET,
+  setActiveThemePreset,
+  type ThemeMode,
+  type ThemePreset,
+} from "../theme";
 import { createMobileVaultService, MobileVaultError } from "./vault-service";
 
 export type AuthPhase = "booting" | "signed-out" | "signed-in";
@@ -96,6 +103,7 @@ export type MobileSessionState = {
   notice: string | null;
   idleMinutes: number;
   themeMode: ThemeMode;
+  themePreset: ThemePreset;
   preventScreenCapture: boolean;
   biometric: BiometricCapability;
   biometricEnabled: boolean;
@@ -145,6 +153,7 @@ export type MobileSessionState = {
   copySecret: (value: string, label: string) => Promise<void>;
   setIdleMinutes: (minutes: number) => Promise<void>;
   setThemeMode: (mode: ThemeMode) => Promise<void>;
+  setThemePreset: (preset: ThemePreset) => Promise<void>;
   setPreventScreenCapture: (enabled: boolean) => Promise<void>;
   handleAppBackground: () => void;
   handleAppForeground: () => Promise<void>;
@@ -243,6 +252,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     notice: null,
     idleMinutes: DEFAULT_IDLE_MINUTES,
     themeMode: "system",
+    themePreset: DEFAULT_THEME_PRESET,
     preventScreenCapture: false,
     biometric: DEFAULT_BIOMETRIC,
     biometricEnabled: false,
@@ -259,10 +269,13 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         isBiometricUnlockEnabled(),
       ]);
       activeToken = persisted.sessionToken;
+      applySystemColorScheme(persisted.themeMode);
+      setActiveThemePreset(persisted.themePreset);
       set({
         serverUrl: persisted.serverUrl,
         idleMinutes: persisted.idleMinutes,
         themeMode: persisted.themeMode,
+        themePreset: persisted.themePreset,
         preventScreenCapture: persisted.preventScreenCapture,
         biometric,
         biometricEnabled: biometric.available && biometricEnabled,
@@ -796,8 +809,15 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     },
 
     async setThemeMode(mode) {
+      applySystemColorScheme(mode);
       await saveThemeMode(mode);
       set({ themeMode: mode });
+    },
+
+    async setThemePreset(preset) {
+      setActiveThemePreset(preset);
+      await saveThemePreset(preset);
+      set({ themePreset: preset });
     },
 
     async setPreventScreenCapture(enabled) {

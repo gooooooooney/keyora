@@ -34,7 +34,7 @@ export function GlassSurface({
   style?: StyleProp<ViewStyle>;
 }) {
   useColorScheme();
-  const { brand } = useBrandColors();
+  const { isDark, brand } = useBrandColors();
   const [reduceTransparency, setReduceTransparency] = useState(false);
 
   useEffect(() => {
@@ -65,7 +65,9 @@ export function GlassSurface({
         style={[
           baseRadiusStyle,
           {
-            backgroundColor: colors.secondaryGroupedBackground,
+            backgroundColor: isDark
+              ? brand.surfaceSolid
+              : colors.secondaryGroupedBackground,
             borderWidth: 1,
             borderColor,
             boxShadow: shadows.card,
@@ -125,7 +127,9 @@ export function GlassSurface({
       style={[
         baseRadiusStyle,
         {
-          backgroundColor: colors.secondaryGroupedBackground,
+          backgroundColor: isDark
+            ? brand.surfaceSolid
+            : colors.secondaryGroupedBackground,
           borderWidth: 1,
           borderColor,
           boxShadow: shadows.raised,

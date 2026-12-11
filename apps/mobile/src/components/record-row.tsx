@@ -104,9 +104,11 @@ export const RecordRow = memo(function RecordRow({
   onTrash,
   onRestore,
 }: RecordRowProps) {
-  const { brand } = useBrandColors();
+  const { isDark, brand } = useBrandColors();
   const actionMenu = useActionMenu();
   const swipeableRef = useRef<SwipeableMethods>(null);
+  const rowBg = isDark ? brand.surfaceSolid : colors.secondaryGroupedBackground;
+  const rowBorder = isDark ? brand.techBorder : brand.hairline;
   const inTrash = record.deletedAt !== null;
   const monogram = (record.name.trim()[0] ?? "K").toUpperCase();
 
@@ -248,9 +250,7 @@ export const RecordRow = memo(function RecordRow({
               style={[
                 styles.row,
                 {
-                  backgroundColor: pressed
-                    ? brand.rowHighlight
-                    : colors.secondaryGroupedBackground,
+                  backgroundColor: pressed ? brand.rowHighlight : rowBg,
                 },
               ]}
             >
@@ -366,7 +366,7 @@ export const RecordRow = memo(function RecordRow({
         isFirst && styles.firstRadius,
         isLast && styles.lastRadius,
         {
-          borderColor: brand.hairline,
+          borderColor: rowBorder,
           borderTopWidth: isFirst ? 1 : 0,
           borderBottomWidth: isLast ? 1 : 0,
         },
@@ -377,9 +377,9 @@ export const RecordRow = memo(function RecordRow({
         friction={2}
         overshootRight={false}
         rightThreshold={48}
-        containerStyle={{ backgroundColor: colors.secondaryGroupedBackground }}
+        containerStyle={{ backgroundColor: rowBg }}
         childrenContainerStyle={{
-          backgroundColor: colors.secondaryGroupedBackground,
+          backgroundColor: rowBg,
         }}
         onSwipeableWillOpen={() => triggerLightImpact()}
         renderRightActions={(progress) => (
