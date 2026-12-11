@@ -190,6 +190,16 @@ export default function RootLayout() {
                     contentStyle: { backgroundColor: "transparent" },
                   }}
                 />
+                <Stack.Screen
+                  name="account-security"
+                  options={{
+                    presentation: "formSheet",
+                    sheetGrabberVisible: true,
+                    sheetAllowedDetents: [0.75, 1.0],
+                    headerShown: false,
+                    contentStyle: { backgroundColor: "transparent" },
+                  }}
+                />
               </Stack.Protected>
 
               <Stack.Protected guard={!isUnlocked}>

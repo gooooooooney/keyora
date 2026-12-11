@@ -17,7 +17,10 @@ import {
 } from "../../contracts/vault";
 import { generationIdSchema } from "../../core/crypto/protocol";
 import { permit } from "../auth/limits";
-import { isAllowedMutationRequest } from "../auth/request-guard";
+import {
+  isAllowedMutationRequest,
+  isMobileClientRequest,
+} from "../auth/request-guard";
 import { type AuthEnvironment, createAuth } from "../auth/service";
 import { readAccountIdentity } from "../auth/session";
 import {
@@ -40,6 +43,11 @@ import {
 } from "../db/restore";
 import { readAccountVault } from "../db/snapshot";
 import { rotateVaultKeys } from "../db/vault-keys";
+import {
+  backgroundContext,
+  scheduleBackground,
+  sendSecurityAlertEmail,
+} from "../email/service";
 
 export const vaultRoutes = new Hono<{ Bindings: AuthEnvironment }>();
 vaultRoutes.use("*", async (c, next) => {
@@ -198,6 +206,17 @@ vaultRoutes.all("*", async (c) => {
       await cleanDeletedAccount(c.env.KEYORA_DB, account.accountId).catch(
         () => {},
       );
+      scheduleBackground(backgroundContext(c), () =>
+        sendSecurityAlertEmail(c.env, {
+          to: account.email,
+          event: "account_deleted",
+          occurredAt: new Date(),
+          clientKind: isMobileClientRequest(c.req.raw.headers)
+            ? "mobile"
+            : "web",
+          appOrigin: c.env.AUTH_ORIGIN,
+        }),
+      );
       return c.json({ status: "deleted" });
     }
     if (keys) {
@@ -213,14 +232,24 @@ vaultRoutes.all("*", async (c) => {
         input.data.accountPassword,
       );
       if (rejection) return fail(rejection);
-      return c.json(
-        await rotateVaultKeys(
-          c.env.KEYORA_DB,
-          account.accountId,
-          account.sessionId,
-          input.data.command,
-        ),
+      const result = await rotateVaultKeys(
+        c.env.KEYORA_DB,
+        account.accountId,
+        account.sessionId,
+        input.data.command,
       );
+      scheduleBackground(backgroundContext(c), () =>
+        sendSecurityAlertEmail(c.env, {
+          to: account.email,
+          event: "vault_keys_rotated",
+          occurredAt: new Date(),
+          clientKind: isMobileClientRequest(c.req.raw.headers)
+            ? "mobile"
+            : "web",
+          appOrigin: c.env.AUTH_ORIGIN,
+        }),
+      );
+      return c.json(result);
     }
     if (restoreStart) {
       const parsed = restoreStartSchema.safeParse(body);

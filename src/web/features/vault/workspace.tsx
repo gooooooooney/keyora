@@ -2,6 +2,7 @@ import {
   Archive,
   ArrowLeft,
   Copy,
+  Fingerprint,
   Folder,
   FolderPlus,
   LockKeyhole,
@@ -31,6 +32,7 @@ import {
   type VaultScope,
 } from "../../../core/domain/vault";
 import { useEditorDrawerDirection } from "../../hooks/use-editor-drawer-direction";
+import { withBiometricLabel } from "../../session/biometrics";
 import { idlePresets } from "../../session/preferences";
 import {
   useVaultSession,
@@ -151,6 +153,23 @@ export function VaultSurface({ email }: { email: string }) {
               hasVault={app.view.kind === "open"}
             />
           )}
+          {app.view.kind === "open" && app.biometric.capability.available && (
+            <button
+              type="button"
+              className="button secondary small"
+              disabled={app.busy}
+              onClick={() =>
+                void (app.biometric.enrolled
+                  ? app.biometric.disable()
+                  : app.biometric.enable())
+              }
+            >
+              <Fingerprint size={14} aria-hidden="true" />
+              {app.biometric.enrolled
+                ? withBiometricLabel("关闭", app.biometric.capability.label)
+                : withBiometricLabel("启用", app.biometric.capability.label)}
+            </button>
+          )}
           {app.canLock() && (
             <button
               type="button"
@@ -164,6 +183,55 @@ export function VaultSurface({ email }: { email: string }) {
         </div>
       </div>
       {unknown && <VaultUncertainActions app={app} />}
+      {app.view.kind === "open" &&
+        app.biometric.pendingSetup &&
+        !app.biometric.enrolled &&
+        app.biometric.capability.available && (
+          <section
+            className="vault-biometric-banner"
+            aria-label={withBiometricLabel(
+              "",
+              app.biometric.capability.label,
+              "快速解锁设置",
+            )}
+          >
+            <div className="vault-biometric-banner-copy">
+              <h2>
+                {withBiometricLabel(
+                  "完成",
+                  app.biometric.capability.label,
+                  "快速解锁设置",
+                )}
+              </h2>
+              <p>
+                {withBiometricLabel(
+                  "浏览器需要一次直接点击以调起",
+                  app.biometric.capability.label,
+                )}
+                。绑定后，下次解锁无需重新输入主密码。
+              </p>
+            </div>
+            <div className="button-row">
+              <button
+                type="button"
+                className="button primary small"
+                disabled={app.busy}
+                onClick={() => void app.biometric.enable()}
+              >
+                <Fingerprint size={14} aria-hidden="true" />
+                {withBiometricLabel("立即启用", app.biometric.capability.label)}
+              </button>
+              <button
+                type="button"
+                className="button secondary small"
+                disabled={app.busy}
+                onClick={() => app.biometric.dismissPrompt()}
+              >
+                暂不启用
+              </button>
+            </div>
+          </section>
+        )}
       {app.view.kind === "open" ? (
         <VaultWorkspace key={app.epoch} app={app} view={app.view} />
       ) : (

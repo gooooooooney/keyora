@@ -10,7 +10,8 @@ import {
   type ObjectBatch,
 } from "../../../src/contracts/vault";
 import type { VaultTask } from "../../../src/contracts/vault-worker";
-import { encodeUtf8 } from "../../../src/core/crypto/encoding";
+import { randomBytes } from "../../../src/core/crypto/aead";
+import { encodeBase64Url, encodeUtf8 } from "../../../src/core/crypto/encoding";
 import {
   generationIdSchema,
   objectIdSchema,
@@ -289,4 +290,129 @@ it("clears an open view when authentication is revoked", async () => {
     { kind: "error", code: "expired", view: { kind: "locked" } },
   );
   runtime.dispose();
+});
+
+it("wraps and unlocks via biometric envelope without exposing raw vault keys and rejects stale revisions", async () => {
+  const server = boundary();
+  const runtime = createVaultRuntime(server.transport);
+  const wrappingSecret = encodeBase64Url(randomBytes(32));
+  const credentialId = encodeBase64Url(randomBytes(24));
+
+  expect(
+    await run(runtime, {
+      kind: "wrap-biometric-key",
+      mode: "webauthn-prf",
+      accountEmail: "mac@example.com",
+      credentialId,
+      wrappingSecret,
+    }),
+  ).toMatchObject({ kind: "error", code: "locked" });
+
+  await run(runtime, {
+    kind: "unlock",
+    masterPassword: fixture.masterPassword,
+  });
+  const saved = await run(runtime, save);
+  expect(saved.kind).toBe("result");
+  const current = await server.transport.snapshot();
+  if (current) {
+    server.set(
+      readBack({
+        requestId: crypto.randomUUID(),
+        vaultId: header.vaultId,
+        generationId: header.generationId,
+        expectedVaultRevision: 0,
+        expectedKeyRevision: 1,
+        changes: [
+          {
+            kind: "put",
+            expectedObjectRevision: null,
+            deletedAt: null,
+            object: await cryptoVault.encryptObject({
+              vaultKey: bytes(),
+              vaultId: header.vaultId,
+              generationId: header.generationId,
+              objectId: objectIdSchema.parse("record-bio"),
+              kind: "record",
+              revision: 1,
+              plaintext: encodeUtf8(
+                JSON.stringify({
+                  id: "record-bio",
+                  revision: 1,
+                  name: "指纹解锁账号",
+                  username: "bio@example.com",
+                  password: "fictional-bio-password",
+                  website: "https://example.com",
+                  notes: "",
+                  folderId: null,
+                  favorite: false,
+                  deletedAt: null,
+                }),
+              ),
+            }),
+          },
+        ],
+      }),
+    );
+  }
+
+  const wrapped = await run(runtime, {
+    kind: "wrap-biometric-key",
+    mode: "webauthn-prf",
+    accountEmail: "mac@example.com",
+    credentialId,
+    wrappingSecret,
+  });
+  expect(wrapped.kind).toBe("biometric-key-wrapped");
+  if (wrapped.kind !== "biometric-key-wrapped") return;
+  expect(JSON.stringify(wrapped.envelope)).not.toContain(
+    encodeBase64Url(bytes()),
+  );
+  runtime.dispose();
+
+  const freshRuntime = createVaultRuntime(server.transport);
+  const wrongUnlock = await run(freshRuntime, {
+    kind: "unlock-biometric",
+    envelope: wrapped.envelope,
+    wrappingSecret: encodeBase64Url(randomBytes(32)),
+  });
+  expect(wrongUnlock).toMatchObject({
+    kind: "error",
+    code: "invalid",
+    view: { kind: "locked" },
+  });
+
+  const unlocked = await run(freshRuntime, {
+    kind: "unlock-biometric",
+    envelope: wrapped.envelope,
+    wrappingSecret,
+  });
+  expect(unlocked).toMatchObject({
+    kind: "result",
+    view: {
+      kind: "open",
+      vaultId: header.vaultId,
+      data: {
+        records: [{ id: "record-bio", name: "指纹解锁账号" }],
+      },
+    },
+  });
+
+  // Rotating master key increments keyRevision -> stale biometric envelope must be rejected
+  const staleRuntime = createVaultRuntime(server.transport);
+  server.set({ ...header, keyRevision: 2 });
+  const staleReply = await run(staleRuntime, {
+    kind: "unlock-biometric",
+    envelope: wrapped.envelope,
+    wrappingSecret,
+  });
+  expect(staleReply).toMatchObject({
+    kind: "error",
+    code: "invalid",
+    message: "密码库密钥或版本已更新，请使用主密码重新解锁。",
+    view: { kind: "locked" },
+  });
+
+  freshRuntime.dispose();
+  staleRuntime.dispose();
 });

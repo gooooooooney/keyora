@@ -102,6 +102,32 @@ export type MobileSessionState = {
 
   bootstrap: () => Promise<void>;
   signIn: (serverUrl: string, email: string, password: string) => Promise<void>;
+  sendOtp: (
+    serverUrl: string,
+    email: string,
+    type: "sign-in" | "forget-password",
+  ) => Promise<boolean>;
+  signInWithOtp: (
+    serverUrl: string,
+    email: string,
+    otp: string,
+  ) => Promise<void>;
+  resetPasswordWithOtp: (
+    serverUrl: string,
+    email: string,
+    otp: string,
+    newPassword: string,
+  ) => Promise<boolean>;
+  sendAccountEmailVerificationOtp: () => Promise<boolean>;
+  verifyAccountEmail: (otp: string) => Promise<boolean>;
+  changeLoginPassword: (
+    currentPassword: string,
+    newPassword: string,
+  ) => Promise<boolean>;
+  resetAccountPasswordWithOtp: (
+    otp: string,
+    newPassword: string,
+  ) => Promise<boolean>;
   signOut: () => Promise<void>;
   revokeAllSessions: () => Promise<void>;
   unlock: (
@@ -152,6 +178,58 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       busyMessage: null,
       error: message,
     });
+  }
+
+  /**
+   * 密码 / 验证码登录共用的收尾流程：保存令牌、读取会话、
+   * 检查密码库并检测生物识别能力。
+   */
+  async function establishSession(
+    normalizedUrl: string,
+    result: { token?: string } | undefined,
+  ) {
+    if (!result?.token) {
+      throw new Error("服务器未返回移动端会话令牌，请确认后端已升级。");
+    }
+    activeToken = result.token;
+    await Promise.all([
+      saveServerUrl(normalizedUrl),
+      saveSessionToken(result.token),
+    ]);
+    const session = await authTransport?.getAccountSession();
+    if (!session) {
+      throw new Error("无法读取账户会话，请重试。");
+    }
+    const [nextVault, biometric, biometricEnabled] = await Promise.all([
+      vaultService?.inspect(),
+      detectBiometricCapability(),
+      isBiometricUnlockEnabled(),
+    ]);
+    set({
+      phase: "signed-in",
+      serverUrl: normalizedUrl,
+      account: session,
+      vault: nextVault ?? { kind: "locked" },
+      biometric,
+      biometricEnabled: biometric.available && biometricEnabled,
+      busy: false,
+      busyMessage: null,
+      error: null,
+    });
+  }
+
+  /** 与当前会话一致且客户端已就绪则复用；否则初始化或切换到目标服务器地址。 */
+  function ensureServerClients(rawServerUrl: string): string {
+    const normalizedUrl = normalizeServerUrl(rawServerUrl);
+    if (!authTransport || normalizedUrl !== get().serverUrl) {
+      configureClients(normalizedUrl);
+      set({ serverUrl: normalizedUrl });
+    }
+    return normalizedUrl;
+  }
+
+  function feedbackMessage(error: unknown, fallback: string): string {
+    return error instanceof Error ? error.message : fallback;
   }
 
   return {
@@ -234,34 +312,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         activeToken = null;
         configureClients(normalizedUrl);
         const result = await authTransport?.signIn(email.trim(), password);
-        if (!result?.token) {
-          throw new Error("服务器未返回移动端会话令牌，请确认后端已升级。");
-        }
-        activeToken = result.token;
-        await Promise.all([
-          saveServerUrl(normalizedUrl),
-          saveSessionToken(result.token),
-        ]);
-        const session = await authTransport?.getAccountSession();
-        if (!session) {
-          throw new Error("无法读取账户会话，请重试。");
-        }
-        const [nextVault, biometric, biometricEnabled] = await Promise.all([
-          vaultService?.inspect(),
-          detectBiometricCapability(),
-          isBiometricUnlockEnabled(),
-        ]);
-        set({
-          phase: "signed-in",
-          serverUrl: normalizedUrl,
-          account: session,
-          vault: nextVault ?? { kind: "locked" },
-          biometric,
-          biometricEnabled: biometric.available && biometricEnabled,
-          busy: false,
-          busyMessage: null,
-          error: null,
-        });
+        await establishSession(normalizedUrl, result);
       } catch (error) {
         activeToken = null;
         set({
@@ -271,6 +322,167 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
             error instanceof Error ? error.message : "登录失败，请检查信息。",
         });
       }
+    },
+
+    async sendOtp(rawServerUrl, email, type) {
+      set({ error: null, notice: null });
+      try {
+        ensureServerClients(rawServerUrl);
+        if (!authTransport) throw new Error("请先配置有效的服务器地址。");
+        await authTransport.sendVerificationOtp(email.trim(), type);
+        set({ notice: "验证码已发送，请查收邮箱。" });
+        return true;
+      } catch (error) {
+        set({ error: feedbackMessage(error, "验证码发送失败，请稍后重试。") });
+        return false;
+      }
+    },
+
+    async signInWithOtp(rawServerUrl, email, otp) {
+      set({
+        busy: true,
+        busyMessage: "正在验证登录…",
+        error: null,
+        notice: null,
+      });
+      try {
+        const normalizedUrl = normalizeServerUrl(rawServerUrl);
+        activeToken = null;
+        configureClients(normalizedUrl);
+        const result = await authTransport?.signInWithOtp(email.trim(), otp);
+        await establishSession(normalizedUrl, result);
+      } catch (error) {
+        activeToken = null;
+        set({
+          busy: false,
+          busyMessage: null,
+          error:
+            error instanceof Error ? error.message : "登录失败，请检查信息。",
+        });
+      }
+    },
+
+    async resetPasswordWithOtp(rawServerUrl, email, otp, newPassword) {
+      set({
+        busy: true,
+        busyMessage: "正在重置登录密码…",
+        error: null,
+        notice: null,
+      });
+      try {
+        ensureServerClients(rawServerUrl);
+        if (!authTransport) throw new Error("请先配置有效的服务器地址。");
+        await authTransport.resetPasswordWithOtp(
+          email.trim(),
+          otp,
+          newPassword,
+        );
+        // 重置成功后服务端撤销该账户全部会话，清理本机残留凭据。
+        await clearClipboardIfOwned();
+        await clearSessionToken();
+        await clearBiometricVaultKey();
+        activeToken = null;
+        vaultService?.lock();
+        set({
+          biometricEnabled: false,
+          busy: false,
+          busyMessage: null,
+          notice: "登录密码已重置，请使用新密码重新登录。",
+        });
+        return true;
+      } catch (error) {
+        set({
+          busy: false,
+          busyMessage: null,
+          error: feedbackMessage(error, "密码重置失败，请稍后重试。"),
+        });
+        return false;
+      }
+    },
+
+    async sendAccountEmailVerificationOtp() {
+      const email = get().account?.user.email;
+      if (!email) {
+        set({ error: "登录状态已失效，请重新登录。" });
+        return false;
+      }
+      set({ error: null, notice: null });
+      try {
+        await authTransport?.sendVerificationOtp(email, "email-verification");
+        set({ notice: "验证码已发送，请查收邮箱。" });
+        return true;
+      } catch (error) {
+        set({ error: feedbackMessage(error, "验证码发送失败，请稍后重试。") });
+        return false;
+      }
+    },
+
+    async verifyAccountEmail(otp) {
+      set({ error: null, notice: null });
+      try {
+        await authTransport?.verifyEmailWithOtp(otp);
+        const session = await authTransport?.getAccountSession();
+        set({
+          account: session ?? get().account,
+          notice: "邮箱已完成验证。",
+        });
+        return true;
+      } catch (error) {
+        set({ error: feedbackMessage(error, "验证失败，请稍后重试。") });
+        return false;
+      }
+    },
+
+    async changeLoginPassword(currentPassword, newPassword) {
+      set({ error: null, notice: null });
+      try {
+        const result = await authTransport?.changePassword(
+          currentPassword,
+          newPassword,
+        );
+        // 服务端签发新令牌时更新本机持久化，避免当前设备被意外退出。
+        if (result?.token) {
+          activeToken = result.token;
+          await saveSessionToken(result.token);
+        }
+        set({ notice: "登录密码已更新，其他设备的会话已退出。" });
+        return true;
+      } catch (error) {
+        set({ error: feedbackMessage(error, "密码更新失败，请重试。") });
+        return false;
+      }
+    },
+
+    async resetAccountPasswordWithOtp(otp, newPassword) {
+      const email = get().account?.user.email;
+      if (!email) {
+        set({ error: "登录状态已失效，请重新登录。" });
+        return false;
+      }
+      set({ error: null, notice: null });
+      try {
+        await authTransport?.resetPasswordWithOtp(email, otp, newPassword);
+      } catch (error) {
+        set({ error: feedbackMessage(error, "密码重置失败，请稍后重试。") });
+        return false;
+      }
+      // 全部会话已被服务端撤销：清空本机令牌、生物识别与剪贴板，回到登录页。
+      await clearClipboardIfOwned();
+      await clearSessionToken();
+      await clearBiometricVaultKey();
+      activeToken = null;
+      vaultService?.lock();
+      set({
+        phase: "signed-out",
+        account: null,
+        vault: { kind: "locked" },
+        biometricEnabled: false,
+        busy: false,
+        busyMessage: null,
+        notice: "登录密码已重置，所有设备已退出，请重新登录。",
+        error: null,
+      });
+      return true;
     },
 
     async signOut() {

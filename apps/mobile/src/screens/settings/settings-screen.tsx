@@ -46,6 +46,7 @@ export function SettingsScreen() {
   } = useMobileSession();
 
   const { scheme } = useBrandColors(themeMode);
+  const emailVerified = account?.user.emailVerified ?? false;
 
   function confirmRevokeAll() {
     Alert.alert(
@@ -75,9 +76,34 @@ export function SettingsScreen() {
             <ListItem supportingText={serverUrl || "未配置服务器"}>
               <UIText>{account?.user.email ?? "Keyora 账户"}</UIText>
             </ListItem>
+            <ListItem
+              supportingText={
+                emailVerified
+                  ? "可用于验证码登录、密码重置及接收安全提醒"
+                  : "验证后可用于验证码登录与密码重置"
+              }
+              onPress={() => {
+                triggerSelectionHaptic();
+                router.push("/account-security");
+              }}
+            >
+              <UIText>
+                {emailVerified ? "邮箱已验证" : "邮箱未验证 · 点击验证"}
+              </UIText>
+            </ListItem>
           </FieldGroup.Section>
 
           <FieldGroup.Section title="安全与隐私">
+            <ListItem
+              supportingText="验证邮箱或修改登录密码（登录密码与主密码相互独立）"
+              onPress={() => {
+                triggerSelectionHaptic();
+                router.push("/account-security");
+              }}
+            >
+              <UIText>邮箱验证与登录密码</UIText>
+            </ListItem>
+
             <Switch
               label={
                 biometric.available

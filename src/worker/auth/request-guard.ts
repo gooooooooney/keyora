@@ -1,6 +1,14 @@
 export const MOBILE_CLIENT_HEADER = "x-keyora-client";
 export const MOBILE_CLIENT_VALUE = "mobile";
 
+/** 无需登录即可访问的公开认证端点（移动端白名单）。 */
+export const MOBILE_PUBLIC_AUTH_PATHS = new Set([
+  "/sign-in/email",
+  "/email-otp/send-verification-otp",
+  "/sign-in/email-otp",
+  "/email-otp/reset-password",
+]);
+
 export function hasBearerAuthorization(headers: Headers): boolean {
   const authorization = headers.get("authorization");
   return (

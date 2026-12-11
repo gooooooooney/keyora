@@ -21,7 +21,11 @@ test("superadmin invites a member, changes their password and keeps the vault lo
       return route.fulfill({
         json: authenticated
           ? {
-              user: { email: "admin@example.com", role: "superadmin" },
+              user: {
+                email: "admin@example.com",
+                role: "superadmin",
+                emailVerified: true,
+              },
               vault: "locked",
             }
           : null,
@@ -31,7 +35,12 @@ test("superadmin invites a member, changes their password and keeps the vault lo
       if (body.password !== "fictional-password")
         return route.fulfill({
           status: 401,
-          json: { error: { code: "AUTH_401" } },
+          json: {
+            error: {
+              code: "AUTH_401",
+              message: "邮箱或登录密码不正确，请重试。",
+            },
+          },
         });
       authenticated = true;
     }
@@ -40,8 +49,13 @@ test("superadmin invites a member, changes their password and keeps the vault lo
         status: 201,
         json: {
           email: "member@example.com",
-          initialPassword: "fictional-generated-password",
+          emailSent: false,
+          emailError: "邮件服务暂未配置",
         },
+      });
+    if (path.endsWith("admin/invite/resend"))
+      return route.fulfill({
+        json: { email: "member@example.com", emailSent: true },
       });
     if (path.endsWith("change-password")) changed = true;
     if (path.endsWith("revoke-sessions")) authenticated = false;
@@ -51,7 +65,7 @@ test("superadmin invites a member, changes their password and keeps the vault lo
   await page.getByLabel("邮箱", { exact: true }).fill("admin@example.com");
   await page.getByLabel("登录密码", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("检查密码");
+  await expect(page.getByRole("alert")).toContainText("密码不正确");
   await page.screenshot({
     path: `artifacts/P04-navigation/${testInfo.project.name}-error.png`,
   });
@@ -67,17 +81,20 @@ test("superadmin invites a member, changes their password and keeps the vault lo
   ).toBeVisible();
   await page.getByRole("link", { name: "用户管理" }).click();
   await page.getByLabel("受邀用户邮箱").fill("member@example.com");
-  await page.getByRole("button", { name: "生成账户和初始密码" }).click();
-  await expect(page.getByLabel("初始密码", { exact: true })).toHaveValue(
-    "fictional-generated-password",
+  await page.getByRole("button", { name: "发送邀请邮件" }).click();
+  await expect(page.getByRole("status")).toContainText("已创建");
+  await expect(page.getByRole("status")).toContainText(
+    "邀请邮件发送失败（邮件服务暂未配置）",
   );
   await page.screenshot({
     path: `artifacts/P04-navigation/${testInfo.project.name}-invitation.png`,
     fullPage: true,
   });
   await hold();
-  await page.getByRole("button", { name: "关闭初始密码" }).click();
-  await expect(page.getByLabel("初始密码", { exact: true })).toHaveCount(0);
+  await page.getByRole("button", { name: "重试发送邀请邮件" }).click();
+  await expect(page.getByRole("status")).toContainText(
+    "已向 member@example.com 重新发送邀请邮件",
+  );
   await page.getByRole("link", { name: "账户安全" }).click();
   await page.getByLabel("当前登录密码").fill("fictional-password");
   await page

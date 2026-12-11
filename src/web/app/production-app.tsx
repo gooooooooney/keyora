@@ -24,10 +24,13 @@ import {
 } from "../../adapters/http/auth/client";
 import type { AccountSession } from "../../contracts/auth";
 import { AutoLockSetting } from "../features/auth/auto-lock";
+import { BiometricUnlockSetting } from "../features/auth/biometric-setting";
+import { EmailVerificationCard } from "../features/auth/email-verification";
 import { UserInvitations } from "../features/auth/invitations";
 import { AccountLogin } from "../features/auth/login";
 import { AccountSecurity } from "../features/auth/security";
 
+import { clearWebBiometricForAccount } from "../session/biometrics";
 import { useVaultPreferences } from "../session/preferences";
 import { Button } from "../ui/button";
 import {
@@ -53,6 +56,7 @@ function AccountApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [deletionNotice, setDeletionNotice] = useState(false);
+  const [loginNotice, setLoginNotice] = useState("");
   const revision = useRef(0);
   const activeEmail = useRef("");
   const navigate = useNavigate();
@@ -62,6 +66,16 @@ function AccountApp() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("keyora-theme", theme);
   }, [theme]);
+  useEffect(() => {
+    const show = (event: Event) =>
+      setLoginNotice(
+        typeof (event as CustomEvent<string>).detail === "string"
+          ? (event as CustomEvent<string>).detail
+          : "",
+      );
+    window.addEventListener("keyora-login-notice", show);
+    return () => window.removeEventListener("keyora-login-notice", show);
+  }, []);
   const checkSession = useCallback(async () => {
     const request = ++revision.current;
     try {
@@ -109,11 +123,13 @@ function AccountApp() {
     };
   }, [state.kind, checkSession]);
   async function logout(all: boolean) {
+    const previousEmail = activeEmail.current;
     setBusy(true);
     setError("");
     revision.current++;
     window.dispatchEvent(new Event("keyora-vault-lock"));
     try {
+      await clearWebBiometricForAccount(previousEmail);
       await authenticate(all ? "revoke-sessions" : "sign-out", {});
       revision.current++;
       activeEmail.current = "";
@@ -138,14 +154,22 @@ function AccountApp() {
           {state.kind === "login" ? (
             <AccountLogin
               notice={
-                deletionNotice && (
-                  <p className="text-sm text-muted-foreground" role="status">
-                    账户已停用，所有设备已退出。在线数据清理已启动。
-                  </p>
-                )
+                <>
+                  {loginNotice && (
+                    <p className="text-sm text-muted-foreground" role="status">
+                      {loginNotice}
+                    </p>
+                  )}
+                  {deletionNotice && (
+                    <p className="text-sm text-muted-foreground" role="status">
+                      账户已停用，所有设备已退出。在线数据清理已启动。
+                    </p>
+                  )}
+                </>
               }
               onLogin={async () => {
                 setDeletionNotice(false);
+                setLoginNotice("");
                 await checkSession();
                 navigate("/vault", { replace: true });
               }}
@@ -225,8 +249,17 @@ function AccountApp() {
                 aria-labelledby="security-title"
               >
                 <h1 id="security-title">账户安全</h1>
-                <AccountSecurity onSessionChanged={checkSession} />
+                <EmailVerificationCard
+                  email={account.user.email}
+                  emailVerified={account.user.emailVerified}
+                  onSessionChanged={checkSession}
+                />
+                <AccountSecurity
+                  email={account.user.email}
+                  onSessionChanged={checkSession}
+                />
                 <AutoLockSetting />
+                <BiometricUnlockSetting email={account.user.email} />
                 <Card>
                   <CardHeader>
                     <CardTitle>

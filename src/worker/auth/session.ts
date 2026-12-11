@@ -31,5 +31,6 @@ export async function readAccountIdentity(input: {
     sessionId: session.session.id,
     email: session.user.email,
     role: access.data.role,
+    emailVerified: Boolean(session.user.emailVerified),
   };
 }

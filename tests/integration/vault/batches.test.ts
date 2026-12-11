@@ -34,6 +34,7 @@ import { accountStatements } from "../../../src/worker/auth/provision";
 import { commitObjectBatch } from "../../../src/worker/db/batches";
 import { purgeExpiredTrash } from "../../../src/worker/db/purge";
 import app from "../../../src/worker/index";
+import { captureOutgoingEmails } from "../helpers/email-otp";
 import fixtures from "./fixtures/encrypted-vaults.json" with { type: "json" };
 
 const base = "https://keyora.test";
@@ -83,6 +84,46 @@ async function login(address = email, passphrase = password) {
   );
   expect(response.status, await response.clone().text()).toBe(200);
   return response.headers.get("set-cookie")?.split(";")[0] ?? "";
+}
+const emailBindings = {
+  ...bindings,
+  RESEND_API_KEY: "fictional-resend-api-key-for-integration-tests",
+};
+/** 通过邮箱验证码为受邀成员登录，返回 Web 会话 Cookie。 */
+async function signInWithOtpCookie(address: string) {
+  const outbox = captureOutgoingEmails();
+  try {
+    const send = await app.request(
+      `${base}/api/v1/auth/email-otp/send-verification-otp`,
+      {
+        method: "POST",
+        headers: {
+          origin: base,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ email: address, type: "sign-in" }),
+      },
+      emailBindings,
+    );
+    expect(send.status, await send.clone().text()).toBe(200);
+    const otp = await outbox.otpForEventually(address);
+    const signIn = await app.request(
+      `${base}/api/v1/auth/sign-in/email-otp`,
+      {
+        method: "POST",
+        headers: {
+          origin: base,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ email: address, otp }),
+      },
+      emailBindings,
+    );
+    expect(signIn.status, await signIn.clone().text()).toBe(200);
+    return signIn.headers.get("set-cookie")?.split(";")[0] ?? "";
+  } finally {
+    outbox.restore();
+  }
 }
 async function read(otherCookie = cookie) {
   const response = await request(root, undefined, otherCookie);
@@ -516,11 +557,9 @@ it("isolates batch deletion, ciphertext and receipts between real member and adm
   const invitation = await request("/api/v1/auth/admin/invite", {
     email: "batch-member@example.com",
   });
-  const member = await invitation.json<{
-    email: string;
-    initialPassword: string;
-  }>();
-  const memberCookie = await login(member.email, member.initialPassword);
+  expect(invitation.status).toBe(201);
+  const member = (await invitation.json()) as { email: string };
+  const memberCookie = await signInWithOtpCookie(member.email);
   expect((await request(root, secondCreation, memberCookie)).status).toBe(201);
   expect(
     (

@@ -10,7 +10,6 @@ import {
   type Page,
 } from "@playwright/test";
 import { getPlatformProxy } from "wrangler";
-import { z } from "zod";
 import {
   accountVaultSchema,
   batchResultSchema,
@@ -26,6 +25,7 @@ import {
   type RecordDraft,
   recordSchema,
 } from "../../../src/core/domain/vault";
+import { provisionAccount } from "../../../src/worker/auth/provision";
 import { p05Admin, p05Master, p05Origin } from "./environment";
 
 export type Member = { email: string; password: string };
@@ -52,14 +52,28 @@ export const test = base.extend<{ member: Member }>({
       .update(`${info.project.name}:${info.titlePath.join("/")}`)
       .digest("hex")
       .slice(0, 16);
-    const response = await administration.post("/api/v1/auth/admin/invite", {
-      data: { email: `p05-${id}@example.com` },
+    const email = `p05-${id}@example.com`;
+    const password = `fictional-p05-member-${id}`;
+    // 邀请接口不再返回初始密码：直接在隔离数据库中以已知虚构密码创建受邀成员。
+    await withDatabase(async (db) => {
+      const authority = await db
+        .prepare(
+          "SELECT a.userId AS userId, s.id AS sessionId FROM auth_access a JOIN auth_session s ON s.userId=a.userId JOIN auth_user u ON u.id=a.userId JOIN invites i ON i.email=u.email WHERE a.role='superadmin' AND s.expiresAt > ? LIMIT 1",
+        )
+        .first<{ userId: string; sessionId: string }>(String(Date.now()));
+      if (!authority)
+        throw new Error("隔离数据库中必须存在有效的超级管理员会话。");
+      await provisionAccount(db, {
+        email,
+        password,
+        authority: {
+          kind: "session",
+          userId: authority.userId,
+          sessionId: authority.sessionId,
+        },
+      });
     });
-    expect(response.status(), await response.text()).toBe(201);
-    const created = z
-      .object({ email: z.string(), initialPassword: z.string() })
-      .parse(await response.json());
-    await use({ email: created.email, password: created.initialPassword });
+    await use({ email, password });
   },
 });
 

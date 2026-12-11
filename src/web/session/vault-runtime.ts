@@ -19,10 +19,12 @@ import type {
   BackupRestoreTask,
   DeleteAccountTask,
   KeyChangeTask,
+  UnlockBiometricTask,
   VaultProblem,
   VaultReply,
   VaultTask,
   VaultView,
+  WrapBiometricKeyTask,
 } from "../../contracts/vault-worker";
 import {
   exportEncryptedBackup,
@@ -30,6 +32,11 @@ import {
 } from "../../core/backup/format";
 import { randomBytes } from "../../core/crypto/aead";
 import {
+  unwrapVaultKeyFromBiometric,
+  wrapVaultKeyForBiometric,
+} from "../../core/crypto/biometric";
+import {
+  decodeBase64Url,
   decodeUtf8,
   encodeBase64Url,
   encodeUtf8,
@@ -721,10 +728,45 @@ export function createVaultRuntime(
     alive();
     return { kind: "account-deleted", id };
   }
+  async function wrapBiometricKey(
+    id: string,
+    task: WrapBiometricKeyTask,
+  ): Promise<VaultReply> {
+    alive();
+    const current = view();
+    if (current.kind !== "open" || !key || !snapshot || !data || pending)
+      throw new VaultRuntimeError("locked", "请先解锁密码库后再启用生物识别。");
+    const secret = decodeBase64Url(task.wrappingSecret);
+    try {
+      const envelope = await wrapVaultKeyForBiometric({
+        secret,
+        vaultKey: key,
+        mode: task.mode,
+        accountEmail: task.accountEmail,
+        credentialId: task.credentialId,
+        vaultId: snapshot.vaultId,
+        generationId: snapshot.generationId,
+        keyRevision: snapshot.keyRevision,
+      });
+      alive();
+      return {
+        kind: "biometric-key-wrapped",
+        id,
+        view: current,
+        envelope,
+      };
+    } finally {
+      secret.fill(0);
+    }
+  }
   async function handle(
     task: Exclude<
       VaultTask,
-      BackupExportTask | BackupRestoreTask | KeyChangeTask | DeleteAccountTask
+      | BackupExportTask
+      | BackupRestoreTask
+      | KeyChangeTask
+      | DeleteAccountTask
+      | WrapBiometricKeyTask
     >,
   ) {
     alive();
@@ -823,6 +865,56 @@ export function createVaultRuntime(
         await apply({ kind: "clean-expired" });
         break;
       }
+      case "unlock-biometric": {
+        const unlockTask: UnlockBiometricTask = task;
+        clear();
+        const next = await transport.snapshot();
+        alive();
+        if (!next) {
+          snapshot = null;
+          break;
+        }
+        snapshot = next;
+        if (
+          next.vaultId !== unlockTask.envelope.vaultId ||
+          next.keyRevision !== unlockTask.envelope.keyRevision ||
+          next.generationId !== unlockTask.envelope.generationId
+        ) {
+          clear();
+          throw new VaultRuntimeError(
+            "invalid",
+            "密码库密钥或版本已更新，请使用主密码重新解锁。",
+          );
+        }
+        const secret = decodeBase64Url(unlockTask.wrappingSecret);
+        try {
+          const unwrapped = await unwrapVaultKeyFromBiometric(
+            secret,
+            unlockTask.envelope,
+          );
+          try {
+            alive();
+          } catch (error) {
+            unwrapped.fill(0);
+            throw error;
+          }
+          key = unwrapped;
+          const decoded = await decode(next);
+          alive();
+          data = decoded;
+        } catch (error) {
+          clear();
+          if (disposed) throw error;
+          throw new VaultRuntimeError(
+            "invalid",
+            "生物识别凭据已失效，请使用主密码解锁。",
+          );
+        } finally {
+          secret.fill(0);
+        }
+        await apply({ kind: "clean-expired" });
+        break;
+      }
       case "refresh":
         if (pending) break;
         if (!key) {
@@ -863,6 +955,8 @@ export function createVaultRuntime(
         try {
           if (task.kind === "delete-account")
             return await deleteAccount(id, task);
+          if (task.kind === "wrap-biometric-key")
+            return await wrapBiometricKey(id, task);
           if (
             task.kind === "prepare-key-change" ||
             task.kind === "confirm-key-change" ||

@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { MAX_BACKUP_BYTES } from "../core/backup/format";
 import {
+  biometricCredentialIdSchema,
+  biometricEnvelopeSchema,
+  biometricModeSchema,
+  biometricWrappingSecretSchema,
+} from "../core/crypto/biometric";
+import {
   generationIdSchema,
   objectIdSchema,
   vaultIdSchema,
@@ -163,12 +169,28 @@ const deleteAccountTaskSchema = z.strictObject({
   masterPassword: z.string().min(1).max(4096).nullable(),
 });
 export type DeleteAccountTask = z.infer<typeof deleteAccountTaskSchema>;
+const wrapBiometricKeyTaskSchema = z.strictObject({
+  kind: z.literal("wrap-biometric-key"),
+  mode: biometricModeSchema,
+  accountEmail: z.string().min(1).max(320),
+  credentialId: biometricCredentialIdSchema,
+  wrappingSecret: biometricWrappingSecretSchema,
+});
+export type WrapBiometricKeyTask = z.infer<typeof wrapBiometricKeyTaskSchema>;
+const unlockBiometricTaskSchema = z.strictObject({
+  kind: z.literal("unlock-biometric"),
+  envelope: biometricEnvelopeSchema,
+  wrappingSecret: biometricWrappingSecretSchema,
+});
+export type UnlockBiometricTask = z.infer<typeof unlockBiometricTaskSchema>;
 export const vaultTaskSchema = z.discriminatedUnion("kind", [
   ...backupRestoreTaskSchema.options,
   ...keyChangeTaskSchema.options,
   deleteAccountTaskSchema,
   backupExportTaskSchema,
   csvExportTaskSchema,
+  wrapBiometricKeyTaskSchema,
+  unlockBiometricTaskSchema,
   z.object({ kind: z.literal("inspect") }).strict(),
   z
     .object({
@@ -208,6 +230,12 @@ export const vaultProblemSchema = z.enum([
 ]);
 export type VaultProblem = z.infer<typeof vaultProblemSchema>;
 export const vaultReplySchema = z.discriminatedUnion("kind", [
+  z.strictObject({
+    kind: z.literal("biometric-key-wrapped"),
+    id: z.string().uuid(),
+    view: openViewSchema,
+    envelope: biometricEnvelopeSchema,
+  }),
   z.strictObject({
     kind: z.literal("account-deleted"),
     id: z.string().uuid(),

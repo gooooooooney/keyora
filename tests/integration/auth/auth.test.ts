@@ -8,6 +8,7 @@ import {
   provisionAccount,
 } from "../../../src/worker/auth/provision";
 import app from "../../../src/worker/index";
+import { captureOutgoingEmails } from "../helpers/email-otp";
 
 const base = "https://keyora.test";
 const email = "root@example.com";
@@ -17,8 +18,18 @@ const bindings = {
   AUTH_SECRET: "fictional-auth-secret-for-local-tests-only-123456",
   AUTH_ORIGIN: base,
 };
+/** 配置了邮件服务的绑定，用于 OTP / 邀请邮件相关用例。 */
+const emailBindings = {
+  ...bindings,
+  RESEND_API_KEY: "fictional-resend-api-key-for-integration-tests",
+};
 let seed: Awaited<ReturnType<typeof accountStatements>>;
-function request(path: string, body?: unknown, cookie?: string) {
+function request(
+  path: string,
+  body?: unknown,
+  cookie?: string,
+  env = bindings,
+) {
   return app.request(
     `${base}/api/v1/auth${path}`,
     {
@@ -30,7 +41,7 @@ function request(path: string, body?: unknown, cookie?: string) {
       },
       ...(body ? { body: JSON.stringify(body) } : {}),
     },
-    bindings,
+    env,
   );
 }
 async function login(address = email, password = rootPassword) {
@@ -40,6 +51,34 @@ async function login(address = email, password = rootPassword) {
   });
   expect(response.status, await response.clone().text()).toBe(200);
   return response.headers.get("set-cookie")?.split(";")[0] ?? "";
+}
+/** 通过邮箱验证码完成受邀账户登录，返回会话 Cookie。 */
+async function signInWithOtp(
+  address: string,
+  outbox?: ReturnType<typeof captureOutgoingEmails>,
+) {
+  const capture = outbox ?? captureOutgoingEmails();
+  try {
+    const send = await request(
+      "/email-otp/send-verification-otp",
+      { email: address, type: "sign-in" },
+      undefined,
+      emailBindings,
+    );
+    expect(send.status, await send.clone().text()).toBe(200);
+    expect(await send.json()).toEqual({ success: true });
+    const otp = await capture.otpForEventually(address);
+    const signIn = await request(
+      "/sign-in/email-otp",
+      { email: address, otp },
+      undefined,
+      emailBindings,
+    );
+    expect(signIn.status, await signIn.clone().text()).toBe(200);
+    return signIn.headers.get("set-cookie")?.split(";")[0] ?? "";
+  } finally {
+    if (!outbox) capture.restore();
+  }
 }
 beforeAll(async () => {
   await import("../../../src/worker/auth/service");
@@ -89,10 +128,13 @@ it("logs in without email services, exposes no token and keeps the vault locked"
   const cookie = response.headers.get("set-cookie")?.split(";")[0] ?? "";
   expect(
     await (await request("/get-session", undefined, cookie)).json(),
-  ).toEqual({ user: { email, role: "superadmin" }, vault: "locked" });
+  ).toEqual({
+    user: { email, role: "superadmin", emailVerified: false },
+    vault: "locked",
+  });
   expect(network).not.toHaveBeenCalled();
 });
-it("lets the superadmin provision a member who can log in, but cannot invite or elevate privileges", async () => {
+it("lets the superadmin provision a member who signs in with an email code, but cannot invite or elevate privileges", async () => {
   const root = await login();
   const response = await request(
     "/admin/invite",
@@ -102,21 +144,27 @@ it("lets the superadmin provision a member who can log in, but cannot invite or 
   expect(response.status).toBe(201);
   const created = await response.json<{
     email: string;
-    initialPassword: string;
+    emailSent: boolean;
+    emailError?: string;
   }>();
-  expect(created.email).toBe("member@example.com");
-  expect(created.initialPassword.length).toBeGreaterThanOrEqual(24);
+  // 未配置 RESEND_API_KEY 时账户创建成功但邀请邮件失败，不返回 initialPassword。
+  expect(created).toEqual({
+    email: "member@example.com",
+    emailSent: false,
+    emailError: "邮件服务暂未配置",
+  });
   const hash = await env.KEYORA_DB.prepare(
     "SELECT password FROM auth_account WHERE userId=(SELECT id FROM auth_user WHERE email=?)",
   )
     .bind(created.email)
     .first<{ password: string }>();
-  expect(hash?.password).not.toBe(created.initialPassword);
-  const member = await login(created.email, created.initialPassword);
+  expect(hash?.password).toBeTruthy();
+  expect(hash?.password).not.toBe("member@example.com");
+  const member = await signInWithOtp(created.email);
   expect(
     await (await request("/get-session", undefined, member)).json(),
   ).toEqual({
-    user: { email: created.email, role: "member" },
+    user: { email: created.email, role: "member", emailVerified: true },
     vault: "locked",
   });
   expect(
@@ -172,13 +220,8 @@ it("changes only the caller password, rejects the old password and revokes other
     await (await request("/get-session", undefined, other)).json(),
   ).toBeNull();
 });
-it("rejects public registration, OTP and uninvited or incorrect credentials", async () => {
-  for (const path of [
-    "/sign-up/email",
-    "/email-otp/send-verification-otp",
-    "/sign-in/email-otp",
-    "/reset-password",
-  ])
+it("rejects public registration, keeps unknown emails private and rejects uninvited or incorrect credentials", async () => {
+  for (const path of ["/sign-up/email", "/reset-password"])
     expect(
       (
         await request(path, {
@@ -203,6 +246,234 @@ it("rejects public registration, OTP and uninvited or incorrect credentials", as
       "SELECT id FROM auth_user WHERE email='outsider@example.com'",
     ).first(),
   ).toBeNull();
+});
+it("keeps OTP emails private for uninvited mailboxes and requires a configured email service", async () => {
+  // 未配置邮件服务：同步 OTP 发送直接 503。
+  expect(
+    (
+      await request("/email-otp/send-verification-otp", {
+        email,
+        type: "sign-in",
+      })
+    ).status,
+  ).toBe(503);
+  const network = vi
+    .spyOn(globalThis, "fetch")
+    .mockRejectedValue(new Error("No external services"));
+  // 未受邀 / 已停用 / 已注销的邮箱：不发邮件、不创建账户，统一返回成功（防枚举）。
+  const stealth = await request(
+    "/email-otp/send-verification-otp",
+    { email: "outsider@example.com", type: "sign-in" },
+    undefined,
+    emailBindings,
+  );
+  expect(stealth.status).toBe(200);
+  expect(await stealth.json()).toEqual({ success: true });
+  const stealthReset = await request(
+    "/email-otp/send-verification-otp",
+    { email: "outsider@example.com", type: "forget-password" },
+    undefined,
+    emailBindings,
+  );
+  expect(stealthReset.status).toBe(200);
+  expect(await stealthReset.json()).toEqual({ success: true });
+  // 验证码登录同样拒绝未受邀邮箱。
+  expect(
+    (
+      await request(
+        "/sign-in/email-otp",
+        { email: "outsider@example.com", otp: "123456" },
+        undefined,
+        emailBindings,
+      )
+    ).status,
+  ).toBe(400);
+  expect(
+    await env.KEYORA_DB.prepare(
+      "SELECT id FROM auth_user WHERE email='outsider@example.com'",
+    ).first(),
+  ).toBeNull();
+  expect(
+    await env.KEYORA_DB.prepare(
+      "SELECT identifier FROM auth_verification WHERE identifier LIKE '%outsider@example.com%'",
+    ).first(),
+  ).toBeNull();
+  expect(network).not.toHaveBeenCalled();
+});
+it("resets login password with an email code, revokes sessions and notifies the member", async () => {
+  const root = await login();
+  const outbox = captureOutgoingEmails();
+  try {
+    const memberEmail = "reset-flow@example.com";
+    expect(
+      (await request("/admin/invite", { email: memberEmail }, root)).status,
+    ).toBe(201);
+    const memberCookie = await signInWithOtp(memberEmail, outbox);
+    expect(
+      await (await request("/get-session", undefined, memberCookie)).json(),
+    ).toEqual({
+      user: { email: memberEmail, role: "member", emailVerified: true },
+      vault: "locked",
+    });
+    // 发送 forget-password 验证码
+    const send = await request(
+      "/email-otp/send-verification-otp",
+      { email: memberEmail, type: "forget-password" },
+      undefined,
+      emailBindings,
+    );
+    expect(send.status).toBe(200);
+    const otp = await outbox.otpForEventually(memberEmail);
+    // 新密码不足 12 位直接拒绝
+    expect(
+      (
+        await request(
+          "/email-otp/reset-password",
+          { email: memberEmail, otp, newPassword: "only-8-char" },
+          undefined,
+          emailBindings,
+        )
+      ).status,
+    ).toBe(400);
+    const reset = await request(
+      "/email-otp/reset-password",
+      {
+        email: memberEmail,
+        otp,
+        newPassword: "fictional-reset-new-password",
+      },
+      undefined,
+      emailBindings,
+    );
+    expect(reset.status, await reset.clone().text()).toBe(200);
+    expect(await reset.json()).toEqual({ success: true });
+    // 重置后撤销该用户全部历史会话
+    expect(
+      await (await request("/get-session", undefined, memberCookie)).json(),
+    ).toBeNull();
+    // 新登录密码生效
+    await login(memberEmail, "fictional-reset-new-password");
+    // 异步发出 password_reset 安全提醒
+    await vi.waitFor(() => {
+      const alert = outbox.emails.find(
+        (message) =>
+          message.to === memberEmail && message.subject?.includes("已重置"),
+      );
+      expect(alert).toBeTruthy();
+    });
+  } finally {
+    outbox.restore();
+  }
+});
+it("verifies the signed-in account email and throttles per-mailbox OTP requests", async () => {
+  const root = await login();
+  const outbox = captureOutgoingEmails();
+  try {
+    expect(
+      await (await request("/get-session", undefined, root)).json(),
+    ).toEqual({
+      user: { email, role: "superadmin", emailVerified: false },
+      vault: "locked",
+    });
+    const send = await request(
+      "/email-otp/send-verification-otp",
+      { email, type: "email-verification" },
+      root,
+      emailBindings,
+    );
+    expect(send.status).toBe(200);
+    const otp = await outbox.otpForEventually(email);
+    const verified = await request(
+      "/email-otp/verify-email",
+      { otp },
+      root,
+      emailBindings,
+    );
+    expect(verified.status, await verified.clone().text()).toBe(200);
+    expect(
+      await (await request("/get-session", undefined, root)).json(),
+    ).toEqual({
+      user: { email, role: "superadmin", emailVerified: true },
+      vault: "locked",
+    });
+    // 同邮箱同类型 60 秒冷却：第二次发送 429
+    const second = await request(
+      "/email-otp/send-verification-otp",
+      { email, type: "email-verification" },
+      root,
+      emailBindings,
+    );
+    expect(second.status).toBe(429);
+  } finally {
+    outbox.restore();
+  }
+});
+it("resends invitation emails for active invited accounts only", async () => {
+  const root = await login();
+  const outbox = captureOutgoingEmails();
+  try {
+    const memberEmail = "resend-flow@example.com";
+    const invited = await request(
+      "/admin/invite",
+      { email: memberEmail },
+      root,
+    );
+    expect(invited.status).toBe(201);
+    const invitedBody = await invited.json<{
+      email: string;
+      emailSent: boolean;
+      emailError?: string;
+    }>();
+    expect(invitedBody.emailSent).toBe(false);
+    expect(invitedBody.emailError).toBe("邮件服务暂未配置");
+    // member 无权重发
+    const memberCookie = await signInWithOtp(memberEmail, outbox);
+    expect(
+      (
+        await request(
+          "/admin/invite/resend",
+          { email: memberEmail },
+          memberCookie,
+        )
+      ).status,
+    ).toBe(403);
+    // superadmin 重发成功（配置邮件服务）
+    const resent = await request(
+      "/admin/invite/resend",
+      { email: memberEmail },
+      root,
+      emailBindings,
+    );
+    expect(resent.status, await resent.clone().text()).toBe(200);
+    expect(await resent.json()).toEqual({
+      email: memberEmail,
+      emailSent: true,
+    });
+    // 60 秒内同邮箱只能重发一次
+    expect(
+      (
+        await request(
+          "/admin/invite/resend",
+          { email: memberEmail },
+          root,
+          emailBindings,
+        )
+      ).status,
+    ).toBe(429);
+    // 未受邀邮箱返回 404
+    expect(
+      (
+        await request(
+          "/admin/invite/resend",
+          { email: "never-invited@example.com" },
+          root,
+          emailBindings,
+        )
+      ).status,
+    ).toBe(404);
+  } finally {
+    outbox.restore();
+  }
 });
 it("rejects a disabled invitation and immediately invalidates its existing session", async () => {
   const cookie = await login();
@@ -259,12 +530,19 @@ it("does not overwrite an existing user's password during a duplicate invitation
     { email: "member@example.com" },
     root,
   );
-  const created = await first.json<{ initialPassword: string }>();
+  expect(first.status).toBe(201);
+  const before = await env.KEYORA_DB.prepare(
+    "SELECT password FROM auth_account WHERE userId=(SELECT id FROM auth_user WHERE email='member@example.com')",
+  ).first<{ password: string }>();
+  expect(before?.password).toBeTruthy();
   expect(
     (await request("/admin/invite", { email: "member@example.com" }, root))
       .status,
   ).toBe(409);
-  await login("member@example.com", created.initialPassword);
+  const after = await env.KEYORA_DB.prepare(
+    "SELECT password FROM auth_account WHERE userId=(SELECT id FROM auth_user WHERE email='member@example.com')",
+  ).first<{ password: string }>();
+  expect(after?.password).toBe(before?.password);
 });
 it("rolls back every provisioning row when the last write fails", async () => {
   const root = await login();

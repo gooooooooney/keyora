@@ -1491,6 +1491,51 @@ kbd {
 .vault-recheck {
   margin-top: 16px;
 }
+.vault-biometric-entry {
+  display: flex;
+  flex-direction: column;
+}
+.vault-biometric-button {
+  min-height: 40px;
+}
+.vault-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 18px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.vault-divider::before,
+.vault-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.vault-biometric-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px 20px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.vault-biometric-banner-copy h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.vault-biometric-banner-copy p {
+  font-size: 13px;
+  color: var(--muted-foreground);
+  line-height: 1.6;
+  margin: 0;
+}
 .vault-workspace {
   display: grid;
   grid-template-columns: 205px minmax(0, 1fr);

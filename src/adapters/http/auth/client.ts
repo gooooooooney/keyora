@@ -1,7 +1,9 @@
+import type { OtpPurpose } from "../../../contracts/auth";
 import {
   accountSessionSchema,
   invitationResultSchema,
   mobileAuthResultSchema,
+  resendInviteResultSchema,
 } from "../../../contracts/auth";
 
 export type AuthTransportOptions = {
@@ -15,6 +17,34 @@ export type AuthTransport = ReturnType<typeof createAuthTransport>;
 
 function normalizeBaseUrl(baseUrl: string): string {
   return baseUrl.replace(/\/+$/, "");
+}
+
+const STATUS_FALLBACKS: Record<number, string> = {
+  400: "请求未完成，请检查输入信息。",
+  401: "登录状态已失效，请重新登录。",
+  403: "没有执行该操作的权限。",
+  404: "请求的接口不存在。",
+  409: "该邮箱已有账户，请勿重复邀请。",
+  413: "请求内容过大。",
+  429: "操作过于频繁，请稍后重试。",
+  503: "登录服务暂不可用，请稍后重试。",
+};
+
+async function readServerErrorMessage(
+  response: Response,
+): Promise<string | null> {
+  try {
+    const data: unknown = await response.json();
+    if (data && typeof data === "object") {
+      const message = (data as { error?: { message?: unknown } }).error
+        ?.message;
+      if (typeof message === "string" && message.trim().length > 0)
+        return message;
+    }
+  } catch {
+    // 响应体不是 JSON 或无法解析时回退到状态码文案。
+  }
+  return null;
 }
 
 export function createAuthTransport(options: AuthTransportOptions = {}) {
@@ -45,16 +75,14 @@ export function createAuthTransport(options: AuthTransportOptions = {}) {
       headers: await headers({ "Content-Type": "application/json" }),
       body: JSON.stringify(body),
     });
-    if (!response.ok)
+    if (!response.ok) {
+      const serverMessage = await readServerErrorMessage(response);
       throw new Error(
-        response.status === 429
-          ? "操作过于频繁，请稍后重试。"
-          : response.status === 409
-            ? "该邮箱已有账户，请勿重复邀请。"
-            : response.status === 503
-              ? "登录服务暂不可用，请稍后重试。"
-              : "请求未完成，请检查密码或账户权限。",
+        serverMessage ??
+          STATUS_FALLBACKS[response.status] ??
+          "请求未完成，请检查密码或账户权限。",
       );
+    }
     return response;
   }
 
@@ -85,6 +113,38 @@ export function createAuthTransport(options: AuthTransportOptions = {}) {
     );
   }
 
+  async function resendInvitation(email: string) {
+    return resendInviteResultSchema.parse(
+      await (await authenticate("admin/invite/resend", { email })).json(),
+    );
+  }
+
+  async function sendVerificationOtp(email: string, type: OtpPurpose) {
+    await authenticate("email-otp/send-verification-otp", { email, type });
+  }
+
+  async function signInWithOtp(email: string, otp: string) {
+    const response = await authenticate("sign-in/email-otp", { email, otp });
+    return mobileAuthResultSchema.parse(await response.json());
+  }
+
+  async function resetPasswordWithOtp(
+    email: string,
+    otp: string,
+    newPassword: string,
+  ) {
+    await authenticate("email-otp/reset-password", {
+      email,
+      otp,
+      newPassword,
+    });
+  }
+
+  async function verifyEmailWithOtp(otp: string) {
+    const response = await authenticate("email-otp/verify-email", { otp });
+    return mobileAuthResultSchema.parse(await response.json());
+  }
+
   return {
     getAccountSession,
     authenticate,
@@ -93,6 +153,11 @@ export function createAuthTransport(options: AuthTransportOptions = {}) {
     revokeSessions,
     changePassword,
     inviteAccount,
+    resendInvitation,
+    sendVerificationOtp,
+    signInWithOtp,
+    resetPasswordWithOtp,
+    verifyEmailWithOtp,
   };
 }
 
@@ -101,3 +166,8 @@ const defaultAuthTransport = createAuthTransport();
 export const getAccountSession = defaultAuthTransport.getAccountSession;
 export const authenticate = defaultAuthTransport.authenticate;
 export const inviteAccount = defaultAuthTransport.inviteAccount;
+export const resendInvitation = defaultAuthTransport.resendInvitation;
+export const sendVerificationOtp = defaultAuthTransport.sendVerificationOtp;
+export const signInWithOtp = defaultAuthTransport.signInWithOtp;
+export const resetPasswordWithOtp = defaultAuthTransport.resetPasswordWithOtp;
+export const verifyEmailWithOtp = defaultAuthTransport.verifyEmailWithOtp;

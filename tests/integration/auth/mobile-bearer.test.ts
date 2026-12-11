@@ -142,7 +142,7 @@ it("issues a signed bearer token for mobile sign-in without exposing tokens to w
   );
   expect(sessionResponse.status).toBe(200);
   expect(await sessionResponse.json()).toEqual({
-    user: { email, role: "superadmin" },
+    user: { email, role: "superadmin", emailVerified: false },
     vault: "locked",
   });
 

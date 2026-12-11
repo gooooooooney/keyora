@@ -20,6 +20,7 @@ import { objectIdSchema } from "../../../src/core/crypto/protocol";
 import { decryptObject, encryptObject } from "../../../src/core/crypto/vault";
 import { accountStatements } from "../../../src/worker/auth/provision";
 import app from "../../../src/worker/index";
+import { captureOutgoingEmails } from "../helpers/email-otp";
 import fixtures from "./fixtures/encrypted-vaults.json" with { type: "json" };
 
 const base = "https://keyora.test";
@@ -32,6 +33,11 @@ const bindings = {
   KEYORA_DB: env.KEYORA_DB,
   AUTH_SECRET: "fictional-p05-auth-signing-key-not-for-production",
   AUTH_ORIGIN: base,
+};
+/** 配置了邮件服务的绑定，用于受邀成员验证码登录。 */
+const emailBindings = {
+  ...bindings,
+  RESEND_API_KEY: "fictional-resend-api-key-for-integration-tests",
 };
 const root = "/api/v1/vault";
 let seed: Awaited<ReturnType<typeof accountStatements>>;
@@ -93,12 +99,53 @@ async function member() {
   });
   expect(response.status).toBe(201);
   const result = z
-    .object({ email: z.string(), initialPassword: z.string() })
+    .object({
+      email: z.string(),
+      emailSent: z.boolean(),
+      emailError: z.string().optional(),
+    })
     .parse(await response.json());
   return {
     email: result.email,
-    cookie: await login(result.email, result.initialPassword),
+    cookie: await signInWithOtpCookie(result.email),
   };
+}
+
+/** 通过邮箱验证码为受邀成员登录，返回 Web 会话 Cookie。 */
+async function signInWithOtpCookie(address: string) {
+  const outbox = captureOutgoingEmails();
+  try {
+    const send = await app.request(
+      `${base}/api/v1/auth/email-otp/send-verification-otp`,
+      {
+        method: "POST",
+        headers: {
+          origin: base,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ email: address, type: "sign-in" }),
+      },
+      emailBindings,
+    );
+    expect(send.status, await send.clone().text()).toBe(200);
+    const otp = await outbox.otpForEventually(address);
+    const signIn = await app.request(
+      `${base}/api/v1/auth/sign-in/email-otp`,
+      {
+        method: "POST",
+        headers: {
+          origin: base,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ email: address, otp }),
+      },
+      emailBindings,
+    );
+    expect(signIn.status, await signIn.clone().text()).toBe(200);
+    return signIn.headers.get("set-cookie")?.split(";")[0] ?? "";
+  } finally {
+    outbox.restore();
+  }
 }
 async function mutation(
   input: {

@@ -13,7 +13,8 @@
   },
   "vars": {
     "AUTH_SECRET": "fictional-p05-browser-signing-secret-not-for-deployment",
-    "AUTH_ORIGIN": "https://localhost:4175"
+    "AUTH_ORIGIN": "https://localhost:4175",
+    "RESEND_FROM": "Keyora <hello@mail.keyora.gooney.app>"
   },
   "secrets": { "required": [] },
   "d1_databases": [

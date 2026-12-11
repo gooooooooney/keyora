@@ -28,7 +28,8 @@
     }
   ],
   "vars": {
-    "AUTH_ORIGIN": "https://keyora.gooney.app"
+    "AUTH_ORIGIN": "https://keyora.gooney.app",
+    "RESEND_FROM": "Keyora <hello@mail.keyora.gooney.app>"
   },
   "triggers": {
     "crons": ["0 * * * *"]

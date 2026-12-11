@@ -1,3 +1,4 @@
+import { hashPassword } from "better-auth/crypto";
 import { invitationResultSchema } from "../../../src/contracts/auth";
 import { objectBatchSchema } from "../../../src/contracts/vault";
 import { objectIdSchema } from "../../../src/core/crypto/protocol";
@@ -657,17 +658,28 @@ test("another authenticated account cannot read, write, delete or query this vau
       data: { email: `other-${member.email}` },
     });
     expect(invited.status()).toBe(201);
+    // 邀请响应只包含邮件发送状态，不再包含任何初始密码。
     const other = invitationResultSchema.parse(await invited.json());
+    expect(other.emailSent).toBe(false);
+    expect(other.emailError).toBe("邮件服务暂未配置");
+    // 为隔离验证给该受邀账户设置已知虚构密码（与邀请邮件无关）。
+    const strangerPassword = "fictional-stranger-password-123";
+    await withDatabase(async (db) => {
+      const updated = await db
+        .prepare(
+          "UPDATE auth_account SET password=? WHERE userId=(SELECT id FROM auth_user WHERE email=?)",
+        )
+        .bind(await hashPassword(strangerPassword), other.email)
+        .run();
+      expect(updated.success).toBe(true);
+    });
     const context = await browser.newContext({
       baseURL: p05Origin,
       ignoreHTTPSErrors: true,
     });
     try {
       const stranger = await context.newPage();
-      await login(stranger, {
-        email: other.email,
-        password: other.initialPassword,
-      });
+      await login(stranger, { email: other.email, password: strangerPassword });
       expect(await snapshot(stranger)).toBeNull();
       const target = owner.objects[0];
       const command = objectBatchSchema.parse({

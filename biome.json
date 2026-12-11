@@ -11,6 +11,7 @@
       "!!pnpm-lock.yaml",
       "!!docs",
       "!!assets",
+      "!!.agents",
       "!!apps/mobile/src/crypto/argon2-wasm-source.ts"
     ]
   },
@@ -22,26 +23,35 @@
   "linter": {
     "enabled": true,
     "rules": {
-      "preset": "recommended",
-      "correctness": {
-        "noReactNativeRawText": {
-          "level": "error",
-          "options": {
-            "skip": [
-              "ThemedText",
-              "UIText",
-              "NativeTabs.Trigger.Label",
-              "NativeTabs.Trigger.Badge",
-              "Stack.Toolbar.MenuAction",
-              "Stack.Toolbar.Button",
-              "Stack.Title",
-              "Stack.Screen.Title"
-            ]
+      "preset": "recommended"
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["apps/mobile/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": {
+                "skip": [
+                  "ThemedText",
+                  "UIText",
+                  "NativeTabs.Trigger.Label",
+                  "NativeTabs.Trigger.Badge",
+                  "Stack.Toolbar.MenuAction",
+                  "Stack.Toolbar.Button",
+                  "Stack.Title",
+                  "Stack.Screen.Title"
+                ]
+              }
+            }
           }
         }
       }
     }
-  },
+  ],
   "css": {
     "parser": { "tailwindDirectives": true }
   },

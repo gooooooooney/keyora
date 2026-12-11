@@ -11,6 +11,9 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api", "/api/*"]
   },
+  "vars": {
+    "RESEND_FROM": "Keyora <hello@mail.keyora.gooney.app>"
+  },
   "d1_databases": [
     {
       "binding": "KEYORA_DB",

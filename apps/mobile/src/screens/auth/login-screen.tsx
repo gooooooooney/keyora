@@ -1,5 +1,11 @@
 import { router } from "expo-router";
-import { type ComponentRef, useEffect, useRef, useState } from "react";
+import {
+  type ComponentRef,
+  type Ref,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ActivityIndicator,
   Keyboard,
@@ -17,10 +23,18 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ActionButton } from "@/components/action-button";
 import { PressableScale } from "@/components/pressable-scale";
+import {
+  SendCodeButton,
+  useResendCooldown,
+} from "@/components/send-code-button";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
 import { testServerHealth } from "@/debug/network-log";
-import { triggerErrorHaptic, triggerSuccessHaptic } from "@/hooks/use-haptics";
+import {
+  triggerErrorHaptic,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+} from "@/hooks/use-haptics";
 import { useKeyboardOpen } from "@/hooks/use-keyboard-open";
 import { useMobileSession } from "@/session/use-mobile-session";
 import { normalizeServerUrl } from "@/storage/secure";
@@ -38,23 +52,102 @@ import appConfig from "../../../app.json";
 
 const HERO_ENTER = FadeInDown.duration(motion.base).easing(EASE_OUT);
 
+type LoginMode = "password" | "otp";
+type LoginView = LoginMode | "forgot";
+
+function SecureInputRow({
+  inputRef,
+  label,
+  value,
+  onChange,
+  placeholder,
+  contentType,
+  returnKeyType = "done",
+  onSubmit,
+}: {
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  contentType: "password" | "newPassword";
+  returnKeyType?: "done" | "go" | "next";
+  onSubmit?: () => void;
+}) {
+  const [visible, setVisible] = useState(false);
+  const isIOS = process.env.EXPO_OS === "ios";
+  return (
+    <View style={styles.inputRow}>
+      <ThemedText variant="subhead" style={styles.rowLabel}>
+        {label}
+      </ThemedText>
+      <TextInput
+        ref={inputRef}
+        value={value}
+        onChangeText={onChange}
+        placeholder={placeholder}
+        placeholderTextColor={colors.tertiaryLabel as string}
+        secureTextEntry={!visible}
+        autoCapitalize="none"
+        autoCorrect={false}
+        textContentType={isIOS ? contentType : undefined}
+        autoComplete={
+          isIOS
+            ? undefined
+            : contentType === "newPassword"
+              ? "new-password"
+              : "current-password"
+        }
+        returnKeyType={returnKeyType}
+        onSubmitEditing={() => onSubmit?.()}
+        style={[styles.rowInput, type.callout, { color: colors.label }]}
+      />
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={visible ? "隐藏密码" : "显示密码"}
+        onPress={() => setVisible((previous) => !previous)}
+        style={styles.inlineIconBtn}
+      >
+        <SymbolIcon
+          name={visible ? "eye.slash" : "eye"}
+          size={17}
+          color={colors.secondaryLabel}
+        />
+      </PressableScale>
+    </View>
+  );
+}
+
 export function LoginScreen() {
   useColorScheme();
   const insets = useSafeAreaInsets();
   const keyboardOpen = useKeyboardOpen();
   const reducedMotion = useReducedMotion();
   const { brand } = useBrandColors();
-  const { serverUrl: savedUrl, busy, busyMessage, signIn } = useMobileSession();
+  const {
+    serverUrl: savedUrl,
+    busy,
+    busyMessage,
+    signIn,
+    sendOtp,
+    signInWithOtp,
+    resetPasswordWithOtp,
+  } = useMobileSession();
 
   const defaultOrigin =
     typeof appConfig.expo?.extra?.apiOrigin === "string"
       ? appConfig.expo.extra.apiOrigin
       : "";
 
+  const [view, setView] = useState<LoginView>("password");
   const [serverUrl, setServerUrl] = useState(savedUrl || defaultOrigin);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpSending, setOtpSending] = useState(false);
+  const [resetSending, setResetSending] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [editingServer, setEditingServer] = useState(
     !savedUrl && !defaultOrigin,
   );
@@ -64,21 +157,105 @@ export function LoginScreen() {
     message: string;
   } | null>(null);
 
+  const loginCooldown = useResendCooldown();
+  const resetCooldown = useResendCooldown();
+
   const emailRef = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const otpRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const newPasswordRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (savedUrl) setServerUrl(savedUrl);
   }, [savedUrl]);
 
-  const canSubmit = Boolean(serverUrl.trim() && email.trim() && password);
   const isIOS = process.env.EXPO_OS === "ios";
+  const trimmedEmail = email.trim();
+
+  function switchView(next: LoginView) {
+    if (next === view) return;
+    triggerSelectionHaptic();
+    setView(next);
+    setOtpCode("");
+    setNewPassword("");
+    setConfirmPassword("");
+    loginCooldown.reset();
+    resetCooldown.reset();
+  }
+
+  const canSubmitPassword = Boolean(
+    serverUrl.trim() && trimmedEmail && password,
+  );
+  const canSubmitOtp = Boolean(
+    serverUrl.trim() && trimmedEmail && otpCode.length === 6,
+  );
+  const passwordMismatch =
+    confirmPassword.length > 0 && confirmPassword !== newPassword;
+  const canSubmitReset = Boolean(
+    serverUrl.trim() &&
+      trimmedEmail &&
+      otpCode.length === 6 &&
+      newPassword.length >= 12 &&
+      !passwordMismatch,
+  );
+  const canSendOtp = Boolean(trimmedEmail);
 
   async function handleSubmit() {
-    if (!canSubmit || busy) return;
+    if (!canSubmitPassword || busy) return;
     Keyboard.dismiss();
     setHealthBanner(null);
     await signIn(serverUrl, email, password);
+  }
+
+  async function handleOtpSubmit() {
+    if (!canSubmitOtp || busy) return;
+    Keyboard.dismiss();
+    setHealthBanner(null);
+    await signInWithOtp(serverUrl, trimmedEmail, otpCode);
+  }
+
+  async function handleResetSubmit() {
+    if (!canSubmitReset || busy) return;
+    Keyboard.dismiss();
+    setHealthBanner(null);
+    const ok = await resetPasswordWithOtp(
+      serverUrl,
+      trimmedEmail,
+      otpCode,
+      newPassword,
+    );
+    if (ok) {
+      triggerSuccessHaptic();
+      setPassword("");
+      setOtpCode("");
+      setNewPassword("");
+      setConfirmPassword("");
+      resetCooldown.reset();
+      setView("password");
+    } else {
+      triggerErrorHaptic();
+    }
+  }
+
+  async function handleSendOtp(purpose: "sign-in" | "forget-password") {
+    if (!canSendOtp || otpSending || resetSending) return;
+    const isReset = purpose === "forget-password";
+    if (isReset) setResetSending(true);
+    else setOtpSending(true);
+    try {
+      const ok = await sendOtp(serverUrl, trimmedEmail, purpose);
+      if (ok) {
+        if (isReset) resetCooldown.start();
+        else loginCooldown.start();
+        triggerSuccessHaptic();
+      } else {
+        triggerErrorHaptic();
+      }
+    } finally {
+      if (isReset) setResetSending(false);
+      else setOtpSending(false);
+    }
   }
 
   async function handleQuickHealthTest() {
@@ -108,6 +285,37 @@ export function LoginScreen() {
   const displayHost = serverUrl
     .replace(/^https?:\/\//i, "")
     .replace(/\/+$/, "");
+
+  const modeOptions: { value: LoginMode; label: string }[] = [
+    { value: "password", label: "密码登录" },
+    { value: "otp", label: "验证码登录" },
+  ];
+
+  const busyTitle = busy && busyMessage ? busyMessage : null;
+  const actionTitle =
+    view === "forgot"
+      ? (busyTitle ?? "重置登录密码")
+      : view === "otp"
+        ? (busyTitle ?? "使用验证码登录")
+        : (busyTitle ?? "继续登录");
+  const actionDisabled =
+    view === "forgot"
+      ? !canSubmitReset
+      : view === "otp"
+        ? !canSubmitOtp
+        : !canSubmitPassword;
+  const actionPress =
+    view === "forgot"
+      ? () => void handleResetSubmit()
+      : view === "otp"
+        ? () => void handleOtpSubmit()
+        : () => void handleSubmit();
+  const viewNote =
+    view === "forgot"
+      ? "仅重置登录密码，不会更改密码库主密码；重置成功后所有设备需重新登录。"
+      : view === "otp"
+        ? "受邀用户首次登录可直接使用邮箱验证码。"
+        : "登录后需再输入主密码在本地派生密钥，服务端始终仅保存密文。";
 
   return (
     <View
@@ -153,7 +361,7 @@ export function LoginScreen() {
             accessibilityLabel={
               editingServer ? "收起服务器设置" : "修改服务器地址"
             }
-            onPress={() => setEditingServer((prev) => !prev)}
+            onPress={() => setEditingServer((previous) => !previous)}
             style={[
               styles.topIconBtn,
               {
@@ -258,6 +466,47 @@ export function LoginScreen() {
             </View>
           ) : null}
 
+          {view !== "forgot" ? (
+            <View
+              accessibilityRole="tablist"
+              accessibilityLabel="登录方式"
+              style={[
+                styles.modeSwitch,
+                { backgroundColor: colors.systemFill },
+              ]}
+            >
+              {modeOptions.map((option) => {
+                const active = view === option.value;
+                return (
+                  <PressableScale
+                    key={option.value}
+                    accessibilityRole="button"
+                    accessibilityLabel={option.label}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => switchView(option.value)}
+                    style={[
+                      styles.modeOption,
+                      active && {
+                        backgroundColor: colors.secondaryGroupedBackground,
+                        boxShadow: shadows.card,
+                      },
+                    ]}
+                  >
+                    <ThemedText
+                      variant="subhead"
+                      style={{
+                        color: active ? colors.label : colors.secondaryLabel,
+                        fontWeight: active ? "600" : "400",
+                      }}
+                    >
+                      {option.label}
+                    </ThemedText>
+                  </PressableScale>
+                );
+              })}
+            </View>
+          ) : null}
+
           <View
             style={[
               styles.groupedForm,
@@ -318,7 +567,11 @@ export function LoginScreen() {
                 autoComplete={isIOS ? undefined : "username"}
                 returnKeyType="next"
                 submitBehavior="submit"
-                onSubmitEditing={() => passwordRef.current?.focus()}
+                onSubmitEditing={() =>
+                  view === "password"
+                    ? passwordRef.current?.focus()
+                    : otpRef.current?.focus()
+                }
                 style={[styles.rowInput, type.callout, { color: colors.label }]}
               />
             </View>
@@ -327,43 +580,146 @@ export function LoginScreen() {
               style={[styles.hairline, { backgroundColor: colors.separator }]}
             />
 
-            <View style={styles.inputRow}>
-              <ThemedText variant="subhead" style={styles.rowLabel}>
-                密码
-              </ThemedText>
-              <TextInput
-                ref={passwordRef}
+            {view === "password" ? (
+              <SecureInputRow
+                inputRef={passwordRef}
+                label="密码"
                 value={password}
-                onChangeText={setPassword}
+                onChange={setPassword}
                 placeholder="输入账户登录密码"
-                placeholderTextColor={colors.tertiaryLabel as string}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                autoCorrect={false}
-                textContentType={isIOS ? "password" : undefined}
-                autoComplete={isIOS ? undefined : "current-password"}
+                contentType="password"
                 returnKeyType="go"
-                onSubmitEditing={() => void handleSubmit()}
-                style={[styles.rowInput, type.callout, { color: colors.label }]}
+                onSubmit={() => void handleSubmit()}
               />
-              <PressableScale
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? "隐藏密码" : "显示密码"}
-                onPress={() => setShowPassword((prev) => !prev)}
-                style={styles.inlineIconBtn}
-              >
-                <SymbolIcon
-                  name={showPassword ? "eye.slash" : "eye"}
-                  size={17}
-                  color={colors.secondaryLabel}
-                />
-              </PressableScale>
-            </View>
+            ) : (
+              <>
+                <View style={styles.inputRow}>
+                  <ThemedText variant="subhead" style={styles.rowLabel}>
+                    验证码
+                  </ThemedText>
+                  <TextInput
+                    ref={otpRef}
+                    value={otpCode}
+                    onChangeText={(value) =>
+                      setOtpCode(value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    placeholder="6 位数字验证码"
+                    placeholderTextColor={colors.tertiaryLabel as string}
+                    keyboardType="number-pad"
+                    textContentType="oneTimeCode"
+                    maxLength={6}
+                    returnKeyType={view === "forgot" ? "next" : "go"}
+                    submitBehavior="submit"
+                    onSubmitEditing={() =>
+                      view === "forgot"
+                        ? newPasswordRef.current?.focus()
+                        : void handleOtpSubmit()
+                    }
+                    style={[
+                      styles.rowInput,
+                      type.callout,
+                      { color: colors.label },
+                    ]}
+                  />
+                  <SendCodeButton
+                    label={view === "forgot" ? "发送重置验证码" : "发送验证码"}
+                    sending={view === "forgot" ? resetSending : otpSending}
+                    secondsLeft={
+                      view === "forgot"
+                        ? resetCooldown.secondsLeft
+                        : loginCooldown.secondsLeft
+                    }
+                    disabled={!canSendOtp}
+                    onPress={() =>
+                      void handleSendOtp(
+                        view === "forgot" ? "forget-password" : "sign-in",
+                      )
+                    }
+                  />
+                </View>
+
+                {view === "forgot" ? (
+                  <>
+                    <View
+                      style={[
+                        styles.hairline,
+                        { backgroundColor: colors.separator },
+                      ]}
+                    />
+                    <SecureInputRow
+                      inputRef={newPasswordRef}
+                      label="新密码"
+                      value={newPassword}
+                      onChange={setNewPassword}
+                      placeholder="至少 12 个字符"
+                      contentType="newPassword"
+                      returnKeyType="next"
+                      onSubmit={() => confirmRef.current?.focus()}
+                    />
+                    <View
+                      style={[
+                        styles.hairline,
+                        { backgroundColor: colors.separator },
+                      ]}
+                    />
+                    <SecureInputRow
+                      inputRef={confirmRef}
+                      label="确认"
+                      value={confirmPassword}
+                      onChange={setConfirmPassword}
+                      placeholder="再次输入新登录密码"
+                      contentType="newPassword"
+                      returnKeyType="go"
+                      onSubmit={() => void handleResetSubmit()}
+                    />
+                  </>
+                ) : null}
+              </>
+            )}
           </View>
 
+          {view === "forgot" ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="返回登录"
+              onPress={() => switchView("password")}
+              style={styles.linkRow}
+            >
+              <ThemedText
+                variant="footnote"
+                style={{ color: colors.tint, fontWeight: "600" }}
+              >
+                返回登录
+              </ThemedText>
+            </PressableScale>
+          ) : (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="忘记登录密码"
+              onPress={() => switchView("forgot")}
+              style={styles.linkRow}
+            >
+              <ThemedText
+                variant="footnote"
+                style={{ color: colors.tint, fontWeight: "600" }}
+              >
+                忘记登录密码？
+              </ThemedText>
+            </PressableScale>
+          )}
+
           <ThemedText variant="footnote" style={styles.footnote}>
-            登录后需再输入主密码在本地派生密钥，服务端始终仅保存密文。
+            {viewNote}
           </ThemedText>
+          {view === "forgot" && passwordMismatch ? (
+            <ThemedText
+              variant="footnote"
+              accessibilityRole="alert"
+              style={[styles.footnote, { color: colors.destructive }]}
+            >
+              两次输入的新密码不一致。
+            </ThemedText>
+          ) : null}
         </ScrollView>
 
         <View
@@ -379,11 +735,11 @@ export function LoginScreen() {
           ]}
         >
           <ActionButton
-            title={busy && busyMessage ? busyMessage : "继续登录"}
-            icon="lock.open.fill"
+            title={actionTitle}
+            icon={view === "forgot" ? "key.fill" : "lock.open.fill"}
             loading={busy}
-            disabled={!canSubmit}
-            onPress={() => void handleSubmit()}
+            disabled={actionDisabled}
+            onPress={actionPress}
           />
         </View>
       </KeyboardAvoidingView>
@@ -465,6 +821,19 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderCurve: "continuous",
   },
+  modeSwitch: {
+    flexDirection: "row",
+    padding: 2,
+    borderRadius: radius.full,
+    gap: 2,
+  },
+  modeOption: {
+    flex: 1,
+    minHeight: 34,
+    borderRadius: radius.full,
+    alignItems: "center",
+    justifyContent: "center",
+  },
   groupedForm: {
     borderRadius: radius.lg,
     borderCurve: "continuous",
@@ -492,6 +861,10 @@ const styles = StyleSheet.create({
     height: 32,
     alignItems: "center",
     justifyContent: "center",
+  },
+  linkRow: {
+    alignItems: "center",
+    paddingVertical: spacing.xs,
   },
   hairline: {
     height: StyleSheet.hairlineWidth,
