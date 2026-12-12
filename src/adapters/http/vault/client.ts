@@ -53,14 +53,18 @@ export function createVaultTransport(
   const baseUrl = (options.baseUrl ?? "").replace(/\/+$/, "");
   const credentials = options.credentials ?? "same-origin";
 
-  async function read(
+  async function readOnce(
     path: string,
     body?: object,
     method = body ? "POST" : "GET",
     base = "/api/v1/vault",
   ) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 15000);
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 15000);
     try {
       const extraHeaders = options.getHeaders ? await options.getHeaders() : {};
       const response = await request(`${baseUrl}${base}${path}`, {
@@ -106,14 +110,36 @@ export function createVaultTransport(
       );
     } catch (error) {
       if (error instanceof VaultHttpError) throw error;
-      throw new VaultHttpError(
-        body ? "unknown" : "unavailable",
-        body
-          ? "连接中断，保存结果尚未确认。请检查结果或重试原请求。"
-          : "连接中断，请联网后重新读取密码库。",
+      throw Object.assign(
+        new VaultHttpError(
+          body ? "unknown" : "unavailable",
+          body
+            ? "连接中断，保存结果尚未确认。请检查结果或重试原请求。"
+            : "连接中断，请联网后重新读取密码库。",
+        ),
+        { retryable: !timedOut && method === "GET" && !body },
       );
     } finally {
       clearTimeout(timer);
+    }
+  }
+
+  async function read(
+    path: string,
+    body?: object,
+    method = body ? "POST" : "GET",
+    base = "/api/v1/vault",
+  ) {
+    try {
+      return await readOnce(path, body, method, base);
+    } catch (error) {
+      if (
+        error instanceof VaultHttpError &&
+        (error as VaultHttpError & { retryable?: boolean }).retryable
+      ) {
+        return await readOnce(path, body, method, base);
+      }
+      throw error;
     }
   }
   return {

@@ -300,4 +300,17 @@ it("enforces origin and cookie CSRF guards even when mobile headers or bearer to
   expect(
     await (await mobileAuthRequest("/get-session", undefined, token)).json(),
   ).toBeNull();
+
+  // Wrong password returns a clear credential message rather than a permissions error
+  const wrongPassword = await mobileAuthRequest("/sign-in/email", {
+    email,
+    password: "wrong-password-123",
+  });
+  expect(wrongPassword.status).toBe(401);
+  expect(await wrongPassword.json()).toEqual({
+    error: {
+      code: "AUTH_401",
+      message: "邮箱或登录密码不正确，请检查后重试",
+    },
+  });
 });

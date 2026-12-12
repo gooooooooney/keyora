@@ -190,8 +190,25 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
   }
 
   /**
-   * 密码 / 验证码登录共用的收尾流程：保存令牌、读取会话、
-   * 检查密码库并检测生物识别能力。
+   * 探测密码库初始状态（absent / locked）。
+   * 会话已验证时，网络瞬断不应推翻已建立的登录态：仅在 401 expired 时上抛，
+   * 其余临时网络异常回退为 locked，由解锁页发起真正读取。
+   */
+  async function inspectVaultSafely(): Promise<VaultView> {
+    if (!vaultService) return { kind: "locked" };
+    try {
+      return await vaultService.inspect();
+    } catch (error) {
+      if (error instanceof MobileVaultError && error.code === "expired") {
+        throw error;
+      }
+      return { kind: "locked" };
+    }
+  }
+
+  /**
+   * 密码 / 验证码登录共用的收尾流程：验证会话、持久化令牌、
+   * 探测密码库并检测生物识别能力。
    */
   async function establishSession(
     normalizedUrl: string,
@@ -201,24 +218,34 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       throw new Error("服务器未返回移动端会话令牌，请确认后端已升级。");
     }
     activeToken = result.token;
+    const session = await authTransport?.getAccountSession();
+    if (!session) {
+      activeToken = null;
+      throw new Error("无法读取账户会话，请重试。");
+    }
     await Promise.all([
       saveServerUrl(normalizedUrl),
       saveSessionToken(result.token),
     ]);
-    const session = await authTransport?.getAccountSession();
-    if (!session) {
-      throw new Error("无法读取账户会话，请重试。");
+    let nextVault: VaultView;
+    let biometric: BiometricCapability;
+    let biometricEnabled: boolean;
+    try {
+      [nextVault, biometric, biometricEnabled] = await Promise.all([
+        inspectVaultSafely(),
+        detectBiometricCapability(),
+        isBiometricUnlockEnabled(),
+      ]);
+    } catch (error) {
+      await clearSessionToken();
+      activeToken = null;
+      throw error;
     }
-    const [nextVault, biometric, biometricEnabled] = await Promise.all([
-      vaultService?.inspect(),
-      detectBiometricCapability(),
-      isBiometricUnlockEnabled(),
-    ]);
     set({
       phase: "signed-in",
       serverUrl: normalizedUrl,
       account: session,
-      vault: nextVault ?? { kind: "locked" },
+      vault: nextVault,
       biometric,
       biometricEnabled: biometric.available && biometricEnabled,
       busy: false,
@@ -299,7 +326,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           });
           return;
         }
-        const nextVault = (await vaultService?.inspect()) ?? { kind: "locked" };
+        const nextVault = await inspectVaultSafely();
         set({
           phase: "signed-in",
           account: session,
@@ -307,6 +334,18 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           error: null,
         });
       } catch (error) {
+        if (error instanceof MobileVaultError && error.code === "expired") {
+          await clearSessionToken();
+          await clearBiometricVaultKey();
+          activeToken = null;
+          set({
+            phase: "signed-out",
+            account: null,
+            vault: { kind: "locked" },
+            biometricEnabled: false,
+          });
+          return;
+        }
         const detail =
           error instanceof Error ? error.message : "无法连接到服务器";
         set({

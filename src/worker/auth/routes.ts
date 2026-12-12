@@ -139,10 +139,7 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         }),
       );
       if (!response.ok)
-        return fail(
-          response.status === 401 ? 401 : 400,
-          response.status === 401 ? undefined : invalidMessage,
-        );
+        return fail(response.status === 401 ? 401 : 400, invalidMessage);
       const outputHeaders = new Headers(response.headers);
       const authToken = outputHeaders.get("set-auth-token");
       outputHeaders.delete("content-length");
@@ -177,12 +174,12 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
     }
     if (path === "/sign-in/email") {
       const parsed = loginSchema.safeParse(body);
-      if (!parsed.success) return fail(400);
+      if (!parsed.success) return fail(400, "请输入有效的邮箱和登录密码");
       if (
         !(await permit(c.env.KEYORA_DB, `login:${parsed.data.email}`, 10, 300))
       )
         return fail(429);
-      return forward(parsed.data);
+      return forward(parsed.data, "邮箱或登录密码不正确，请检查后重试");
     }
     if (path === "/email-otp/send-verification-otp") {
       const parsed = sendOtpSchema.safeParse(body);

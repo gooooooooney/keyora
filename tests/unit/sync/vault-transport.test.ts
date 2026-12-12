@@ -46,3 +46,25 @@ it("distinguishes a missing receipt from failed reads and revoked authentication
     ).snapshot(),
   ).rejects.toMatchObject({ kind: "expired" });
 });
+it("retries idempotent GET snapshot once on transient network drops without retrying writes", async () => {
+  let readAttempts = 0;
+  const result = await createVaultTransport(async () => {
+    readAttempts += 1;
+    if (readAttempts === 1) throw new TypeError("connection reset");
+    return new Response("null", {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  }).snapshot();
+  expect(result).toBeNull();
+  expect(readAttempts).toBe(2);
+
+  let writeAttempts = 0;
+  await expect(
+    createVaultTransport(async () => {
+      writeAttempts += 1;
+      throw new TypeError("connection reset");
+    }).create(createVaultSchema.parse(fixture.command)),
+  ).rejects.toMatchObject({ kind: "unknown" });
+  expect(writeAttempts).toBe(1);
+});
