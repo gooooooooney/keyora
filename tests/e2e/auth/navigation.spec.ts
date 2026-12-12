@@ -94,8 +94,8 @@ test("member direct navigation cannot open user management", async ({
     }),
   );
   await page.goto("/admin/users");
-  await expect(page).toHaveURL(/\/vault$/);
-  await expect(page.getByRole("link", { name: "用户管理" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "页面不存在" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "用户管理" })).toHaveCount(0);
   await expect(page.getByLabel("受邀用户邮箱")).toHaveCount(0);
 });
 
@@ -136,7 +136,7 @@ test("auto lock minutes persist and appear in the vault toolbar", async ({
   await expect(minutes).toHaveValue("30");
 });
 
-test("account security and user management center their cards within the viewport", async ({
+test("account security and the user workbench fit within the viewport", async ({
   page,
 }, info) => {
   await page.route("**/api/v1/auth/get-session", (route) =>
@@ -147,16 +147,28 @@ test("account security and user management center their cards within the viewpor
       },
     }),
   );
-  for (const { path, heading } of [
-    { path: "/account/security", heading: "账户安全" },
-    { path: "/admin/users", heading: "用户管理" },
+  await page.route("**/api/v1/admin/users", (route) =>
+    route.fulfill({ json: { users: [] } }),
+  );
+  for (const { path, heading, surface } of [
+    {
+      path: "/account/security",
+      heading: "账户安全",
+      surface: '[data-slot="card"]',
+    },
+    {
+      path: "/admin/users",
+      heading: "受邀用户",
+      surface: '[data-slot="table-container"]',
+    },
   ]) {
     await page.goto(path);
     const section = page.getByRole("region", { name: heading });
     await expect(section).toBeVisible();
-    const card = section.locator('[data-slot="card"]').first();
-    const bounds = await card.boundingBox();
-    if (!bounds) throw new Error("Expected a visible management card");
+    const panel = section.locator(surface).first();
+    await expect(panel).toBeVisible();
+    const bounds = await panel.boundingBox();
+    if (!bounds) throw new Error("Expected a visible management panel");
     const viewportWidth = await page.evaluate(
       () => document.documentElement.clientWidth,
     );

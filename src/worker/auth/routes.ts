@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
+import type { AdminLogCategory, AdminLogLevel } from "../../contracts/admin";
 import {
   inviteSchema,
   loginSchema,
@@ -10,6 +11,7 @@ import {
   signInOtpSchema,
   verifyEmailOtpSchema,
 } from "../../contracts/auth";
+import { scheduleAdminLog } from "../admin/logger";
 import {
   backgroundContext,
   EmailDeliveryError,
@@ -111,6 +113,35 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
   )
     return fail(403);
   const mobileClient = isMobileClientRequest(c.req.raw.headers);
+  const source = c.req.header("cf-connecting-ip") ?? "local";
+  let actor: { accountId: string; email: string } | null = null;
+  /**
+   * 审计日志：仅记录事件、邮箱等元信息，严禁记录密码、OTP、会话 Token
+   * 或任何请求体敏感字段；写入失败由 writeAdminLog 静默兜底。
+   */
+  function auditLog(input: {
+    category?: AdminLogCategory;
+    level?: AdminLogLevel;
+    event: string;
+    message: string;
+    targetEmail?: string | null;
+    detail?: unknown;
+  }) {
+    scheduleAdminLog(backgroundContext(c), c.env.KEYORA_DB, {
+      category: input.category ?? "auth",
+      level: input.level ?? "info",
+      event: input.event,
+      message: input.message,
+      method: c.req.method,
+      path: `/api/v1/auth${path}`,
+      actorUserId: actor?.accountId ?? null,
+      actorEmail: actor?.email ?? null,
+      targetEmail: input.targetEmail ?? null,
+      ip: source,
+      userAgent: c.req.header("user-agent")?.slice(0, 200) ?? null,
+      detail: input.detail,
+    });
+  }
   try {
     let body: unknown = {};
     if (c.req.method === "POST") {
@@ -120,12 +151,18 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         return fail(400);
       }
     }
-    const source = c.req.header("cf-connecting-ip") ?? "local";
     if (
       c.req.method === "POST" &&
       !(await permit(c.env.KEYORA_DB, `ip:${source}:${path}`, 30, 600))
-    )
+    ) {
+      auditLog({
+        level: "warn",
+        event: "rate_limited",
+        message: "IP 触发接口限流",
+        detail: { scope: "ip", path },
+      });
       return fail(429);
+    }
     const { createAuth } = await import("./service");
     const auth = createAuth(c.env);
     async function forward(data: object, invalidMessage?: string) {
@@ -177,16 +214,43 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
       if (!parsed.success) return fail(400, "请输入有效的邮箱和登录密码");
       if (
         !(await permit(c.env.KEYORA_DB, `login:${parsed.data.email}`, 10, 300))
-      )
+      ) {
+        auditLog({
+          level: "warn",
+          event: "rate_limited",
+          message: "登录触发限流",
+          targetEmail: parsed.data.email,
+          detail: { scope: "login" },
+        });
         return fail(429);
-      return forward(parsed.data, "邮箱或登录密码不正确，请检查后重试");
+      }
+      const response = await forward(
+        parsed.data,
+        "邮箱或登录密码不正确，请检查后重试",
+      );
+      if (response.ok)
+        auditLog({
+          event: "sign_in_password",
+          message: "密码登录成功",
+          targetEmail: parsed.data.email,
+          detail: { clientKind: mobileClient ? "mobile" : "web" },
+        });
+      return response;
     }
     if (path === "/email-otp/send-verification-otp") {
       const parsed = sendOtpSchema.safeParse(body);
       if (!parsed.success) return fail(400);
       if (!c.env.RESEND_API_KEY?.trim()) return emailUnavailable();
-      if (!(await permit(c.env.KEYORA_DB, `otp-ip:${source}`, 20, 600)))
+      if (!(await permit(c.env.KEYORA_DB, `otp-ip:${source}`, 20, 600))) {
+        auditLog({
+          level: "warn",
+          event: "rate_limited",
+          message: "验证码发送触发 IP 限流",
+          targetEmail: parsed.data.email,
+          detail: { scope: "otp-ip" },
+        });
         return fail(429);
+      }
       let verifiedAccountEmail = false;
       if (parsed.data.type === "email-verification") {
         const account = await readAccountIdentity({
@@ -197,6 +261,7 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         if (!account) return fail(401);
         if (parsed.data.email !== account.email) return fail(403);
         verifiedAccountEmail = account.emailVerified;
+        actor = { accountId: account.accountId, email: account.email };
       }
       // 先执行单邮箱限频再校验账户是否存在，避免通过 200/429 差异探测已注册邮箱。
       if (
@@ -206,8 +271,16 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
           1,
           60,
         ))
-      )
+      ) {
+        auditLog({
+          level: "warn",
+          event: "rate_limited",
+          message: "验证码发送冷却中",
+          targetEmail: parsed.data.email,
+          detail: { scope: "otp-cooldown" },
+        });
         return fail(429, "发送过于频繁，请 60 秒后再试");
+      }
       if (
         !(await permit(
           c.env.KEYORA_DB,
@@ -215,14 +288,29 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
           8,
           3600,
         ))
-      )
+      ) {
+        auditLog({
+          level: "warn",
+          event: "rate_limited",
+          message: "验证码请求次数达到小时上限",
+          targetEmail: parsed.data.email,
+          detail: { scope: "otp-hour" },
+        });
         return fail(429, "验证码请求次数已达上限，请稍后再试");
+      }
       if (verifiedAccountEmail) return c.json({ success: true });
       if (
         parsed.data.type !== "email-verification" &&
         !(await activeAccountRow(c.env.KEYORA_DB, parsed.data.email))
       )
         return c.json({ success: true });
+      auditLog({
+        category: "email",
+        event: "otp_email_requested",
+        message: "验证码邮件发送已受理",
+        targetEmail: parsed.data.email,
+        detail: { purpose: parsed.data.type },
+      });
       return forward(parsed.data);
     }
     if (path === "/sign-in/email-otp") {
@@ -230,11 +318,30 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
       if (!parsed.success) return fail(400, "请输入有效的邮箱和 6 位验证码");
       if (
         !(await permit(c.env.KEYORA_DB, `login:${parsed.data.email}`, 10, 300))
-      )
+      ) {
+        auditLog({
+          level: "warn",
+          event: "rate_limited",
+          message: "验证码登录触发限流",
+          targetEmail: parsed.data.email,
+          detail: { scope: "login" },
+        });
         return fail(429);
+      }
       if (!(await activeAccountRow(c.env.KEYORA_DB, parsed.data.email)))
         return fail(400, "验证码无效或已过期，请重新获取");
-      return forward(parsed.data, "验证码无效或已过期，请重新获取");
+      const response = await forward(
+        parsed.data,
+        "验证码无效或已过期，请重新获取",
+      );
+      if (response.ok)
+        auditLog({
+          event: "sign_in_otp",
+          message: "验证码登录成功",
+          targetEmail: parsed.data.email,
+          detail: { clientKind: mobileClient ? "mobile" : "web" },
+        });
+      return response;
     }
     if (path === "/email-otp/reset-password") {
       const parsed = resetPasswordOtpSchema.safeParse(body);
@@ -242,8 +349,16 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         return fail(400, "请检查邮箱、6 位验证码及新密码（至少 12 位）");
       if (
         !(await permit(c.env.KEYORA_DB, `reset:${parsed.data.email}`, 10, 300))
-      )
+      ) {
+        auditLog({
+          level: "warn",
+          event: "rate_limited",
+          message: "重置密码触发限流",
+          targetEmail: parsed.data.email,
+          detail: { scope: "reset" },
+        });
         return fail(429);
+      }
       const target = await activeAccountRow(c.env.KEYORA_DB, parsed.data.email);
       if (!target) return fail(400, "验证码无效或已过期，请重新获取");
       const response = await forward(
@@ -258,6 +373,11 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         await c.env.KEYORA_DB.prepare("DELETE FROM auth_session WHERE userId=?")
           .bind(target.id)
           .run();
+        auditLog({
+          event: "password_reset",
+          message: "通过邮箱验证码重置密码成功，已踢出全部会话",
+          targetEmail: parsed.data.email,
+        });
         scheduleBackground(backgroundContext(c), () =>
           sendSecurityAlertEmail(c.env, {
             to: parsed.data.email,
@@ -276,6 +396,7 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
       headers: c.req.raw.headers,
     });
     if (!account) return path === "/get-session" ? c.json(null) : fail(401);
+    actor = { accountId: account.accountId, email: account.email };
     if (path === "/get-session")
       return c.json({
         user: {
@@ -292,21 +413,42 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         ...parsed.data,
         revokeOtherSessions: true,
       });
-      if (response.ok) notifySecurity("password_changed", account.email);
+      if (response.ok) {
+        auditLog({
+          event: "password_changed",
+          message: "登录密码修改成功，已退出其他设备",
+          targetEmail: account.email,
+        });
+        notifySecurity("password_changed", account.email);
+      }
       return response;
     }
     if (path === "/revoke-sessions") {
       const response = await forward({});
-      if (response.ok) notifySecurity("sessions_revoked", account.email);
+      if (response.ok) {
+        auditLog({
+          event: "sessions_revoked",
+          message: "用户退出了所有设备",
+          targetEmail: account.email,
+        });
+        notifySecurity("sessions_revoked", account.email);
+      }
       return response;
     }
     if (path === "/email-otp/verify-email") {
       const parsed = verifyEmailOtpSchema.safeParse(body);
       if (!parsed.success) return fail(400, "请输入 6 位数字验证码");
-      return forward(
+      const response = await forward(
         { email: account.email, otp: parsed.data.otp },
         "验证码无效或已过期，请重新获取",
       );
+      if (response.ok)
+        auditLog({
+          event: "email_verified",
+          message: "邮箱验证完成",
+          targetEmail: account.email,
+        });
+      return response;
     }
     if (path === "/admin/invite") {
       if (account.role !== "superadmin") return fail(403);
@@ -319,8 +461,17 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
           30,
           3600,
         ))
-      )
+      ) {
+        auditLog({
+          category: "admin",
+          level: "warn",
+          event: "rate_limited",
+          message: "邀请创建触发限流",
+          targetEmail: parsed.data.email,
+          detail: { scope: "invite" },
+        });
         return fail(429);
+      }
       const { provisionAccount, generateInitialPassword } = await import(
         "./provision"
       );
@@ -343,14 +494,45 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
           )
             .bind(parsed.data.email)
             .first()
-        )
+        ) {
+          auditLog({
+            category: "admin",
+            level: "warn",
+            event: "invite_conflict",
+            message: "邀请的邮箱已有账户",
+            targetEmail: parsed.data.email,
+          });
           return fail(409);
+        }
         return fail(503);
       }
       const invitation = await sendInvitationEmail(c.env, {
         to: parsed.data.email,
         appOrigin: c.env.AUTH_ORIGIN,
         inviterEmail: account.email,
+      });
+      auditLog({
+        category: "admin",
+        event: "user_invited",
+        message: invitation.ok
+          ? "已创建账户并发送邀请邮件"
+          : "已创建账户，邀请邮件发送失败",
+        targetEmail: parsed.data.email,
+        detail: {
+          emailSent: invitation.ok,
+          emailError: invitation.error ?? null,
+        },
+      });
+      auditLog({
+        category: "email",
+        level: invitation.ok ? "info" : "error",
+        event: "invitation_email",
+        message: invitation.ok ? "邀请邮件发送成功" : "邀请邮件发送失败",
+        targetEmail: parsed.data.email,
+        detail: {
+          emailSent: invitation.ok,
+          emailError: invitation.error ?? null,
+        },
       });
       return invitation.ok
         ? c.json({ email: parsed.data.email, emailSent: true }, 201)
@@ -374,8 +556,17 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
           30,
           3600,
         ))
-      )
+      ) {
+        auditLog({
+          category: "admin",
+          level: "warn",
+          event: "rate_limited",
+          message: "重发邀请触发限流",
+          targetEmail: parsed.data.email,
+          detail: { scope: "invite-resend" },
+        });
         return fail(429);
+      }
       if (
         !(await permit(
           c.env.KEYORA_DB,
@@ -383,8 +574,16 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
           1,
           60,
         ))
-      )
+      ) {
+        auditLog({
+          level: "warn",
+          event: "rate_limited",
+          message: "重发邀请冷却中",
+          targetEmail: parsed.data.email,
+          detail: { scope: "invite-resend-cooldown" },
+        });
         return fail(429);
+      }
       if (!(await activeAccountRow(c.env.KEYORA_DB, parsed.data.email)))
         return fail(404);
       const invitation = await sendInvitationEmail(c.env, {
@@ -392,6 +591,27 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
         appOrigin: c.env.AUTH_ORIGIN,
         inviterEmail: account.email,
         idempotencyEvent: `invitation-resend/${Date.now()}`,
+      });
+      auditLog({
+        category: "admin",
+        event: "invitation_resent",
+        message: invitation.ok ? "已重新发送邀请邮件" : "重新发送邀请邮件失败",
+        targetEmail: parsed.data.email,
+        detail: {
+          emailSent: invitation.ok,
+          emailError: invitation.error ?? null,
+        },
+      });
+      auditLog({
+        category: "email",
+        level: invitation.ok ? "info" : "error",
+        event: "invitation_email",
+        message: invitation.ok ? "邀请邮件重发成功" : "邀请邮件重发失败",
+        targetEmail: parsed.data.email,
+        detail: {
+          emailSent: invitation.ok,
+          emailError: invitation.error ?? null,
+        },
       });
       return invitation.ok
         ? c.json({ email: parsed.data.email, emailSent: true })
@@ -403,7 +623,15 @@ authRoutes.all("/api/v1/auth/*", async (c) => {
     }
     return forward({});
   } catch (error) {
-    if (error instanceof EmailDeliveryError) return fail(503, error.message);
+    if (error instanceof EmailDeliveryError) {
+      auditLog({
+        category: "email",
+        level: "error",
+        event: "email_delivery_failed",
+        message: error.message,
+      });
+      return fail(503, error.message);
+    }
     return fail(503);
   }
 });

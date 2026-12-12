@@ -61,7 +61,38 @@ test("superadmin invites a member, changes their password and keeps the vault lo
     if (path.endsWith("revoke-sessions")) authenticated = false;
     return route.fulfill({ json: { success: true } });
   });
-  await page.goto("/");
+  await page.route("**/api/v1/admin/overview", (route) =>
+    route.fulfill({
+      json: {
+        users: {
+          total: 1,
+          active: 1,
+          disabled: 0,
+          pendingDeletion: 0,
+          withVault: 0,
+          superadmins: 1,
+        },
+        sessions: { active: 1 },
+        vault: { totalObjects: 0, totalCiphertextBytes: 0 },
+        logs: {
+          total: 0,
+          last24hRequests: 0,
+          last24hErrors: 0,
+          last24hWarnings: 0,
+          lastCronAt: null,
+          lastCronStatus: null,
+        },
+        rateLimits: { activeCount: 0 },
+      },
+    }),
+  );
+  await page.route("**/api/v1/admin/logs?*", (route) =>
+    route.fulfill({ json: { items: [], total: 0, limit: 50, offset: 0 } }),
+  );
+  await page.route("**/api/v1/admin/users", (route) =>
+    route.fulfill({ json: { users: [] } }),
+  );
+  await page.goto("/admin");
   await page.getByLabel("邮箱", { exact: true }).fill("admin@example.com");
   await page.getByLabel("登录密码", { exact: true }).fill("wrong-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
@@ -72,6 +103,11 @@ test("superadmin invites a member, changes their password and keeps the vault lo
   await hold();
   await page.getByLabel("登录密码", { exact: true }).fill("fictional-password");
   await page.getByRole("button", { name: "登录", exact: true }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(
+    page.getByRole("heading", { name: "管理后台", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "密码库", exact: true }).click();
   await expect(
     page.getByRole("heading", { name: "密码库已锁定" }),
   ).toBeVisible();
@@ -79,11 +115,14 @@ test("superadmin invites a member, changes their password and keeps the vault lo
   await expect(
     page.getByRole("heading", { name: "密码库已锁定" }),
   ).toBeVisible();
-  await page.getByRole("link", { name: "用户管理" }).click();
-  await page.getByLabel("受邀用户邮箱").fill("member@example.com");
-  await page.getByRole("button", { name: "发送邀请邮件" }).click();
-  await expect(page.getByRole("status")).toContainText("已创建");
-  await expect(page.getByRole("status")).toContainText(
+  await page.getByRole("link", { name: "管理后台" }).click();
+  await page.getByRole("tab", { name: "用户管理" }).click();
+  await page.getByRole("button", { name: "邀请用户" }).click();
+  const invitation = page.getByRole("dialog", { name: "邀请用户" });
+  await invitation.getByLabel("受邀用户邮箱").fill("member@example.com");
+  await invitation.getByRole("button", { name: "发送邀请邮件" }).click();
+  await expect(invitation.getByRole("alert")).toContainText("已创建");
+  await expect(invitation.getByRole("alert")).toContainText(
     "邀请邮件发送失败（邮件服务暂未配置）",
   );
   await page.screenshot({
@@ -91,10 +130,14 @@ test("superadmin invites a member, changes their password and keeps the vault lo
     fullPage: true,
   });
   await hold();
-  await page.getByRole("button", { name: "重试发送邀请邮件" }).click();
-  await expect(page.getByRole("status")).toContainText(
+  await invitation.getByRole("button", { name: "重新发送邀请邮件" }).click();
+  await expect(invitation.getByRole("status")).toContainText(
     "已向 member@example.com 重新发送邀请邮件",
   );
+  await invitation
+    .getByRole("button", { name: "关闭", exact: true })
+    .last()
+    .click();
   await page.getByRole("link", { name: "账户安全" }).click();
   await page.getByLabel("当前登录密码").fill("fictional-password");
   await page

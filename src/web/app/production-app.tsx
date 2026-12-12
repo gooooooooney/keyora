@@ -10,6 +10,7 @@ import {
 } from "react";
 import {
   createBrowserRouter,
+  matchPath,
   Navigate,
   NavLink,
   Route,
@@ -26,7 +27,6 @@ import type { AccountSession } from "../../contracts/auth";
 import { AutoLockSetting } from "../features/auth/auto-lock";
 import { BiometricUnlockSetting } from "../features/auth/biometric-setting";
 import { EmailVerificationCard } from "../features/auth/email-verification";
-import { UserInvitations } from "../features/auth/invitations";
 import { AccountLogin } from "../features/auth/login";
 import { AccountSecurity } from "../features/auth/security";
 
@@ -45,6 +45,36 @@ import { LoadingState } from "../ui/loading-state";
 const VaultSurface = lazy(async () => ({
   default: (await import("../features/vault/workspace")).VaultSurface,
 }));
+
+const AdminShell = lazy(async () => ({
+  default: (await import("../features/admin/admin-shell")).AdminShell,
+}));
+
+/** 普通用户访问 /admin 时的占位视图：不暴露管理后台的存在，也不自动跳转。 */
+function NotFoundView() {
+  return (
+    <section
+      className="management-page mx-auto flex w-full max-w-md flex-col items-center gap-3 py-16 text-center"
+      aria-labelledby="not-found-title"
+    >
+      <p
+        className="text-6xl font-semibold text-muted-foreground"
+        aria-hidden="true"
+      >
+        404
+      </p>
+      <h1 id="not-found-title" className="text-lg font-medium">
+        页面不存在
+      </h1>
+      <p className="text-sm text-muted-foreground">
+        你访问的页面不存在或已被移动。
+      </p>
+      <NavLink className="button secondary" to="/vault">
+        返回密码库
+      </NavLink>
+    </section>
+  );
+}
 
 type AccountState =
   | { kind: "checking" }
@@ -171,7 +201,9 @@ function AccountApp() {
                 setDeletionNotice(false);
                 setLoginNotice("");
                 await checkSession();
-                navigate("/vault", { replace: true });
+                if (!matchPath("/admin/*", location.pathname)) {
+                  navigate("/vault", { replace: true });
+                }
               }}
             />
           ) : (
@@ -197,6 +229,14 @@ function AccountApp() {
   const { account } = state;
   const onVault =
     location.pathname === "/vault" || location.pathname.startsWith("/vault/");
+  const isSuperadmin = account.user.role === "superadmin";
+  const adminElement = isSuperadmin ? (
+    <Suspense fallback={<LoadingState label="正在加载管理后台…" />}>
+      <AdminShell currentEmail={account.user.email} />
+    </Suspense>
+  ) : (
+    <NotFoundView />
+  );
   return (
     <div className="account-app">
       <header className="account-header">
@@ -223,7 +263,7 @@ function AccountApp() {
         <NavLink to="/vault">密码库</NavLink>
         <NavLink to="/account/security">账户安全</NavLink>
         {account.user.role === "superadmin" && (
-          <NavLink to="/admin/users">用户管理</NavLink>
+          <NavLink to="/admin">管理后台</NavLink>
         )}
       </nav>
       <main
@@ -298,16 +338,8 @@ function AccountApp() {
               </section>
             }
           />
-          <Route
-            path="/admin/users"
-            element={
-              account.user.role === "superadmin" ? (
-                <UserInvitations />
-              ) : (
-                <Navigate to="/vault" replace />
-              )
-            }
-          />
+          <Route path="/admin" element={adminElement} />
+          <Route path="/admin/*" element={adminElement} />
           <Route path="*" element={<Navigate to="/vault" replace />} />
         </Routes>
       </main>
