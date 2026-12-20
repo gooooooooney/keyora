@@ -1,0 +1,1521 @@
+{
+  "config": {
+    "argv": [
+      "/root/.nvm/versions/node/v26.13.0/bin/node",
+      "/root/.t3/projects/keyora/node_modules/.pnpm/@playwright+test@1.64.1/node_modules/@playwright/test/cli.js",
+      "test",
+      "--config",
+      "playwright.p05.config.ts",
+      "--project",
+      "chromium"
+    ],
+    "configFile": "/root/.t3/projects/keyora/playwright.p05.config.ts",
+    "rootDir": "/root/.t3/projects/keyora/tests/e2e/sync",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/root/.t3/projects/keyora/test-results/chromium",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/root/.t3/projects/keyora/tests/e2e/sync",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      },
+      {
+        "outputDir": "/root/.t3/projects/keyora/test-results/chromium",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "/root/.t3/projects/keyora/tests/e2e/sync",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/root/.t3/projects/keyora/test-results/chromium",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "chromium",
+        "testDir": "/root/.t3/projects/keyora/tests/e2e/sync",
+        "snapshotDir": "/root/.t3/projects/keyora/tests/e2e/sync",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 120000,
+        "use": {
+          "baseURL": "https://localhost:4175",
+          "ignoreHTTPSErrors": true,
+          "screenshot": "only-on-failure",
+          "video": {
+            "mode": "on",
+            "size": {
+              "width": 1280,
+              "height": 800
+            }
+          },
+          "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.8078.4 Safari/537.36",
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "screen": {
+            "width": 1920,
+            "height": 1080
+          },
+          "deviceScaleFactor": 1,
+          "isMobile": false,
+          "hasTouch": false,
+          "defaultBrowserType": "chromium",
+          "launchOptions": {
+            "args": [
+              "--ignore-certificate-errors"
+            ]
+          }
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": "chromium"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "docs/evidence/p05-completion/results-browser-chromium.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.64.1",
+    "workers": 1,
+    "webServer": {
+      "command": "pnpm exec vite preview --mode p05 --host 127.0.0.1 --port 4175",
+      "url": "https://localhost:4175/api/health",
+      "ignoreHTTPSErrors": true,
+      "reuseExistingServer": false,
+      "timeout": 60000
+    }
+  },
+  "suites": [
+    {
+      "title": "account-deletion.spec.ts",
+      "file": "account-deletion.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "account deletion revokes sessions before cleanup and retries without restoring retired data",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15393,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    },
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    },
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:35:09.252Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/account-deletion-account-d-d36f4-hout-restoring-retired-data-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b3c7116fb1a04def5939-fe99c61ccf1756524745",
+          "file": "account-deletion.spec.ts",
+          "line": 15,
+          "column": 1
+        },
+        {
+          "title": "an account with no vault can be deleted with the login password",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 3745,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:35:24.828Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/account-deletion-an-accoun-a2c48-ted-with-the-login-password-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "b3c7116fb1a04def5939-6d120e0d77178baab129",
+          "file": "account-deletion.spec.ts",
+          "line": 183,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "backup.spec.ts",
+      "file": "backup.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "backup download encrypts the saved vault with an independent passphrase",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9708,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:35:28.619Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/backup-backup-download-enc-9360b-h-an-independent-passphrase-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c3320430b2720aeba134-e4a7355d5de05026832b",
+          "file": "backup.spec.ts",
+          "line": 14,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "browser-import.spec.ts",
+      "file": "browser-import.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "imports browser CSV into the encrypted vault without replacing existing records",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12163,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:35:38.342Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/browser-import-imports-bro-d24de--replacing-existing-records-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "02e3414de16ec6c5e169-6006ea10dfa6a682c0af",
+          "file": "browser-import.spec.ts",
+          "line": 10,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "csv-export.spec.ts",
+      "file": "csv-export.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "exports plaintext CSV only after master verification and escapes formula-like cells",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8892,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:35:50.521Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/csv-export-exports-plainte-195e0--escapes-formula-like-cells-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "2936f918ae5450303e7b-76aa8e619241fbbc8ae1",
+          "file": "csv-export.spec.ts",
+          "line": 5,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "flows.spec.ts",
+      "file": "flows.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "setup requires saved recovery confirmation and stores only real ciphertext",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11211,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    },
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:35:59.452Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-setup-requires-saved-4684b-stores-only-real-ciphertext-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-2f27ea6ec5f13753f577",
+          "file": "flows.spec.ts",
+          "line": 28,
+          "column": 1
+        },
+        {
+          "title": "background sync on focus keeps the focused draft editable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4258,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:36:10.678Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-background-sync-on-f-c2fd8--the-focused-draft-editable-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-bcac97127a9bb11727fd",
+          "file": "flows.spec.ts",
+          "line": 152,
+          "column": 3
+        },
+        {
+          "title": "background sync on timer keeps the focused draft editable",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4716,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:36:14.949Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-background-sync-on-t-1441e--the-focused-draft-editable-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-fa175f8793a6107b0e1f",
+          "file": "flows.spec.ts",
+          "line": 152,
+          "column": 3
+        },
+        {
+          "title": "two devices keep the editor base through refresh and require an explicit conflict decision",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 11237,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:36:19.700Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-two-devices-keep-the-64990--explicit-conflict-decision-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-0a52ac85bee0fdef09db",
+          "file": "flows.spec.ts",
+          "line": 194,
+          "column": 1
+        },
+        {
+          "title": "a committed response loss retains one encrypted command and one server write",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9276,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    },
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:36:30.951Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-a-committed-response-1c723-ommand-and-one-server-write-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-d1d05f8171056cb97abe",
+          "file": "flows.spec.ts",
+          "line": 256,
+          "column": 1
+        },
+        {
+          "title": "offline and failed focus checks preserve a draft until lock clears it",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 8666,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:36:40.241Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-offline-and-failed-f-2e140--draft-until-lock-clears-it-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-c7b820e49ef17975409a",
+          "file": "flows.spec.ts",
+          "line": 337,
+          "column": 1
+        },
+        {
+          "title": "a delayed real decryption reply cannot reopen the vault after manual lock",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6641,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:36:48.918Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-a-delayed-real-decry-b5d1f-the-vault-after-manual-lock-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-c8058c09c917907a5a86",
+          "file": "flows.spec.ts",
+          "line": 381,
+          "column": 1
+        },
+        {
+          "title": "folders and trash restore, permanently delete and clean expired records",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12033,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:36:55.568Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-folders-and-trash-re-66beb-e-and-clean-expired-records-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-4cbacd8842e9ca4dde1a",
+          "file": "flows.spec.ts",
+          "line": 432,
+          "column": 1
+        },
+        {
+          "title": "navigation, reload, cross-tab, idle and session revocation obey locking",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 41628,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: '登录 Keyora', exact: true })\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: '登录 Keyora', exact: true }) with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: '登录 Keyora', exact: true })\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: '登录 Keyora', exact: true })\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: '登录 Keyora', exact: true }) with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: '登录 Keyora', exact: true })\u001b[22m\n\n    at /root/.t3/projects/keyora/tests/e2e/sync/flows.spec.ts:627:7",
+                    "location": {
+                      "file": "/root/.t3/projects/keyora/tests/e2e/sync/flows.spec.ts",
+                      "column": 7,
+                      "line": 627
+                    },
+                    "snippet": "  625 |     await expect(\n  626 |       device.page.getByRole(\"heading\", { name: \"登录 Keyora\", exact: true }),\n> 627 |     ).toBeVisible();\n      |       ^\n  628 |     await expect(\n  629 |       device.page.getByText(\"锁定规则账号\", { exact: true }),\n  630 |     ).toHaveCount(0);"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/root/.t3/projects/keyora/tests/e2e/sync/flows.spec.ts",
+                        "column": 7,
+                        "line": 627
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoBeVisible\u001b[2m(\u001b[22m\u001b[2m)\u001b[22m failed\n\nLocator: getByRole('heading', { name: '登录 Keyora', exact: true })\nExpected: visible\nTimeout: 20000ms\nError: element(s) not found\n\nCall log:\n\u001b[2m  - Expect \"toBeVisible\" getByRole('heading', { name: '登录 Keyora', exact: true }) with timeout 20000ms\u001b[22m\n\u001b[2m  - waiting for getByRole('heading', { name: '登录 Keyora', exact: true })\u001b[22m\n\n\n  625 |     await expect(\n  626 |       device.page.getByRole(\"heading\", { name: \"登录 Keyora\", exact: true }),\n> 627 |     ).toBeVisible();\n      |       ^\n  628 |     await expect(\n  629 |       device.page.getByText(\"锁定规则账号\", { exact: true }),\n  630 |     ).toHaveCount(0);\n    at /root/.t3/projects/keyora/tests/e2e/sync/flows.spec.ts:627:7"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2MTg5MykgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:37:07.615Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "idle-worker-scheduling",
+                      "contentType": "application/json",
+                      "body": "WwogIHsKICAgICJhdCI6IDE3OTc3NDg2Mjk3ODQsCiAgICAia2luZCI6ICJ3b3JrZXItY3JlYXRlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1EY09FSHFQRC5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2Mjk5NDksCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2MzE1MDAsCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIlBPU1QgL2FwaS92MS92YXVsdCAyMDEiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjMxNTI3LAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJHRVQgL2FwaS92MS92YXVsdCAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjMyNDk1LAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJQT1NUIC9hcGkvdjEvdmF1bHQvYmF0Y2hlcyAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjMyNTgyLAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJHRVQgL2FwaS92MS92YXVsdCAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjM1MDc3LAogICAgImtpbmQiOiAid29ya2VyLWNsb3NlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1EY09FSHFQRC5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2MzU2MjksCiAgICAia2luZCI6ICJ3b3JrZXItY3JlYXRlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1EY09FSHFQRC5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2MzU5MTYsCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2MzYzNjUsCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2Mzk0MjcsCiAgICAia2luZCI6ICJ3b3JrZXItY2xvc2VkIiwKICAgICJkZXRhaWwiOiAiaHR0cHM6Ly9sb2NhbGhvc3Q6NDE3NS9hc3NldHMvdmF1bHQud29ya2VyLURjT0VIcVBELmpzIgogIH0sCiAgewogICAgImF0IjogMTc5Nzc0ODYzOTgwMCwKICAgICJraW5kIjogIndvcmtlci1jcmVhdGVkIiwKICAgICJkZXRhaWwiOiAiaHR0cHM6Ly9sb2NhbGhvc3Q6NDE3NS9hc3NldHMvdmF1bHQud29ya2VyLURjT0VIcVBELmpzIgogIH0sCiAgewogICAgImF0IjogMTc5Nzc0ODY0MDE2MywKICAgICJraW5kIjogInJlc3BvbnNlIiwKICAgICJkZXRhaWwiOiAiR0VUIC9hcGkvdjEvdmF1bHQgMjAwIgogIH0sCiAgewogICAgImF0IjogMTc5Nzc0ODY0MTAyOCwKICAgICJraW5kIjogInJlc3BvbnNlIiwKICAgICJkZXRhaWwiOiAiR0VUIC9hcGkvdjEvdmF1bHQgMjAwIgogIH0sCiAgewogICAgImF0IjogMTc5Nzc0ODY0MTEwOSwKICAgICJraW5kIjogIndvcmtlci1jbG9zZWQiLAogICAgImRldGFpbCI6ICJodHRwczovL2xvY2FsaG9zdDo0MTc1L2Fzc2V0cy92YXVsdC53b3JrZXItRGNPRUhxUEQuanMiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjQxNzIwLAogICAgImtpbmQiOiAid29ya2VyLWNyZWF0ZWQiLAogICAgImRldGFpbCI6ICJodHRwczovL2xvY2FsaG9zdDo0MTc1L2Fzc2V0cy92YXVsdC53b3JrZXItRGNPRUhxUEQuanMiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjQyMDQwLAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJHRVQgL2FwaS92MS92YXVsdCAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjQyMjg2LAogICAgImtpbmQiOiAicmVzcG9uc2UiLAogICAgImRldGFpbCI6ICJHRVQgL2FwaS92MS92YXVsdCAyMDAiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjQzMTIwLAogICAgImtpbmQiOiAiYmVmb3JlLWlkbGUiLAogICAgImRldGFpbCI6ICJ3b3JrZXJzPTEiCiAgfSwKICB7CiAgICAiYXQiOiAxNzk3NzQ4NjQ0MTIzLAogICAgImtpbmQiOiAid29ya2VyLWNsb3NlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1EY09FSHFQRC5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2NDQ1MTcsCiAgICAia2luZCI6ICJpZGxlLWxvY2tlZCIsCiAgICAiZGV0YWlsIjogIndvcmtlcnM9MCIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2NDQ2MTUsCiAgICAia2luZCI6ICJ3b3JrZXItY3JlYXRlZCIsCiAgICAiZGV0YWlsIjogImh0dHBzOi8vbG9jYWxob3N0OjQxNzUvYXNzZXRzL3ZhdWx0Lndvcmtlci1EY09FSHFQRC5qcyIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2NDQ3ODAsCiAgICAia2luZCI6ICJyZXNwb25zZSIsCiAgICAiZGV0YWlsIjogIkdFVCAvYXBpL3YxL3ZhdWx0IDIwMCIKICB9LAogIHsKICAgICJhdCI6IDE3OTc3NDg2NDU1NjUsCiAgICAia2luZCI6ICJwb3N0LWlkbGUtdW5sb2NrZWQiLAogICAgImRldGFpbCI6ICJ3b3JrZXJzPTEiCiAgfQpd"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-chromium/test-failed-1.png"
+                    },
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-chromium/video-1.webm"
+                    },
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-chromium/video.webm"
+                    },
+                    {
+                      "name": "screenshot",
+                      "contentType": "image/png",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-chromium/test-failed-2.png"
+                    },
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-navigation-reload-cr-48c08-ion-revocation-obey-locking-chromium/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/root/.t3/projects/keyora/tests/e2e/sync/flows.spec.ts",
+                    "column": 7,
+                    "line": 627
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-087a5fcadedf9a4da0f5",
+          "file": "flows.spec.ts",
+          "line": 502,
+          "column": 1
+        },
+        {
+          "title": "another authenticated account cannot read, write, delete or query this vault",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7929,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    },
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    },
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:37:50.791Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-another-authenticate-4bc9c--delete-or-query-this-vault-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-6e1d7e91f551fc257a38",
+          "file": "flows.spec.ts",
+          "line": 636,
+          "column": 1
+        },
+        {
+          "title": "an admitted save blocks category changes until acknowledgement without stale editor resurrection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7532,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:37:58.878Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-an-admitted-save-blo-b9ce4-t-stale-editor-resurrection-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-a1fe287983e6c7f64ff1",
+          "file": "flows.spec.ts",
+          "line": 735,
+          "column": 1
+        },
+        {
+          "title": "a typed folder draft survives background sync before creation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10963,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:38:06.427Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/flows-a-typed-folder-draft-21abc-ground-sync-before-creation-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "86d6a544053f1eb9f224-e174ad1a7823269fee7d",
+          "file": "flows.spec.ts",
+          "line": 815,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "key-change.spec.ts",
+      "file": "key-change.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "recovers the vault with account reauthentication and rejects an older key revision",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19921,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:38:17.498Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/key-change-recovers-the-va-d6a36-jects-an-older-key-revision-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "9c3d8ef8ccb4e27a3f97-0df9590b268da8eee3d6",
+          "file": "key-change.spec.ts",
+          "line": 47,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "offline.spec.ts",
+      "file": "offline.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "offline unlock uses the local ciphertext cache and blocks edits until reconnect",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10348,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:38:37.438Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/offline-offline-unlock-use-4df18-locks-edits-until-reconnect-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "586fc5283fd8ec7c7982-0dfe76c98a187f72740f",
+          "file": "offline.spec.ts",
+          "line": 39,
+          "column": 1
+        },
+        {
+          "title": "cold offline start reopens the app shell and vault from local caches",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 10045,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:38:47.797Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/offline-cold-offline-start-35a44-and-vault-from-local-caches-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "586fc5283fd8ec7c7982-eadb673335aefb3a2dce",
+          "file": "offline.spec.ts",
+          "line": 88,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "p06-review.spec.ts",
+      "file": "p06-review.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "p06 review recording shows backup export success and wrong passphrase rejection",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "The P06 review recording is generated separately from functional runs.",
+                  "location": {
+                    "file": "/root/.t3/projects/keyora/tests/e2e/sync/p06-review.spec.ts",
+                    "line": 22,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 762,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:38:57.860Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "The P06 review recording is generated separately from functional runs.",
+                      "location": {
+                        "file": "/root/.t3/projects/keyora/tests/e2e/sync/p06-review.spec.ts",
+                        "line": 22,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/p06-review-p06-review-reco-9e44b--wrong-passphrase-rejection-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "52decfff1373c1cfbfeb-c5d866d29e27e38796fc",
+          "file": "p06-review.spec.ts",
+          "line": 18,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "performance.spec.ts",
+      "file": "performance.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "performance of actual save acknowledgement and second-device explicit refresh with 1000 encrypted records",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Run the dedicated performance command after functional checks and when the machine is otherwise idle.",
+                  "location": {
+                    "file": "/root/.t3/projects/keyora/tests/e2e/sync/performance.spec.ts",
+                    "line": 150,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 917,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:38:58.643Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Run the dedicated performance command after functional checks and when the machine is otherwise idle.",
+                      "location": {
+                        "file": "/root/.t3/projects/keyora/tests/e2e/sync/performance.spec.ts",
+                        "line": 150,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/performance-performance-of-a2f12-with-1000-encrypted-records-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "b15d6361b2fc38288977-eb77265e6f2bb4d42da8",
+          "file": "performance.spec.ts",
+          "line": 145,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "recording.spec.ts",
+      "file": "recording.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "review recording shows a confirmed save, offline draft and lock cleanup",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "The review recording is generated separately from functional and performance runs.",
+                  "location": {
+                    "file": "/root/.t3/projects/keyora/tests/e2e/sync/recording.spec.ts",
+                    "line": 19,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 701,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:38:59.574Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "The review recording is generated separately from functional and performance runs.",
+                      "location": {
+                        "file": "/root/.t3/projects/keyora/tests/e2e/sync/recording.spec.ts",
+                        "line": 19,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/recording-review-recording-8c292-line-draft-and-lock-cleanup-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "bbc9013d4370f4d06e12-c4e3cf19139f2d6463f3",
+          "file": "recording.spec.ts",
+          "line": 15,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "restore.spec.ts",
+      "file": "restore.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "restore keeps the current vault on interruption or conflict and replaces it after confirmation",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 20015,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:39:00.291Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/restore-restore-keeps-the--f96b2-laces-it-after-confirmation-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "de17b88d095969b6307c-e16650c5e5d0e028bb67",
+          "file": "restore.spec.ts",
+          "line": 15,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "table.spec.ts",
+      "file": "table.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "table pages, masks passwords, and edits an account from its row",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9737,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:39:20.320Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/table-table-pages-masks-pa-2c398-its-an-account-from-its-row-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "544711e0cdb2ec46ff99-1f44056bab3713096fc1",
+          "file": "table.spec.ts",
+          "line": 12,
+          "column": 1
+        },
+        {
+          "title": "newly added account appears first on page 1 even from page 2 and persists after refresh",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 7497,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [
+                    {
+                      "buffer": "KG5vZGU6MjA2Mjc4MSkgV2FybmluZzogVGhlICdOT19DT0xPUicgZW52IGlzIGlnbm9yZWQgZHVlIHRvIHRoZSAnRk9SQ0VfQ09MT1InIGVudiBiZWluZyBzZXQuCihVc2UgYG5vZGUgLS10cmFjZS13YXJuaW5ncyAuLi5gIHRvIHNob3cgd2hlcmUgdGhlIHdhcm5pbmcgd2FzIGNyZWF0ZWQpCg=="
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-20T06:39:30.068Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "video",
+                      "contentType": "video/webm",
+                      "path": "/root/.t3/projects/keyora/test-results/chromium/table-newly-added-account--5aefc--and-persists-after-refresh-chromium/video.webm"
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "544711e0cdb2ec46ff99-dc5d03b0f5c9644ca4ac",
+          "file": "table.spec.ts",
+          "line": 100,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-20T06:35:03.645Z",
+    "duration": 274094.35500000004,
+    "expected": 22,
+    "skipped": 3,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}

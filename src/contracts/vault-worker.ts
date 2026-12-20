@@ -177,8 +177,16 @@ const wrapBiometricKeyTaskSchema = z.strictObject({
   wrappingSecret: biometricWrappingSecretSchema,
 });
 export type WrapBiometricKeyTask = z.infer<typeof wrapBiometricKeyTaskSchema>;
+/** 规范化账号邮箱：只用于本机缓存键与离线回退，不作为授权依据。 */
+export const accountEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .min(3)
+  .max(320);
 const unlockBiometricTaskSchema = z.strictObject({
   kind: z.literal("unlock-biometric"),
+  accountEmail: accountEmailSchema,
   envelope: biometricEnvelopeSchema,
   wrappingSecret: biometricWrappingSecretSchema,
 });
@@ -191,7 +199,9 @@ export const vaultTaskSchema = z.discriminatedUnion("kind", [
   csvExportTaskSchema,
   wrapBiometricKeyTaskSchema,
   unlockBiometricTaskSchema,
-  z.object({ kind: z.literal("inspect") }).strict(),
+  z
+    .object({ kind: z.literal("inspect"), accountEmail: accountEmailSchema })
+    .strict(),
   z
     .object({
       kind: z.literal("prepare-setup"),
@@ -207,10 +217,17 @@ export const vaultTaskSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("unlock"),
+      accountEmail: accountEmailSchema,
       masterPassword: z.string().min(1).max(4096),
     })
     .strict(),
-  z.object({ kind: z.literal("refresh"), cleanup: z.boolean() }).strict(),
+  z
+    .object({
+      kind: z.literal("refresh"),
+      cleanup: z.boolean(),
+      accountEmail: accountEmailSchema,
+    })
+    .strict(),
   z.object({ kind: z.literal("apply"), intent: vaultIntentSchema }).strict(),
   z.object({ kind: z.literal("reconcile"), retry: z.boolean() }).strict(),
 ]);
@@ -274,6 +291,11 @@ export const vaultReplySchema = z.discriminatedUnion("kind", [
       kind: z.literal("result"),
       id: z.string().uuid(),
       view: vaultViewSchema,
+      /** 仅当当前视图来自本机离线快照时出现，savedAt 是快照拉取时间。 */
+      offline: z
+        .object({ savedAt: z.number().int().nonnegative() })
+        .strict()
+        .optional(),
     })
     .strict(),
   z

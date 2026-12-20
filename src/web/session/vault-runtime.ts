@@ -57,6 +57,7 @@ import {
   vaultDataSchema,
 } from "../../core/domain/vault";
 import { DraftConflict, planVaultIntent } from "../../core/sync/plan";
+import type { SnapshotCache } from "../../core/vault/snapshot-cache";
 import { prepareRestore } from "./prepare-restore";
 
 type Pending =
@@ -73,6 +74,7 @@ class VaultRuntimeError extends Error {
 export function createVaultRuntime(
   transport: VaultTransport,
   clock: () => number = Date.now,
+  cache: SnapshotCache | null = null,
 ) {
   let key: Uint8Array | null = null;
   let snapshot: AccountVault | null | undefined;
@@ -85,6 +87,8 @@ export function createVaultRuntime(
   let safetyBackup: AccountVault | null = null;
   let disposed = false;
   let tail: Promise<unknown> = Promise.resolve();
+  let accountEmail = "";
+  let offlineSavedAt: number | null = null;
   function alive() {
     if (disposed) throw new VaultRuntimeError("locked", "密码库已锁定。");
   }
@@ -98,6 +102,33 @@ export function createVaultRuntime(
     pending = null;
     replacement = null;
     safetyBackup = null;
+  }
+  /**
+   * 读取服务器快照。仅在全新解锁/检视路径（allowOffline=true）才回退到
+   * 本机密文缓存；load() 的重载路径（保存确认、主密码复核等）不做回退，
+   * 避免把刚提交的修改显示回旧快照或误标离线状态。
+   */
+  async function fetchSnapshot(allowOffline: boolean) {
+    try {
+      const next = await transport.snapshot();
+      offlineSavedAt = null;
+      if (accountEmail && cache) {
+        if (next) void cache.write(accountEmail, next);
+        else void cache.clear(accountEmail);
+      }
+      return next;
+    } catch (error) {
+      const offline =
+        error instanceof VaultHttpError && error.kind === "unavailable";
+      if (allowOffline && offline && accountEmail && cache) {
+        const cached = await cache.read(accountEmail).catch(() => null);
+        if (cached) {
+          offlineSavedAt = cached.savedAt;
+          return cached.snapshot;
+        }
+      }
+      throw error;
+    }
   }
   function view(): VaultView {
     if (recoveryKey)
@@ -171,7 +202,7 @@ export function createVaultRuntime(
     });
   }
   async function load() {
-    const next = await transport.snapshot();
+    const next = await fetchSnapshot(false);
     alive();
     if (!next) {
       clear();
@@ -274,6 +305,11 @@ export function createVaultRuntime(
   async function apply(
     intent: Extract<VaultTask, { kind: "apply" }>["intent"],
   ) {
+    if (offlineSavedAt)
+      throw new VaultRuntimeError(
+        "unavailable",
+        "当前显示的是离线快照，联网刷新后才能保存修改。",
+      );
     if (pending)
       throw new VaultRuntimeError("unknown", "请先确认上一次保存结果。");
     if (key && intent.kind === "import-browser-csv") await load();
@@ -772,8 +808,9 @@ export function createVaultRuntime(
     alive();
     switch (task.kind) {
       case "inspect":
+        accountEmail = task.accountEmail ?? accountEmail;
         if (!key && !prepared) {
-          snapshot = await transport.snapshot();
+          snapshot = await fetchSnapshot(true);
           alive();
         }
         break;
@@ -832,7 +869,8 @@ export function createVaultRuntime(
         break;
       case "unlock": {
         clear();
-        const next = await transport.snapshot();
+        accountEmail = task.accountEmail ?? accountEmail;
+        const next = await fetchSnapshot(true);
         alive();
         if (!next) {
           snapshot = null;
@@ -862,13 +900,14 @@ export function createVaultRuntime(
             "主密码不正确，或密码库内容已损坏。",
           );
         }
-        await apply({ kind: "clean-expired" });
+        if (!offlineSavedAt) await apply({ kind: "clean-expired" });
         break;
       }
       case "unlock-biometric": {
         const unlockTask: UnlockBiometricTask = task;
         clear();
-        const next = await transport.snapshot();
+        accountEmail = task.accountEmail ?? accountEmail;
+        const next = await fetchSnapshot(true);
         alive();
         if (!next) {
           snapshot = null;
@@ -912,18 +951,31 @@ export function createVaultRuntime(
         } finally {
           secret.fill(0);
         }
-        await apply({ kind: "clean-expired" });
+        if (!offlineSavedAt) await apply({ kind: "clean-expired" });
         break;
       }
       case "refresh":
+        accountEmail = task.accountEmail ?? accountEmail;
         if (pending) break;
         if (!key) {
-          snapshot = await transport.snapshot();
+          snapshot = await fetchSnapshot(true);
           alive();
           break;
         }
-        await load();
-        if (task.cleanup && key) await apply({ kind: "clean-expired" });
+        try {
+          await load();
+        } catch (error) {
+          // 已解锁时后台刷新断网不锁定：保留当前明文，等下一次在线刷新。
+          if (
+            error instanceof VaultHttpError &&
+            error.kind === "unavailable" &&
+            data
+          )
+            break;
+          throw error;
+        }
+        if (task.cleanup && key && !offlineSavedAt)
+          await apply({ kind: "clean-expired" });
         break;
       case "apply":
         await apply(task.intent);
@@ -967,7 +1019,15 @@ export function createVaultRuntime(
             return await restoreBackup(id, task);
           if (task.kind === "export-backup" || task.kind === "export-csv")
             return await exportBackup(id, task);
-          return { kind: "result", id, view: await handle(task) };
+          const view = await handle(task);
+          return {
+            kind: "result",
+            id,
+            view,
+            ...(offlineSavedAt !== null
+              ? { offline: { savedAt: offlineSavedAt } }
+              : {}),
+          };
         } catch (error) {
           if (error instanceof DraftConflict)
             return {
@@ -1003,6 +1063,8 @@ export function createVaultRuntime(
     dispose() {
       disposed = true;
       clear();
+      accountEmail = "";
+      offlineSavedAt = null;
       snapshot = null;
     },
   };

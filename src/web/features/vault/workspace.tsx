@@ -182,6 +182,12 @@ export function VaultSurface({ email }: { email: string }) {
           )}
         </div>
       </div>
+      {app.offlineSavedAt !== null && (
+        <p className="form-error" role="status">
+          离线模式：当前显示的是 {new Date(app.offlineSavedAt).toLocaleString()}
+          同步的快照。查看和搜索不受影响，联网刷新后才能保存修改。
+        </p>
+      )}
       {unknown && <VaultUncertainActions app={app} />}
       {app.view.kind === "open" &&
         app.biometric.pendingSetup &&
@@ -233,9 +239,18 @@ export function VaultSurface({ email }: { email: string }) {
           </section>
         )}
       {app.view.kind === "open" ? (
-        <VaultWorkspace key={app.epoch} app={app} view={app.view} />
+        <VaultWorkspace
+          key={app.epoch}
+          app={app}
+          view={app.view}
+          email={email}
+        />
       ) : (
-        <VaultEntry key={`${app.epoch}:${app.view.kind}`} app={app} />
+        <VaultEntry
+          key={`${app.epoch}:${app.view.kind}`}
+          app={app}
+          email={email}
+        />
       )}
     </section>
   );
@@ -244,9 +259,11 @@ export function VaultSurface({ email }: { email: string }) {
 function VaultWorkspace({
   app,
   view,
+  email,
 }: {
   app: VaultController;
   view: OpenVaultView;
+  email: string;
 }) {
   const [scope, setScope] = useState<VaultScope>("all");
   const [query, setQuery] = useState("");
@@ -662,7 +679,11 @@ function VaultWorkspace({
               disabled={app.busy || unknown}
               onClick={() =>
                 void app.perform(
-                  { kind: "refresh", cleanup: editor === null },
+                  {
+                    kind: "refresh",
+                    cleanup: editor === null,
+                    accountEmail: email,
+                  },
                   "密码库已更新。",
                 )
               }

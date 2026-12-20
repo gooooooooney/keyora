@@ -49,6 +49,8 @@ export function UnlockScreen() {
   const reducedMotion = useReducedMotion();
   const {
     account,
+    offlineEmail,
+    offlineSavedAt,
     vault,
     busy,
     busyMessage,
@@ -62,6 +64,7 @@ export function UnlockScreen() {
     reconcile,
     copySecret,
     signOut,
+    retryConnection,
   } = useMobileSession();
 
   const { scheme, brand } = useBrandColors(themeMode);
@@ -247,7 +250,7 @@ export function UnlockScreen() {
               numberOfLines={1}
               style={{ color: colors.label }}
             >
-              {account?.user.email ?? "Keyora 账户"}
+              {account?.user.email ?? offlineEmail ?? "Keyora 账户"}
             </ThemedText>
           </View>
         </GlassSurface>
@@ -281,6 +284,35 @@ export function UnlockScreen() {
           </GlassSurface>
         </View>
       </View>
+
+      {offlineSavedAt !== null && (
+        <View
+          accessibilityRole="alert"
+          style={[
+            styles.offlineBanner,
+            { backgroundColor: brand.destructiveSoft },
+          ]}
+        >
+          <SymbolIcon name="network" size={14} color={colors.secondaryLabel} />
+          <ThemedText
+            variant="footnote"
+            style={{ color: colors.secondaryLabel, flex: 1 }}
+          >
+            离线模式：显示 {new Date(offlineSavedAt).toLocaleString()}
+            同步的快照，解锁仍需主密码。
+          </ThemedText>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel="重试连接"
+            disabled={busy}
+            onPress={() => void retryConnection()}
+          >
+            <ThemedText variant="footnote" style={{ color: brand.techCyan }}>
+              重试连接
+            </ThemedText>
+          </PressableScale>
+        </View>
+      )}
 
       <KeyboardAvoidingView
         behavior={process.env.EXPO_OS === "ios" ? "padding" : "height"}
@@ -662,6 +694,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.smMd,
     borderRadius: radius.md,
     borderCurve: "continuous",
+  },
+  offlineBanner: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    paddingHorizontal: spacing.smMd,
+    paddingVertical: spacing.smMd,
+    borderRadius: radius.md,
+    borderCurve: "continuous",
+    marginHorizontal: spacing.md,
+    marginTop: spacing.xs,
   },
   formStack: {
     gap: spacing.smMd,

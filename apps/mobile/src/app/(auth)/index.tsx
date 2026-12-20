@@ -5,7 +5,11 @@ export default function AuthIndexRoute() {
   const { phase } = useMobileSession();
   return (
     <Redirect
-      href={phase === "signed-in" ? "/(auth)/unlock" : "/(auth)/login"}
+      href={
+        phase === "signed-in" || phase === "offline"
+          ? "/(auth)/unlock"
+          : "/(auth)/login"
+      }
     />
   );
 }

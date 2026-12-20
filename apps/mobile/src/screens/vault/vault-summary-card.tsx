@@ -1,6 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { CryptoStatusBar } from "@/components/crypto-status-bar";
 import { GlassSurface } from "@/components/glass-surface";
+import { PressableScale } from "@/components/pressable-scale";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
@@ -11,12 +12,16 @@ export function VaultSummaryCard({
   folderCount,
   writeStatus,
   accountEmail,
+  offlineSavedAt,
+  onRetryConnection,
 }: {
   totalCount: number;
   favoriteCount: number;
   folderCount: number;
   writeStatus: "idle" | "unknown";
   accountEmail?: string;
+  offlineSavedAt?: number | null;
+  onRetryConnection?: () => void;
 }) {
   const { brand } = useBrandColors();
   const isWarning = writeStatus === "unknown";
@@ -46,18 +51,44 @@ export function VaultSummaryCard({
           </View>
           <View style={styles.identityText}>
             <ThemedText variant="headline" numberOfLines={1}>
-              {isWarning ? "同步状态待核对" : "端到端已加密"}
+              {isWarning
+                ? "同步状态待核对"
+                : offlineSavedAt
+                  ? "离线模式 · 只读"
+                  : "端到端已加密"}
             </ThemedText>
             <ThemedText variant="footnote" numberOfLines={1}>
-              {accountEmail || "AES-256-GCM · 本地安全解密"}
+              {offlineSavedAt
+                ? `上次同步 ${new Date(offlineSavedAt).toLocaleString()}`
+                : accountEmail || "AES-256-GCM · 本地安全解密"}
             </ThemedText>
           </View>
+          {offlineSavedAt && onRetryConnection ? (
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel="重试连接"
+              onPress={onRetryConnection}
+              style={styles.retryButton}
+            >
+              <SymbolIcon
+                name="arrow.clockwise"
+                size={16}
+                color={brand.techCyan}
+              />
+            </PressableScale>
+          ) : null}
         </View>
       </View>
 
       <View style={styles.telemetryRow}>
         <CryptoStatusBar
-          label={isWarning ? "SYNC CHECK REQUIRED" : "AES-256-GCM · LOCAL KDF"}
+          label={
+            offlineSavedAt
+              ? "OFFLINE SNAPSHOT · READ ONLY"
+              : isWarning
+                ? "SYNC CHECK REQUIRED"
+                : "AES-256-GCM · LOCAL KDF"
+          }
           status={isWarning ? "warning" : "active"}
         />
       </View>
@@ -109,6 +140,10 @@ const styles = StyleSheet.create({
   surface: {
     padding: spacing.md,
     gap: spacing.smMd,
+  },
+  retryButton: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   topRow: {
     flexDirection: "row",

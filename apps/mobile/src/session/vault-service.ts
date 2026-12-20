@@ -28,6 +28,7 @@ import {
   vaultDataSchema,
 } from "@keyora/core/domain/vault";
 import { DraftConflict, planVaultIntent } from "@keyora/core/sync/plan";
+import type { SnapshotCache } from "@keyora/core/vault/snapshot-cache";
 
 type PendingWrite =
   | { kind: "create"; command: CreateVault }
@@ -58,8 +59,11 @@ export function createMobileVaultService(options: {
   crypto: CryptoEngine;
   request?: typeof fetch;
   clock?: () => number;
+  /** 本机密文快照缓存；离线解锁回退使用，纯逻辑与 Web 共用。 */
+  cache?: SnapshotCache | null;
 }) {
   const clock = options.clock ?? Date.now;
+  const cache = options.cache ?? null;
   const transport = createVaultTransport({
     baseUrl: options.baseUrl,
     request: options.request,
@@ -80,10 +84,40 @@ export function createMobileVaultService(options: {
   let prepared: CreateVault | null = null;
   let pending: PendingWrite | null = null;
   let epoch = 0;
+  let accountEmail = "";
+  let offlineSavedAt: number | null = null;
 
   function assertEpoch(currentEpoch: number) {
     if (epoch !== currentEpoch) {
       throw new MobileVaultError("locked", "密码库已锁定。");
+    }
+  }
+
+  /**
+   * 读取服务器快照。仅在全新解锁/检视路径（allowOffline=true）才回退到
+   * 本机密文缓存；load() 的重载路径（保存确认、主密码复核等）不做回退，
+   * 避免把刚提交的修改显示回旧快照或误标离线状态。
+   */
+  async function fetchSnapshot(allowOffline: boolean) {
+    try {
+      const next = await transport.snapshot();
+      offlineSavedAt = null;
+      if (accountEmail && cache) {
+        if (next) void cache.write(accountEmail, next);
+        else void cache.clear(accountEmail);
+      }
+      return next;
+    } catch (error) {
+      const offline =
+        error instanceof VaultHttpError && error.kind === "unavailable";
+      if (allowOffline && offline && accountEmail && cache) {
+        const cached = await cache.read(accountEmail).catch(() => null);
+        if (cached) {
+          offlineSavedAt = cached.savedAt;
+          return cached.snapshot;
+        }
+      }
+      throw error;
     }
   }
 
@@ -190,7 +224,7 @@ export function createMobileVaultService(options: {
   }
 
   async function load(activeEpoch: number) {
-    const next = await transport.snapshot();
+    const next = await fetchSnapshot(false);
     assertEpoch(activeEpoch);
     if (!next) {
       clearSecrets();
@@ -293,6 +327,17 @@ export function createMobileVaultService(options: {
   return {
     view,
 
+    /** 绑定缓存归属账号；登录、会话恢复时设置，退出时清空。 */
+    setAccountEmail(email: string | null) {
+      accountEmail = email ?? "";
+      if (!accountEmail) offlineSavedAt = null;
+    },
+
+    /** 当前视图是否来自本机离线快照及其拉取时间。 */
+    snapshotStatus(): { offlineSavedAt: number | null } {
+      return { offlineSavedAt };
+    },
+
     exportActiveVaultKey(): {
       vaultKey: Uint8Array;
       vaultId: string;
@@ -316,7 +361,7 @@ export function createMobileVaultService(options: {
     async inspect(): Promise<VaultView> {
       const activeEpoch = epoch;
       try {
-        snapshot = await transport.snapshot();
+        snapshot = await fetchSnapshot(true);
         assertEpoch(activeEpoch);
         return view();
       } catch (error) {
@@ -392,7 +437,7 @@ export function createMobileVaultService(options: {
     async unlock(masterPassword: string): Promise<VaultView> {
       const activeEpoch = epoch;
       try {
-        const next = await transport.snapshot();
+        const next = await fetchSnapshot(true);
         assertEpoch(activeEpoch);
         if (!next) {
           clearSecrets();
@@ -446,7 +491,7 @@ export function createMobileVaultService(options: {
     }): Promise<VaultView> {
       const activeEpoch = epoch;
       try {
-        const next = await transport.snapshot();
+        const next = await fetchSnapshot(true);
         assertEpoch(activeEpoch);
         if (!next) {
           clearSecrets();
@@ -499,6 +544,14 @@ export function createMobileVaultService(options: {
         await load(activeEpoch);
         return view();
       } catch (error) {
+        // 已解锁时同步断网不锁定：保留当前明文，等下次联网自动恢复。
+        if (
+          error instanceof VaultHttpError &&
+          error.kind === "unavailable" &&
+          data
+        ) {
+          return view();
+        }
         if (error instanceof MobileVaultError) throw error;
         if (error instanceof VaultHttpError) {
           if (error.kind === "expired") clearSecrets();
@@ -510,6 +563,12 @@ export function createMobileVaultService(options: {
 
     async apply(intent: VaultIntent): Promise<VaultView> {
       const activeEpoch = epoch;
+      if (offlineSavedAt) {
+        throw new MobileVaultError(
+          "unavailable",
+          "当前显示的是离线快照，联网刷新后才能保存修改。",
+        );
+      }
       if (!key || !snapshot || !data) {
         throw new MobileVaultError("locked", "请先解锁密码库。");
       }

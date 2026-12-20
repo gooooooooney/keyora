@@ -38,7 +38,15 @@ export default defineConfig({
     timeout: 60_000,
   },
   projects: [
-    { name: "chromium", use: devices["Desktop Chrome"] },
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // 离线外壳验证依赖 Service Worker；SW 脚本请求不走 context 级
+        // ignoreHTTPSErrors，需要浏览器级忽略本地自签名证书。
+        launchOptions: { args: ["--ignore-certificate-errors"] },
+      },
+    },
     { name: "webkit", use: devices["iPhone 13"] },
   ],
 });

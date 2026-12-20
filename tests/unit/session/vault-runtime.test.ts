@@ -105,7 +105,10 @@ it("never presents failed or malformed inspection as an uninitialized vault", as
     throw new Error("malformed storage response");
   };
   const runtime = createVaultRuntime(server.transport);
-  const reply = await run(runtime, { kind: "inspect" });
+  const reply = await run(runtime, {
+    kind: "inspect",
+    accountEmail: "member@example.com",
+  });
   expect(reply).toMatchObject({
     kind: "error",
     code: "integrity",
@@ -134,6 +137,7 @@ it("retains the exact ciphertext and request ID through missing receipts and unc
   expect(
     await run(runtime, {
       kind: "unlock",
+      accountEmail: "member@example.com",
       masterPassword: fixture.masterPassword,
     }),
   ).toMatchObject({ kind: "result", view: { kind: "open", write: "idle" } });
@@ -175,6 +179,7 @@ it("clears definitively rejected pending writes so an edited draft can be submit
   const runtime = createVaultRuntime(server.transport);
   await run(runtime, {
     kind: "unlock",
+    accountEmail: "member@example.com",
     masterPassword: fixture.masterPassword,
   });
   expect(await run(runtime, save)).toMatchObject({
@@ -193,6 +198,7 @@ it("requires a new unlock after a generation changes even with the same key vers
   const runtime = createVaultRuntime(server.transport);
   await run(runtime, {
     kind: "unlock",
+    accountEmail: "member@example.com",
     masterPassword: fixture.masterPassword,
   });
   server.set({
@@ -200,9 +206,13 @@ it("requires a new unlock after a generation changes even with the same key vers
     generationId: generationIdSchema.parse(crypto.randomUUID()),
     vaultRevision: 1,
   });
-  expect(await run(runtime, { kind: "refresh", cleanup: false })).toMatchObject(
-    { kind: "error", code: "locked", view: { kind: "locked" } },
-  );
+  expect(
+    await run(runtime, {
+      kind: "refresh",
+      cleanup: false,
+      accountEmail: "member@example.com",
+    }),
+  ).toMatchObject({ kind: "error", code: "locked", view: { kind: "locked" } });
   expect(await run(runtime, save)).toMatchObject({
     kind: "error",
     code: "locked",
@@ -239,6 +249,7 @@ it("does not expose partially decrypted records if their authenticated business 
   const runtime = createVaultRuntime(server.transport);
   const reply = await run(runtime, {
     kind: "unlock",
+    accountEmail: "member@example.com",
     masterPassword: fixture.masterPassword,
   });
   expect(reply).toMatchObject({
@@ -264,6 +275,7 @@ it("zeros key bytes returned by a late KDF boundary after disposal", async () =>
   const runtime = createVaultRuntime(server.transport);
   const result = run(runtime, {
     kind: "unlock",
+    accountEmail: "member@example.com",
     masterPassword: fixture.masterPassword,
   });
   await vi.waitFor(() => expect(unwrap).toHaveBeenCalledTimes(1));
@@ -281,14 +293,19 @@ it("clears an open view when authentication is revoked", async () => {
   const runtime = createVaultRuntime(server.transport);
   await run(runtime, {
     kind: "unlock",
+    accountEmail: "member@example.com",
     masterPassword: fixture.masterPassword,
   });
   server.transport.snapshot = async () => {
     throw new VaultHttpError("expired", "revoked");
   };
-  expect(await run(runtime, { kind: "refresh", cleanup: false })).toMatchObject(
-    { kind: "error", code: "expired", view: { kind: "locked" } },
-  );
+  expect(
+    await run(runtime, {
+      kind: "refresh",
+      cleanup: false,
+      accountEmail: "member@example.com",
+    }),
+  ).toMatchObject({ kind: "error", code: "expired", view: { kind: "locked" } });
   runtime.dispose();
 });
 
@@ -310,6 +327,7 @@ it("wraps and unlocks via biometric envelope without exposing raw vault keys and
 
   await run(runtime, {
     kind: "unlock",
+    accountEmail: "member@example.com",
     masterPassword: fixture.masterPassword,
   });
   const saved = await run(runtime, save);
@@ -373,6 +391,7 @@ it("wraps and unlocks via biometric envelope without exposing raw vault keys and
   const freshRuntime = createVaultRuntime(server.transport);
   const wrongUnlock = await run(freshRuntime, {
     kind: "unlock-biometric",
+    accountEmail: "member@example.com",
     envelope: wrapped.envelope,
     wrappingSecret: encodeBase64Url(randomBytes(32)),
   });
@@ -384,6 +403,7 @@ it("wraps and unlocks via biometric envelope without exposing raw vault keys and
 
   const unlocked = await run(freshRuntime, {
     kind: "unlock-biometric",
+    accountEmail: "member@example.com",
     envelope: wrapped.envelope,
     wrappingSecret,
   });
@@ -403,6 +423,7 @@ it("wraps and unlocks via biometric envelope without exposing raw vault keys and
   server.set({ ...header, keyRevision: 2 });
   const staleReply = await run(staleRuntime, {
     kind: "unlock-biometric",
+    accountEmail: "member@example.com",
     envelope: wrapped.envelope,
     wrappingSecret,
   });

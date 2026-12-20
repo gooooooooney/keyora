@@ -46,30 +46,47 @@ const SCOPE_OPTIONS: { key: VaultScope; label: string }[] = [
 
 export function VaultListScreen() {
   useColorScheme();
-  const { account, vault, busy, error, themeMode, lock, refresh, reconcile } =
-    useMobileSession(
-      useShallow(
-        ({
-          account,
-          vault,
-          busy,
-          error,
-          themeMode,
-          lock,
-          refresh,
-          reconcile,
-        }) => ({
-          account,
-          vault,
-          busy,
-          error,
-          themeMode,
-          lock,
-          refresh,
-          reconcile,
-        }),
-      ),
-    );
+  const {
+    account,
+    offlineEmail,
+    offlineSavedAt,
+    vault,
+    busy,
+    error,
+    themeMode,
+    lock,
+    refresh,
+    reconcile,
+    retryConnection,
+  } = useMobileSession(
+    useShallow(
+      ({
+        account,
+        offlineEmail,
+        offlineSavedAt,
+        vault,
+        busy,
+        error,
+        themeMode,
+        lock,
+        refresh,
+        reconcile,
+        retryConnection,
+      }) => ({
+        account,
+        offlineEmail,
+        offlineSavedAt,
+        vault,
+        busy,
+        error,
+        themeMode,
+        lock,
+        refresh,
+        reconcile,
+        retryConnection,
+      }),
+    ),
+  );
   const pullToRefresh = usePullToRefresh(() => {
     triggerLightImpact();
     return refresh();
@@ -197,7 +214,9 @@ export function VaultListScreen() {
         favoriteCount={stats.favorites}
         folderCount={stats.folders}
         writeStatus={openVault.write}
-        accountEmail={account?.user.email}
+        accountEmail={account?.user.email ?? offlineEmail ?? undefined}
+        offlineSavedAt={offlineSavedAt}
+        onRetryConnection={() => void retryConnection()}
       />
 
       {openVault.write === "unknown" ? (

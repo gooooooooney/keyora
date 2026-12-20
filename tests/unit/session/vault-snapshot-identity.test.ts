@@ -80,6 +80,7 @@ it.each([
     try {
       const reply = await runtime.execute(crypto.randomUUID(), {
         kind: "unlock",
+        accountEmail: "member@example.com",
         masterPassword: fixture.masterPassword,
       });
       expect(reply).toMatchObject({
@@ -105,6 +106,7 @@ it("opens authenticated ciphertext whose identity matches the snapshot", async (
     expect(
       await runtime.execute(crypto.randomUUID(), {
         kind: "unlock",
+        accountEmail: "member@example.com",
         masterPassword: fixture.masterPassword,
       }),
     ).toMatchObject({

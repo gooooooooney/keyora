@@ -9,7 +9,13 @@ import type { VaultController } from "../../session/use-vault-session";
 import { LoadingState } from "../../ui/loading-state";
 import { VaultKeyChange } from "./key-change";
 
-export function VaultEntry({ app }: { app: VaultController }) {
+export function VaultEntry({
+  app,
+  email,
+}: {
+  app: VaultController;
+  email: string;
+}) {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [saved, setSaved] = useState(false);
@@ -51,7 +57,9 @@ export function VaultEntry({ app }: { app: VaultController }) {
             className="button primary"
             type="button"
             disabled={app.busy}
-            onClick={() => void app.perform({ kind: "inspect" })}
+            onClick={() =>
+              void app.perform({ kind: "inspect", accountEmail: email })
+            }
           >
             重新读取密码库
           </button>
@@ -161,7 +169,7 @@ export function VaultEntry({ app }: { app: VaultController }) {
                 .perform(
                   setup
                     ? { kind: "prepare-setup", masterPassword }
-                    : { kind: "unlock", masterPassword },
+                    : { kind: "unlock", accountEmail: email, masterPassword },
                 )
                 .then((reply) => {
                   if (
@@ -260,7 +268,9 @@ export function VaultEntry({ app }: { app: VaultController }) {
                 className="text-button vault-recheck"
                 type="button"
                 disabled={app.busy}
-                onClick={() => void app.perform({ kind: "inspect" })}
+                onClick={() =>
+                  void app.perform({ kind: "inspect", accountEmail: email })
+                }
               >
                 重新检查密码库状态
               </button>

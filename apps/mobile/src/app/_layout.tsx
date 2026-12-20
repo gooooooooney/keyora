@@ -59,7 +59,8 @@ export default function RootLayout() {
 
   const { isDark } = useBrandColors(themeMode);
   const reducedMotion = useReducedMotion();
-  const isUnlocked = phase === "signed-in" && vault.kind === "open";
+  const isUnlocked =
+    (phase === "signed-in" || phase === "offline") && vault.kind === "open";
 
   const [rootLaidOut, setRootLaidOut] = useState(false);
   const [splashTimedOut, setSplashTimedOut] = useState(false);

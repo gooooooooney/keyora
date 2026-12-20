@@ -32,6 +32,7 @@ import { AccountSecurity } from "../features/auth/security";
 
 import { clearWebBiometricForAccount } from "../session/biometrics";
 import { useVaultPreferences } from "../session/preferences";
+import { defaultSnapshotCache } from "../session/snapshot-cache";
 import { Button } from "../ui/button";
 import {
   Card,
@@ -80,6 +81,7 @@ type AccountState =
   | { kind: "checking" }
   | { kind: "login" }
   | { kind: "authenticated"; account: AccountSession }
+  | { kind: "offline"; email: string }
   | { kind: "unavailable" };
 function AccountApp() {
   const [state, setState] = useState<AccountState>({ kind: "checking" });
@@ -87,6 +89,7 @@ function AccountApp() {
   const [error, setError] = useState("");
   const [deletionNotice, setDeletionNotice] = useState(false);
   const [loginNotice, setLoginNotice] = useState("");
+  const [cachedEmail, setCachedEmail] = useState<string | null>(null);
   const revision = useRef(0);
   const activeEmail = useRef("");
   const navigate = useNavigate();
@@ -114,6 +117,7 @@ function AccountApp() {
         if (activeEmail.current && activeEmail.current !== account?.user.email)
           window.dispatchEvent(new Event("keyora-vault-lock"));
         activeEmail.current = account?.user.email ?? "";
+        setCachedEmail(null);
         setState(
           account ? { kind: "authenticated", account } : { kind: "login" },
         );
@@ -121,6 +125,9 @@ function AccountApp() {
       }
     } catch {
       if (request === revision.current) {
+        void defaultSnapshotCache.readLastEmail().then((email) => {
+          if (request === revision.current) setCachedEmail(email);
+        });
         setState((previous) =>
           previous.kind === "authenticated"
             ? previous
@@ -160,6 +167,7 @@ function AccountApp() {
     window.dispatchEvent(new Event("keyora-vault-lock"));
     try {
       await clearWebBiometricForAccount(previousEmail);
+      if (previousEmail) void defaultSnapshotCache.clear(previousEmail);
       await authenticate(all ? "revoke-sessions" : "sign-out", {});
       revision.current++;
       activeEmail.current = "";
@@ -176,6 +184,39 @@ function AccountApp() {
       <main className="grid min-h-svh place-items-center bg-background">
         <LoadingState label="正在检查登录状态…" />
       </main>
+    );
+  if (state.kind === "offline")
+    return (
+      <div className="account-app">
+        <header className="account-header">
+          <NavLink className="brand" to="/vault" aria-label="Keyora 首页">
+            <KeyRound size={21} aria-hidden="true" />
+            Keyora
+          </NavLink>
+          <div className="account-identity">
+            <span>{state.email}</span>
+            <span className="account-role">离线模式</span>
+          </div>
+          <button
+            className="text-button"
+            type="button"
+            disabled={busy}
+            onClick={() => void checkSession()}
+          >
+            重试连接
+          </button>
+        </header>
+        <nav className="account-nav" aria-label="主导航">
+          <NavLink to="/vault">密码库</NavLink>
+        </nav>
+        <main className="account-content has-vault">
+          <div hidden={false}>
+            <Suspense fallback={<LoadingState label="正在加载密码库…" />}>
+              <VaultSurface key={state.email} email={state.email} />
+            </Suspense>
+          </div>
+        </main>
+      </div>
     );
   if (state.kind !== "authenticated")
     return (
@@ -217,9 +258,36 @@ function AccountApp() {
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <Button className="w-full" onClick={() => void checkSession()}>
-                  重新检查登录状态
-                </Button>
+                <div className="button-row">
+                  <Button
+                    className="w-full"
+                    onClick={() => void checkSession()}
+                  >
+                    重新检查登录状态
+                  </Button>
+                </div>
+                {cachedEmail && (
+                  <>
+                    <div className="button-row">
+                      <Button
+                        className="w-full"
+                        variant="secondary"
+                        onClick={() => {
+                          setDeletionNotice(false);
+                          setLoginNotice("");
+                          activeEmail.current = cachedEmail;
+                          setState({ kind: "offline", email: cachedEmail });
+                          navigate("/vault", { replace: true });
+                        }}
+                      >
+                        离线解锁密码库（{cachedEmail}）
+                      </Button>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      使用上次同步的本机密文快照。解锁仍需主密码，联网后才能保存修改。
+                    </p>
+                  </>
+                )}
               </CardContent>
             </Card>
           )}

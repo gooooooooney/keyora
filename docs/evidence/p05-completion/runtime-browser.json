@@ -1,11 +1,11 @@
 {
   "mode": "browser",
-  "startedAt": "2026-11-20T08:17:05.533Z",
-  "finishedAt": "2026-11-20T08:20:16.142Z",
-  "sourceSha256": "0fd1d1a4f081169c046bc66ee406107360d7eb9e5cc2d7ff9551a70b2e591310",
-  "finalSourceSha256": "0fd1d1a4f081169c046bc66ee406107360d7eb9e5cc2d7ff9551a70b2e591310",
+  "startedAt": "2026-12-20T06:34:56.280Z",
+  "finishedAt": "2026-12-20T06:39:37.807Z",
+  "sourceSha256": "5d8db922f27c1551dc472be21e13dfa0ee05471dce2adcbdd7c2b75ea38463db",
+  "finalSourceSha256": "5d8db922f27c1551dc472be21e13dfa0ee05471dce2adcbdd7c2b75ea38463db",
   "sourceChangedDuringRun": false,
-  "passed": true,
+  "passed": false,
   "commands": [
     {
       "args": [
@@ -15,7 +15,7 @@
         "--mode",
         "p05"
       ],
-      "startedAt": "2026-11-20T08:17:08.136Z",
+      "startedAt": "2026-12-20T06:34:57.871Z",
       "exitCode": 0
     },
     {
@@ -28,8 +28,8 @@
         "--project",
         "chromium"
       ],
-      "startedAt": "2026-11-20T08:17:12.539Z",
-      "exitCode": 0
+      "startedAt": "2026-12-20T06:35:02.595Z",
+      "exitCode": 1
     }
   ],
   "runtime": "Built Cloudflare Worker and browser assets, isolated fictional local D1, self-signed localhost HTTPS. Real .env/.dev.vars and user database state are not loaded by the p05 mode.",

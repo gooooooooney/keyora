@@ -28,6 +28,7 @@ import {
   saveThemeMode,
   saveThemePreset,
 } from "../storage/secure";
+import { mobileSnapshotCache } from "../storage/snapshot-cache";
 import {
   applySystemColorScheme,
   DEFAULT_THEME_PRESET,
@@ -37,7 +38,7 @@ import {
 } from "../theme";
 import { createMobileVaultService, MobileVaultError } from "./vault-service";
 
-export type AuthPhase = "booting" | "signed-out" | "signed-in";
+export type AuthPhase = "booting" | "signed-out" | "signed-in" | "offline";
 
 const CLIPBOARD_CLEAR_MS = 30_000;
 
@@ -63,6 +64,7 @@ function configureClients(serverUrl: string) {
     request: loggedFetch,
     getToken: () => activeToken,
     crypto: mobileCryptoEngine,
+    cache: mobileSnapshotCache,
   });
 }
 
@@ -107,8 +109,14 @@ export type MobileSessionState = {
   preventScreenCapture: boolean;
   biometric: BiometricCapability;
   biometricEnabled: boolean;
+  /** 当前视图是否来自本机离线快照，及其上次联网同步时间。 */
+  offlineSavedAt: number | null;
+  /** 离线模式下展示的账号邮箱（来自本机缓存记录）。 */
+  offlineEmail: string | null;
 
   bootstrap: () => Promise<void>;
+  /** 离线模式下尝试恢复在线会话。 */
+  retryConnection: () => Promise<void>;
   signIn: (serverUrl: string, email: string, password: string) => Promise<void>;
   sendOtp: (
     serverUrl: string,
@@ -165,8 +173,10 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     if (error instanceof MobileVaultError && error.code === "expired") {
       await clearSessionToken();
       await clearBiometricVaultKey();
+      await mobileSnapshotCache.clear(get().account?.user.email ?? "");
       await clearClipboardIfOwned();
       activeToken = null;
+      vaultService?.setAccountEmail(null);
       vaultService?.lock();
       set({
         phase: "signed-out",
@@ -175,6 +185,8 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         biometricEnabled: false,
         busy: false,
         busyMessage: null,
+        offlineSavedAt: null,
+        offlineEmail: null,
         error: "登录状态已失效，请重新登录。",
       });
       return;
@@ -185,6 +197,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       vault: vaultService?.view() ?? get().vault,
       busy: false,
       busyMessage: null,
+      offlineSavedAt: vaultService?.snapshotStatus().offlineSavedAt ?? null,
       error: message,
     });
   }
@@ -227,6 +240,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       saveServerUrl(normalizedUrl),
       saveSessionToken(result.token),
     ]);
+    vaultService?.setAccountEmail(session.user.email);
     let nextVault: VaultView;
     let biometric: BiometricCapability;
     let biometricEnabled: boolean;
@@ -283,9 +297,16 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     preventScreenCapture: false,
     biometric: DEFAULT_BIOMETRIC,
     biometricEnabled: false,
+    offlineSavedAt: null,
+    offlineEmail: null,
 
     clearFeedback() {
       set({ error: null, notice: null });
+    },
+
+    async retryConnection() {
+      if (get().phase !== "offline") return;
+      await get().bootstrap();
     },
 
     async bootstrap() {
@@ -326,12 +347,15 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           });
           return;
         }
+        vaultService?.setAccountEmail(session.user.email);
         const nextVault = await inspectVaultSafely();
         set({
           phase: "signed-in",
           account: session,
           vault: nextVault,
           error: null,
+          offlineSavedAt: vaultService?.snapshotStatus().offlineSavedAt ?? null,
+          offlineEmail: null,
         });
       } catch (error) {
         if (error instanceof MobileVaultError && error.code === "expired") {
@@ -343,6 +367,21 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
             account: null,
             vault: { kind: "locked" },
             biometricEnabled: false,
+          });
+          return;
+        }
+        // 断网启动：有本机密文缓存时进入离线模式，解锁仍需主密码。
+        const cachedEmail = await mobileSnapshotCache.readLastEmail();
+        if (cachedEmail) {
+          vaultService?.setAccountEmail(cachedEmail);
+          set({
+            phase: "offline",
+            offlineEmail: cachedEmail,
+            vault: { kind: "locked" },
+            busy: false,
+            busyMessage: null,
+            error: null,
+            notice: null,
           });
           return;
         }
@@ -547,7 +586,11 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       await clearClipboardIfOwned();
       await clearSessionToken();
       await clearBiometricVaultKey();
+      await mobileSnapshotCache.clear(
+        get().account?.user.email ?? get().offlineEmail ?? "",
+      );
       activeToken = null;
+      vaultService?.setAccountEmail(null);
       vaultService?.lock();
       set({
         phase: "signed-out",
@@ -556,6 +599,8 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         biometricEnabled: false,
         busy: false,
         busyMessage: null,
+        offlineSavedAt: null,
+        offlineEmail: null,
         notice: "已安全退出当前设备。",
       });
     },
@@ -567,7 +612,11 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         await clearClipboardIfOwned();
         await clearSessionToken();
         await clearBiometricVaultKey();
+        await mobileSnapshotCache.clear(
+          get().account?.user.email ?? get().offlineEmail ?? "",
+        );
         activeToken = null;
+        vaultService?.setAccountEmail(null);
         vaultService?.lock();
         set({
           phase: "signed-out",
@@ -576,6 +625,8 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           biometricEnabled: false,
           busy: false,
           busyMessage: null,
+          offlineSavedAt: null,
+          offlineEmail: null,
           notice: "已撤销所有设备的登录会话。",
         });
       } catch (error) {
@@ -622,6 +673,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           busy: false,
           busyMessage: null,
           error: null,
+          offlineSavedAt: vaultService?.snapshotStatus().offlineSavedAt ?? null,
         });
       } catch (error) {
         await handleVaultError(error);
@@ -631,7 +683,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     async unlockWithBiometrics() {
       if (!vaultService) return false;
       const state = get();
-      const email = state.account?.user.email;
+      const email = state.account?.user.email ?? state.offlineEmail ?? "";
       if (!email || !state.biometric.available || !state.biometricEnabled) {
         return false;
       }
@@ -669,6 +721,8 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
             busy: false,
             busyMessage: null,
             error: null,
+            offlineSavedAt:
+              vaultService?.snapshotStatus().offlineSavedAt ?? null,
           });
           return true;
         } finally {
@@ -786,7 +840,8 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           vault: nextVault,
           busy: false,
           busyMessage: null,
-          notice: "已同步最新版本。",
+          offlineSavedAt: vaultService?.snapshotStatus().offlineSavedAt ?? null,
+          notice: get().offlineSavedAt ? null : "已同步最新版本。",
         });
       } catch (error) {
         await handleVaultError(error);
@@ -807,6 +862,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           vault: nextVault,
           busy: false,
           busyMessage: null,
+          offlineSavedAt: vaultService?.snapshotStatus().offlineSavedAt ?? null,
           notice: "已加密保存。",
         });
         return true;

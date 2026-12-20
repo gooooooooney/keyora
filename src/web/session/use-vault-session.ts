@@ -26,6 +26,7 @@ import {
   type WebBiometricCapability,
 } from "./biometrics";
 import { clampIdleMinutes, useVaultPreferences } from "./preferences";
+import { defaultSnapshotCache } from "./snapshot-cache";
 import {
   createVaultBridge,
   type VaultBridge,
@@ -39,6 +40,7 @@ export function useVaultSession(email: string) {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [epoch, setEpoch] = useState(0);
+  const [offlineSavedAt, setOfflineSavedAt] = useState<number | null>(null);
   const [biometricCapability, setBiometricCapability] =
     useState<WebBiometricCapability>({
       available: false,
@@ -117,6 +119,7 @@ export function useVaultSession(email: string) {
     setBusy(false);
     setBiometricBusy(false);
     setPendingBiometricSetup(false);
+    setOfflineSavedAt(null);
     setView(next);
     setEpoch(generation.current);
     setNotice("密码库已锁定，未保存的内容已清除。");
@@ -137,11 +140,14 @@ export function useVaultSession(email: string) {
         }
         if (reply.kind === "account-deleted") {
           void clearBiometricLocal();
+          void defaultSnapshotCache.clear(email);
           lock(false);
           channel.current?.postMessage("logout");
           window.dispatchEvent(new Event("keyora-account-deleted"));
           return reply;
         }
+        if (reply.kind === "result")
+          setOfflineSavedAt(reply.offline ? reply.offline.savedAt : null);
         const next: View =
           reply.kind === "error" &&
           (currentView.current.kind === "checking" ||
@@ -198,7 +204,7 @@ export function useVaultSession(email: string) {
         return null;
       }
     },
-    [clearBiometricLocal, lock],
+    [clearBiometricLocal, email, lock],
   );
   const perform = useCallback(
     async (task: VaultTask, success = "") => {
@@ -255,7 +261,11 @@ export function useVaultSession(email: string) {
         !checkIdle()
       )
         return null;
-      const read = execute({ kind: "refresh", cleanup: false }, epoch, "");
+      const read = execute(
+        { kind: "refresh", cleanup: false, accountEmail: email },
+        epoch,
+        "",
+      );
       backgroundRead.current = read;
       try {
         const reply = await read;
@@ -410,6 +420,7 @@ export function useVaultSession(email: string) {
       try {
         const reply = await perform({
           kind: "unlock-biometric",
+          accountEmail: email,
           envelope: verified.envelope,
           wrappingSecret: encodeBase64Url(verified.wrappingSecret),
         });
@@ -453,8 +464,8 @@ export function useVaultSession(email: string) {
     };
   }, []);
   useEffect(() => {
-    void perform({ kind: "inspect" });
-  }, [perform]);
+    void perform({ kind: "inspect", accountEmail: email });
+  }, [email, perform]);
   useEffect(() => {
     void refreshBiometricState();
   }, [refreshBiometricState]);
@@ -569,6 +580,7 @@ export function useVaultSession(email: string) {
     setNotice,
     busy: busy || biometricBusy,
     epoch,
+    offlineSavedAt,
     lock,
     perform,
     theme,

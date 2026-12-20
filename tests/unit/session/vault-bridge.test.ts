@@ -36,7 +36,10 @@ afterEach(() => vi.useRealTimers());
 it("resolves only the matching validated response", async () => {
   const worker = port();
   const bridge = createVaultBridge(worker);
-  const pending = bridge.run({ kind: "inspect" });
+  const pending = bridge.run({
+    kind: "inspect",
+    accountEmail: "member@example.com",
+  });
   worker.reply({
     kind: "result",
     id: crypto.randomUUID(),
@@ -54,11 +57,15 @@ it("resolves only the matching validated response", async () => {
 it("rejects all pending operations and ignores already queued responses after lock", async () => {
   const worker = port();
   const bridge = createVaultBridge(worker);
-  const first = expect(bridge.run({ kind: "inspect" })).rejects.toBeInstanceOf(
-    VaultBridgeClosed,
-  );
+  const first = expect(
+    bridge.run({ kind: "inspect", accountEmail: "member@example.com" }),
+  ).rejects.toBeInstanceOf(VaultBridgeClosed);
   const second = expect(
-    bridge.run({ kind: "refresh", cleanup: false }),
+    bridge.run({
+      kind: "refresh",
+      cleanup: false,
+      accountEmail: "member@example.com",
+    }),
   ).rejects.toBeInstanceOf(VaultBridgeClosed);
   bridge.close();
   worker.reply({
@@ -69,15 +76,15 @@ it("rejects all pending operations and ignores already queued responses after lo
   await Promise.all([first, second]);
   expect(worker.terminate).toHaveBeenCalledTimes(1);
   expect(worker.detach).toHaveBeenCalledTimes(1);
-  await expect(bridge.run({ kind: "inspect" })).rejects.toBeInstanceOf(
-    VaultBridgeClosed,
-  );
+  await expect(
+    bridge.run({ kind: "inspect", accountEmail: "member@example.com" }),
+  ).rejects.toBeInstanceOf(VaultBridgeClosed);
 });
 it("fails closed for malformed replies and startup message failure", async () => {
   const worker = port();
   const bridge = createVaultBridge(worker);
   const rejection = expect(
-    bridge.run({ kind: "inspect" }),
+    bridge.run({ kind: "inspect", accountEmail: "member@example.com" }),
   ).rejects.toBeInstanceOf(VaultBridgeClosed);
   worker.reply({
     kind: "result",
@@ -91,9 +98,9 @@ it("fails closed for malformed replies and startup message failure", async () =>
     throw new Error("startup failure");
   };
   const failedBridge = createVaultBridge(failedWorker);
-  await expect(failedBridge.run({ kind: "inspect" })).rejects.toBeInstanceOf(
-    VaultBridgeClosed,
-  );
+  await expect(
+    failedBridge.run({ kind: "inspect", accountEmail: "member@example.com" }),
+  ).rejects.toBeInstanceOf(VaultBridgeClosed);
   expect(failedWorker.terminate).toHaveBeenCalledTimes(1);
 });
 it("closes an unresponsive worker and every pending promise at the RPC deadline", async () => {
@@ -101,7 +108,7 @@ it("closes an unresponsive worker and every pending promise at the RPC deadline"
   const worker = port();
   const bridge = createVaultBridge(worker);
   const rejection = expect(
-    bridge.run({ kind: "inspect" }),
+    bridge.run({ kind: "inspect", accountEmail: "member@example.com" }),
   ).rejects.toBeInstanceOf(VaultBridgeClosed);
   await vi.advanceTimersByTimeAsync(180000);
   await rejection;
@@ -111,7 +118,7 @@ it("rejects pending work when the Worker emits a native failure", async () => {
   const worker = port();
   const bridge = createVaultBridge(worker);
   const rejection = expect(
-    bridge.run({ kind: "inspect" }),
+    bridge.run({ kind: "inspect", accountEmail: "member@example.com" }),
   ).rejects.toBeInstanceOf(VaultBridgeClosed);
   worker.fail();
   await rejection;
@@ -126,7 +133,10 @@ it("rejects invalid task input without destroying the live Worker or leaving an 
   ).rejects.toMatchObject({ message: "请检查名称、密码和文件夹后重试。" });
   expect(worker.sent).toEqual([]);
   expect(worker.terminate).not.toHaveBeenCalled();
-  const result = bridge.run({ kind: "inspect" });
+  const result = bridge.run({
+    kind: "inspect",
+    accountEmail: "member@example.com",
+  });
   worker.reply({
     kind: "result",
     id: worker.sent[0]?.id,
