@@ -60,7 +60,8 @@ export const test = base.extend<{ member: Member }>({
         .prepare(
           "SELECT a.userId AS userId, s.id AS sessionId FROM auth_access a JOIN auth_session s ON s.userId=a.userId JOIN auth_user u ON u.id=a.userId JOIN invites i ON i.email=u.email WHERE a.role='superadmin' AND s.expiresAt > ? LIMIT 1",
         )
-        .first<{ userId: string; sessionId: string }>(String(Date.now()));
+        .bind(String(Date.now()))
+        .first<{ userId: string; sessionId: string }>();
       if (!authority)
         throw new Error("隔离数据库中必须存在有效的超级管理员会话。");
       await provisionAccount(db, {
