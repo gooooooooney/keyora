@@ -28,7 +28,10 @@ import {
   vaultDataSchema,
 } from "@keyora/core/domain/vault";
 import { DraftConflict, planVaultIntent } from "@keyora/core/sync/plan";
-import type { SnapshotCache } from "@keyora/core/vault/snapshot-cache";
+import type {
+  CachedVaultSnapshot,
+  SnapshotCache,
+} from "@keyora/core/vault/snapshot-cache";
 
 type PendingWrite =
   | { kind: "create"; command: CreateVault }
@@ -97,25 +100,44 @@ export function createMobileVaultService(options: {
    * 读取服务器快照。仅在全新解锁/检视路径（allowOffline=true）才回退到
    * 本机密文缓存；load() 的重载路径（保存确认、主密码复核等）不做回退，
    * 避免把刚提交的修改显示回旧快照或误标离线状态。
+   *
+   * 离线/弱网快速路径（与 Web 端对称）：preferCache 或已处于离线展示时
+   * 直接读本机缓存返回（0ms 网络等待）；普通在线路径在本地确有缓存时
+   * 改用 3 秒短超时快速探测服务器，超时或断网立即回退刚读出的缓存。
    */
-  async function fetchSnapshot(allowOffline: boolean) {
+  async function fetchSnapshot(
+    allowOffline: boolean,
+    options?: { preferCache?: boolean },
+  ) {
+    const email = accountEmail;
+    const store = allowOffline ? cache : null;
+    let cached: CachedVaultSnapshot | null = null;
+    if (store && email) {
+      cached = await store.read(email).catch(() => null);
+      const localFirst = options?.preferCache === true;
+      if (cached && localFirst) {
+        offlineSavedAt = cached.savedAt;
+        return cached.snapshot;
+      }
+    }
     try {
-      const next = await transport.snapshot();
+      const next = await transport.snapshot(
+        store && email && cached
+          ? { timeoutMs: 3000, retry: false }
+          : undefined,
+      );
       offlineSavedAt = null;
-      if (accountEmail && cache) {
-        if (next) void cache.write(accountEmail, next);
-        else void cache.clear(accountEmail);
+      if (email && cache) {
+        if (next) void cache.write(email, next);
+        else void cache.clear(email);
       }
       return next;
     } catch (error) {
       const offline =
         error instanceof VaultHttpError && error.kind === "unavailable";
-      if (allowOffline && offline && accountEmail && cache) {
-        const cached = await cache.read(accountEmail).catch(() => null);
-        if (cached) {
-          offlineSavedAt = cached.savedAt;
-          return cached.snapshot;
-        }
+      if (store && email && offline && cached) {
+        offlineSavedAt = cached.savedAt;
+        return cached.snapshot;
       }
       throw error;
     }
@@ -358,10 +380,10 @@ export function createMobileVaultService(options: {
       return view();
     },
 
-    async inspect(): Promise<VaultView> {
+    async inspect(options?: { preferCache?: boolean }): Promise<VaultView> {
       const activeEpoch = epoch;
       try {
-        snapshot = await fetchSnapshot(true);
+        snapshot = await fetchSnapshot(true, options);
         assertEpoch(activeEpoch);
         return view();
       } catch (error) {
@@ -434,10 +456,15 @@ export function createMobileVaultService(options: {
       return view();
     },
 
-    async unlock(masterPassword: string): Promise<VaultView> {
+    async unlock(
+      masterPassword: string,
+      { preferCache }: { preferCache?: boolean } = {},
+    ): Promise<VaultView> {
       const activeEpoch = epoch;
       try {
-        const next = await fetchSnapshot(true);
+        const next = await fetchSnapshot(true, {
+          preferCache: preferCache ?? offlineSavedAt !== null,
+        });
         assertEpoch(activeEpoch);
         if (!next) {
           clearSecrets();
@@ -483,15 +510,20 @@ export function createMobileVaultService(options: {
       }
     },
 
-    async unlockWithVaultKey(input: {
-      vaultKey: Uint8Array;
-      vaultId: string;
-      keyRevision: number;
-      generationId: string;
-    }): Promise<VaultView> {
+    async unlockWithVaultKey(
+      input: {
+        vaultKey: Uint8Array;
+        vaultId: string;
+        keyRevision: number;
+        generationId: string;
+      },
+      options?: { preferCache?: boolean },
+    ): Promise<VaultView> {
       const activeEpoch = epoch;
       try {
-        const next = await fetchSnapshot(true);
+        const next = await fetchSnapshot(true, {
+          preferCache: options?.preferCache ?? offlineSavedAt !== null,
+        });
         assertEpoch(activeEpoch);
         if (!next) {
           clearSecrets();
@@ -544,12 +576,14 @@ export function createMobileVaultService(options: {
         await load(activeEpoch);
         return view();
       } catch (error) {
-        // 已解锁时同步断网不锁定：保留当前明文，等下次联网自动恢复。
+        // 已解锁时同步断网不锁定：保留当前明文，并标记为离线内容，
+        // 让调用方与 UI 能准确区分“真正联网同步”和“本机内容”。
         if (
           error instanceof VaultHttpError &&
           error.kind === "unavailable" &&
           data
         ) {
+          offlineSavedAt = offlineSavedAt ?? clock();
           return view();
         }
         if (error instanceof MobileVaultError) throw error;

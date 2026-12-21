@@ -103,12 +103,22 @@ function VaultUncertainActions({ app }: { app: VaultController }) {
   );
 }
 
-export function VaultSurface({ email }: { email: string }) {
-  const app = useVaultSession(email);
+export function VaultSurface({
+  email,
+  offlineMode = false,
+  onOnlineRecovered,
+}: {
+  email: string;
+  offlineMode?: boolean;
+  onOnlineRecovered?: () => void;
+}) {
+  const app = useVaultSession(email, { offlineMode });
   useNoticeToast(app.notice);
   const unknown =
     (app.view.kind === "open" || app.view.kind === "recovery") &&
     app.view.write === "unknown";
+  const offlineSavedAt = app.offlineSavedAt;
+  const isOffline = offlineSavedAt !== null;
   return (
     <section className="vault-surface">
       <div className="vault-tools">
@@ -151,6 +161,7 @@ export function VaultSurface({ email }: { email: string }) {
             <VaultAccountDeletion
               app={app}
               hasVault={app.view.kind === "open"}
+              disabled={isOffline}
             />
           )}
           {app.view.kind === "open" && app.biometric.capability.available && (
@@ -182,10 +193,35 @@ export function VaultSurface({ email }: { email: string }) {
           )}
         </div>
       </div>
-      {app.offlineSavedAt !== null && (
+      {offlineSavedAt !== null && (
         <p className="form-error" role="status">
-          离线模式：当前显示的是 {new Date(app.offlineSavedAt).toLocaleString()}
+          离线模式：当前显示的是 {new Date(offlineSavedAt).toLocaleString()}
           同步的快照。查看和搜索不受影响，联网刷新后才能保存修改。
+          <button
+            className="text-button"
+            type="button"
+            disabled={app.busy}
+            onClick={() => {
+              void app
+                .perform({
+                  kind: "refresh",
+                  cleanup: false,
+                  accountEmail: email,
+                })
+                .then((reply) => {
+                  if (reply?.kind === "result") {
+                    if (reply.offline) {
+                      app.setNotice("网络不可用，当前仍显示本机内容。");
+                    } else {
+                      app.setNotice("已同步最新版本。");
+                      onOnlineRecovered?.();
+                    }
+                  }
+                });
+            }}
+          >
+            立即刷新同步
+          </button>
         </p>
       )}
       {unknown && <VaultUncertainActions app={app} />}
@@ -244,6 +280,7 @@ export function VaultSurface({ email }: { email: string }) {
           app={app}
           view={app.view}
           email={email}
+          onOnlineRecovered={onOnlineRecovered}
         />
       ) : (
         <VaultEntry
@@ -260,10 +297,12 @@ function VaultWorkspace({
   app,
   view,
   email,
+  onOnlineRecovered,
 }: {
   app: VaultController;
   view: OpenVaultView;
   email: string;
+  onOnlineRecovered?: () => void;
 }) {
   const [scope, setScope] = useState<VaultScope>("all");
   const [query, setQuery] = useState("");
@@ -298,6 +337,7 @@ function VaultWorkspace({
       editor.baseKeyRevision !== view.keyRevision ||
       (current?.revision ?? null) !== editor.baseRevision);
   const unknown = view.write === "unknown";
+  const isOffline = app.offlineSavedAt !== null;
   const selected = view.data.records.find((record) => record.id === selectedId);
   const records = selectRecords(view.data, scope, query);
   const folder = scope.startsWith("folder:")
@@ -609,7 +649,7 @@ function VaultWorkspace({
                 className="icon-button"
                 type="button"
                 aria-label="新增文件夹"
-                disabled={app.busy || unknown}
+                disabled={app.busy || unknown || isOffline}
                 onClick={createFolder}
               >
                 <FolderPlus size={16} />
@@ -642,7 +682,7 @@ function VaultWorkspace({
                   </button>
                   <FolderActions
                     name={item.name}
-                    disabled={app.busy || unknown}
+                    disabled={app.busy || unknown || isOffline}
                     onEdit={() => editFolder(item)}
                     onDelete={() => deleteFolder(item)}
                   />
@@ -662,30 +702,43 @@ function VaultWorkspace({
             <VaultKeyChange
               app={app}
               method="master"
-              disabled={unknown || editor !== null || folderName.length > 0}
+              disabled={
+                unknown || editor !== null || folderName.length > 0 || isOffline
+              }
             />
-            <VaultBackupExport app={app} />
+            <VaultBackupExport app={app} disabled={isOffline} />
             <VaultBrowserImport
               app={app}
-              disabled={unknown || editor !== null || folderName.length > 0}
+              disabled={
+                unknown || editor !== null || folderName.length > 0 || isOffline
+              }
             />
             <VaultBackupRestore
               app={app}
               editing={editor !== null || folderName.length > 0}
+              disabled={isOffline}
             />
             <button
               className="button secondary small"
               type="button"
               disabled={app.busy || unknown}
               onClick={() =>
-                void app.perform(
-                  {
+                void app
+                  .perform({
                     kind: "refresh",
                     cleanup: editor === null,
                     accountEmail: email,
-                  },
-                  "密码库已更新。",
-                )
+                  })
+                  .then((reply) => {
+                    if (reply?.kind === "result") {
+                      if (reply.offline) {
+                        app.setNotice("网络不可用，当前仍显示本机内容。");
+                      } else {
+                        app.setNotice("密码库已更新。");
+                        onOnlineRecovered?.();
+                      }
+                    }
+                  })
               }
             >
               <RefreshCw size={14} />
@@ -694,7 +747,7 @@ function VaultWorkspace({
             <button
               className="button primary small"
               type="button"
-              disabled={app.busy || unknown}
+              disabled={app.busy || unknown || isOffline}
               onClick={() => openEditor()}
             >
               <Plus size={14} />
@@ -735,6 +788,7 @@ function VaultWorkspace({
                   <button
                     className="button secondary"
                     type="button"
+                    disabled={isOffline}
                     onClick={() => openEditor()}
                   >
                     新增账号
@@ -747,6 +801,7 @@ function VaultWorkspace({
                 records={records}
                 folders={view.data.folders}
                 busy={app.busy || unknown}
+                writesBlocked={isOffline}
                 selectedId={selectedId ?? undefined}
                 onView={(record) => {
                   setSelectedId(record.id);
@@ -797,7 +852,7 @@ function VaultWorkspace({
                     className="button secondary small"
                     type="button"
                     onClick={() => openEditor(selected)}
-                    disabled={unknown || app.busy}
+                    disabled={unknown || app.busy || isOffline}
                   >
                     编辑账号
                   </button>
@@ -806,7 +861,7 @@ function VaultWorkspace({
                       className="icon-button"
                       type="button"
                       aria-label={selected.favorite ? "取消收藏" : "收藏账号"}
-                      disabled={app.busy || unknown}
+                      disabled={app.busy || unknown || isOffline}
                       onClick={() =>
                         void mutate(
                           {
@@ -830,7 +885,7 @@ function VaultWorkspace({
                       className="icon-button"
                       type="button"
                       aria-label="删除账号"
-                      disabled={app.busy || unknown}
+                      disabled={app.busy || unknown || isOffline}
                       onClick={() => trashRecord(selected)}
                     >
                       <Trash2 size={17} />
@@ -854,7 +909,7 @@ function VaultWorkspace({
                     <button
                       className="button secondary small"
                       type="button"
-                      disabled={app.busy || unknown}
+                      disabled={app.busy || unknown || isOffline}
                       onClick={() =>
                         void mutate(
                           {
@@ -876,7 +931,7 @@ function VaultWorkspace({
                     <button
                       className="button danger small"
                       type="button"
-                      disabled={app.busy || unknown}
+                      disabled={app.busy || unknown || isOffline}
                       onClick={() =>
                         setConfirmation({ kind: "purge", record: selected })
                       }

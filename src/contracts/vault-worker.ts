@@ -189,6 +189,8 @@ const unlockBiometricTaskSchema = z.strictObject({
   accountEmail: accountEmailSchema,
   envelope: biometricEnvelopeSchema,
   wrappingSecret: biometricWrappingSecretSchema,
+  /** 离线快速解锁：优先读本机密文缓存，跳过网络请求。 */
+  preferCache: z.boolean().optional(),
 });
 export type UnlockBiometricTask = z.infer<typeof unlockBiometricTaskSchema>;
 export const vaultTaskSchema = z.discriminatedUnion("kind", [
@@ -200,7 +202,12 @@ export const vaultTaskSchema = z.discriminatedUnion("kind", [
   wrapBiometricKeyTaskSchema,
   unlockBiometricTaskSchema,
   z
-    .object({ kind: z.literal("inspect"), accountEmail: accountEmailSchema })
+    .object({
+      kind: z.literal("inspect"),
+      accountEmail: accountEmailSchema,
+      /** 离线快速检视：优先读本机密文缓存，跳过网络请求。 */
+      preferCache: z.boolean().optional(),
+    })
     .strict(),
   z
     .object({
@@ -219,6 +226,8 @@ export const vaultTaskSchema = z.discriminatedUnion("kind", [
       kind: z.literal("unlock"),
       accountEmail: accountEmailSchema,
       masterPassword: z.string().min(1).max(4096),
+      /** 离线快速解锁：优先读本机密文缓存，跳过网络请求。 */
+      preferCache: z.boolean().optional(),
     })
     .strict(),
   z

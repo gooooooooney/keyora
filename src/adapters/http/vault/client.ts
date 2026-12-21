@@ -43,6 +43,11 @@ export type VaultTransportOptions = {
   credentials?: RequestCredentials;
   getHeaders?: () => Record<string, string> | Promise<Record<string, string>>;
 };
+/** 单次读取的可选网络参数：短超时与禁用重试供离线快速路径使用。 */
+export type VaultReadOptions = {
+  timeoutMs?: number;
+  retry?: boolean;
+};
 export type VaultTransport = ReturnType<typeof createVaultTransport>;
 export function createVaultTransport(
   input: typeof fetch | VaultTransportOptions = fetch,
@@ -58,13 +63,17 @@ export function createVaultTransport(
     body?: object,
     method = body ? "POST" : "GET",
     base = "/api/v1/vault",
+    readOptions: VaultReadOptions = {},
   ) {
     const controller = new AbortController();
     let timedOut = false;
-    const timer = setTimeout(() => {
-      timedOut = true;
-      controller.abort();
-    }, 15000);
+    const timer = setTimeout(
+      () => {
+        timedOut = true;
+        controller.abort();
+      },
+      Math.max(0, readOptions.timeoutMs ?? 15000),
+    );
     try {
       const extraHeaders = options.getHeaders ? await options.getHeaders() : {};
       const response = await request(`${baseUrl}${base}${path}`, {
@@ -129,15 +138,17 @@ export function createVaultTransport(
     body?: object,
     method = body ? "POST" : "GET",
     base = "/api/v1/vault",
+    readOptions: VaultReadOptions = {},
   ) {
     try {
-      return await readOnce(path, body, method, base);
+      return await readOnce(path, body, method, base, readOptions);
     } catch (error) {
       if (
+        readOptions.retry !== false &&
         error instanceof VaultHttpError &&
         (error as VaultHttpError & { retryable?: boolean }).retryable
       ) {
-        return await readOnce(path, body, method, base);
+        return await readOnce(path, body, method, base, readOptions);
       }
       throw error;
     }
@@ -181,8 +192,12 @@ export function createVaultTransport(
         );
       },
     },
-    async snapshot() {
-      return accountVaultSchema.nullable().parse((await read("")).value);
+    async snapshot(options?: VaultReadOptions) {
+      return accountVaultSchema
+        .nullable()
+        .parse(
+          (await read("", undefined, "GET", "/api/v1/vault", options)).value,
+        );
     },
     async create(command: CreateVault) {
       return vaultCreatedSchema.parse((await read("", command)).value);

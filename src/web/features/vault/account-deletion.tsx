@@ -10,9 +10,11 @@ const confirmationText = "删除账户";
 export function VaultAccountDeletion({
   app,
   hasVault,
+  disabled = false,
 }: {
   app: VaultController;
   hasVault: boolean;
+  disabled?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
@@ -59,7 +61,7 @@ export function VaultAccountDeletion({
         type="button"
         size="sm"
         variant="ghost"
-        disabled={app.busy}
+        disabled={app.busy || disabled}
         onClick={() => {
           if (app.hasUnsaved()) {
             app.setNotice("请先完成或放弃当前编辑，再删除账户。");

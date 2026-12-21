@@ -57,14 +57,28 @@ export function createAuthTransport(options: AuthTransportOptions = {}) {
     return { ...custom, ...extra };
   }
 
-  async function getAccountSession() {
-    const response = await request(`${baseUrl}/api/v1/auth/get-session`, {
-      credentials,
-      cache: "no-store",
-      headers: await headers(),
-    });
-    if (!response.ok) throw new Error("无法检查登录状态，请稍后重试。");
-    return accountSessionSchema.parse(await response.json());
+  async function getAccountSession(options?: { timeoutMs?: number }) {
+    const controller = new AbortController();
+    const timer = setTimeout(
+      () => controller.abort(),
+      Math.max(0, options?.timeoutMs ?? 4000),
+    );
+    try {
+      const response = await request(`${baseUrl}/api/v1/auth/get-session`, {
+        credentials,
+        cache: "no-store",
+        signal: controller.signal,
+        headers: await headers(),
+      });
+      if (!response.ok) throw new Error("无法检查登录状态，请稍后重试。");
+      return accountSessionSchema.parse(await response.json());
+    } catch (error) {
+      if (controller.signal.aborted)
+        throw new Error("检查登录状态超时，请稍后重试。");
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async function authenticate(path: string, body: object) {

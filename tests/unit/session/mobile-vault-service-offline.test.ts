@@ -61,6 +61,7 @@ function server(initial: AccountVault | null) {
   let current: AccountVault | null = initial;
   let snapshotError: VaultHttpError | null = null;
   const posted: ObjectBatch[] = [];
+  const calls: string[] = [];
   const request = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(
       typeof input === "string" ? input : (input as Request).url,
@@ -68,6 +69,7 @@ function server(initial: AccountVault | null) {
     );
     const method = init?.method ?? "GET";
     const path = url.pathname;
+    calls.push(`${method} ${path}`);
     const body = typeof init?.body === "string" ? JSON.parse(init.body) : null;
     if (path === "/api/v1/vault" && method === "GET") {
       if (snapshotError) throw snapshotError;
@@ -99,6 +101,7 @@ function server(initial: AccountVault | null) {
   return {
     request,
     posted,
+    calls,
     goOffline() {
       snapshotError = new VaultHttpError("unavailable", "连接中断。");
     },
@@ -200,4 +203,41 @@ it("keeps the unlocked view when a background refresh goes offline", async () =>
   target.goOffline();
   const view = await service.refresh();
   expect(view).toMatchObject({ kind: "open", write: "idle" });
+  // 断网软刷新会把当前视图标记为离线内容，UI 才能准确提示。
+  expect(service.snapshotStatus().offlineSavedAt).not.toBeNull();
+});
+
+it("serves preferCache inspect and unlock with zero network requests", async () => {
+  const store = memoryStorage();
+  await store.set(EMAIL, header, 1700000000000);
+  const target = server(null);
+  target.goOffline();
+  const { service } = createService(target, store);
+  const inspected = await service.inspect({ preferCache: true });
+  expect(inspected).toMatchObject({ kind: "locked" });
+  expect(service.snapshotStatus().offlineSavedAt).toBe(1700000000000);
+  const view = await service.unlock(fixture.masterPassword, {
+    preferCache: true,
+  });
+  expect(view).toMatchObject({ kind: "open", write: "idle" });
+  expect(target.calls).toHaveLength(0);
+});
+
+it("serves preferCache vault-key unlock without any network request while online", async () => {
+  const store = memoryStorage();
+  await store.set(EMAIL, header, 1700000000000);
+  const target = server(header);
+  const { service } = createService(target, store);
+  const unlocked = await service.unlock(fixture.masterPassword, {
+    preferCache: true,
+  });
+  expect(unlocked).toMatchObject({ kind: "open", write: "idle" });
+  const exported = service.exportActiveVaultKey();
+  if (!exported) throw new Error("unexpected state");
+  service.lock();
+  const view = await service.unlockWithVaultKey(exported, {
+    preferCache: true,
+  });
+  expect(view).toMatchObject({ kind: "open", write: "idle" });
+  expect(target.calls).toHaveLength(0);
 });

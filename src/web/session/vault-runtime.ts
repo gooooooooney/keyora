@@ -57,7 +57,10 @@ import {
   vaultDataSchema,
 } from "../../core/domain/vault";
 import { DraftConflict, planVaultIntent } from "../../core/sync/plan";
-import type { SnapshotCache } from "../../core/vault/snapshot-cache";
+import type {
+  CachedVaultSnapshot,
+  SnapshotCache,
+} from "../../core/vault/snapshot-cache";
 import { prepareRestore } from "./prepare-restore";
 
 type Pending =
@@ -107,25 +110,49 @@ export function createVaultRuntime(
    * 读取服务器快照。仅在全新解锁/检视路径（allowOffline=true）才回退到
    * 本机密文缓存；load() 的重载路径（保存确认、主密码复核等）不做回退，
    * 避免把刚提交的修改显示回旧快照或误标离线状态。
+   *
+   * 离线/弱网快速路径：preferCache、已处于离线展示或浏览器报告断网时，
+   * 直接读本机缓存返回（0ms 网络等待）；普通在线路径在本地确有缓存时
+   * 改用 3 秒短超时快速探测服务器，超时或断网立即回退刚读出的缓存，
+   * 避免弱网环境下解锁长时间等待。
    */
-  async function fetchSnapshot(allowOffline: boolean) {
+  async function fetchSnapshot(
+    allowOffline: boolean,
+    options?: { preferCache?: boolean },
+  ) {
+    const email = accountEmail;
+    const store = allowOffline ? cache : null;
+    let cached: CachedVaultSnapshot | null = null;
+    if (store && email) {
+      cached = await store.read(email).catch(() => null);
+      const localFirst =
+        options?.preferCache === true ||
+        (options?.preferCache !== false &&
+          typeof navigator !== "undefined" &&
+          navigator.onLine === false);
+      if (cached && localFirst) {
+        offlineSavedAt = cached.savedAt;
+        return cached.snapshot;
+      }
+    }
     try {
-      const next = await transport.snapshot();
+      const next = await transport.snapshot(
+        store && email && cached
+          ? { timeoutMs: 3000, retry: false }
+          : undefined,
+      );
       offlineSavedAt = null;
-      if (accountEmail && cache) {
-        if (next) void cache.write(accountEmail, next);
-        else void cache.clear(accountEmail);
+      if (email && cache) {
+        if (next) void cache.write(email, next);
+        else void cache.clear(email);
       }
       return next;
     } catch (error) {
       const offline =
         error instanceof VaultHttpError && error.kind === "unavailable";
-      if (allowOffline && offline && accountEmail && cache) {
-        const cached = await cache.read(accountEmail).catch(() => null);
-        if (cached) {
-          offlineSavedAt = cached.savedAt;
-          return cached.snapshot;
-        }
+      if (store && email && offline && cached) {
+        offlineSavedAt = cached.savedAt;
+        return cached.snapshot;
       }
       throw error;
     }
@@ -525,7 +552,7 @@ export function createVaultRuntime(
           "unknown",
           "还原结果尚未确认。请重新解锁并核对当前密码库。",
         );
-      const next = await transport.snapshot();
+      const next = await fetchSnapshot(false);
       alive();
       if (
         !next ||
@@ -715,6 +742,8 @@ export function createVaultRuntime(
           "更新结果尚未确认，请保留新恢复密钥并重试确认。",
         );
       clear();
+      // 旧主密码的旧信封不再可用：清掉本机密文缓存，避免离线残留。
+      if (accountEmail && cache) void cache.clear(accountEmail);
       return { kind: "result", id, view: { kind: "locked" } };
     } catch (error) {
       if (error instanceof VaultHttpError && error.kind === "conflict")
@@ -810,7 +839,9 @@ export function createVaultRuntime(
       case "inspect":
         accountEmail = task.accountEmail ?? accountEmail;
         if (!key && !prepared) {
-          snapshot = await fetchSnapshot(true);
+          snapshot = await fetchSnapshot(true, {
+            preferCache: task.preferCache,
+          });
           alive();
         }
         break;
@@ -870,7 +901,11 @@ export function createVaultRuntime(
       case "unlock": {
         clear();
         accountEmail = task.accountEmail ?? accountEmail;
-        const next = await fetchSnapshot(true);
+        // clear() 不会重置 offlineSavedAt：上一次已离线时解锁默认走本地优先，
+        // 避免输入主密码后再次撞网等待；手动刷新/重检则不走本地优先以便恢复在线。
+        const next = await fetchSnapshot(true, {
+          preferCache: task.preferCache ?? offlineSavedAt !== null,
+        });
         alive();
         if (!next) {
           snapshot = null;
@@ -907,7 +942,9 @@ export function createVaultRuntime(
         const unlockTask: UnlockBiometricTask = task;
         clear();
         accountEmail = task.accountEmail ?? accountEmail;
-        const next = await fetchSnapshot(true);
+        const next = await fetchSnapshot(true, {
+          preferCache: task.preferCache ?? offlineSavedAt !== null,
+        });
         alive();
         if (!next) {
           snapshot = null;
@@ -958,20 +995,22 @@ export function createVaultRuntime(
         accountEmail = task.accountEmail ?? accountEmail;
         if (pending) break;
         if (!key) {
-          snapshot = await fetchSnapshot(true);
+          snapshot = await fetchSnapshot(true, { preferCache: false });
           alive();
           break;
         }
         try {
           await load();
         } catch (error) {
-          // 已解锁时后台刷新断网不锁定：保留当前明文，等下一次在线刷新。
+          // 已解锁时后台刷新断网不锁定：保留当前明文，并标记为离线内容。
           if (
             error instanceof VaultHttpError &&
             error.kind === "unavailable" &&
             data
-          )
+          ) {
+            offlineSavedAt = offlineSavedAt ?? clock();
             break;
+          }
           throw error;
         }
         if (task.cleanup && key && !offlineSavedAt)

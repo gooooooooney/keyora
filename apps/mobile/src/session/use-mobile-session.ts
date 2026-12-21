@@ -169,11 +169,20 @@ export type MobileSessionState = {
 };
 
 export const useMobileSession = create<MobileSessionState>((set, get) => {
+  /** 清理账号对应的本机密文快照；未提供有效邮箱时清理最近使用账号的缓存。 */
+  async function clearCachedSnapshot(email?: string | null) {
+    const target = email?.trim()
+      ? email
+      : await mobileSnapshotCache.readLastEmail();
+    if (!target) return;
+    await mobileSnapshotCache.clear(target);
+  }
+
   async function handleVaultError(error: unknown) {
     if (error instanceof MobileVaultError && error.code === "expired") {
       await clearSessionToken();
       await clearBiometricVaultKey();
-      await mobileSnapshotCache.clear(get().account?.user.email ?? "");
+      await clearCachedSnapshot(get().account?.user.email);
       await clearClipboardIfOwned();
       activeToken = null;
       vaultService?.setAccountEmail(null);
@@ -306,6 +315,83 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
 
     async retryConnection() {
       if (get().phase !== "offline") return;
+      // 密码库已解锁时不重建 vaultService（重建会锁定密码库、丢失解锁状态），
+      // 改为直接检查会话并同步：成功则平滑升级回在线，失败保持离线。
+      if (get().vault.kind === "open" && vaultService) {
+        set({
+          busy: true,
+          busyMessage: "正在尝试恢复连接…",
+          error: null,
+          notice: null,
+        });
+        let session: AccountSession | null | undefined;
+        let sessionTimedOut = false;
+        try {
+          session = await authTransport?.getAccountSession();
+        } catch (error) {
+          // 仅在拿到明确“无会话/未授权”响应时才判定被撤销；
+          // 网络超时不等于会话失效。
+          sessionTimedOut =
+            error instanceof Error && error.message.includes("超时");
+        }
+        let vaultOnline = false;
+        let expired = false;
+        try {
+          await vaultService.refresh();
+          vaultOnline = vaultService.snapshotStatus().offlineSavedAt === null;
+        } catch (error) {
+          expired =
+            error instanceof MobileVaultError && error.code === "expired";
+        }
+        const sessionRevoked =
+          expired ||
+          session === null ||
+          (session === undefined && vaultOnline && !sessionTimedOut);
+        if (sessionRevoked) {
+          // 服务端会话已过期或被撤销：清理本机凭据与缓存并退回登录页。
+          await clearSessionToken();
+          await clearBiometricVaultKey();
+          await clearCachedSnapshot(get().offlineEmail);
+          await clearClipboardIfOwned();
+          activeToken = null;
+          vaultService.setAccountEmail(null);
+          vaultService.lock();
+          set({
+            phase: "signed-out",
+            account: null,
+            vault: { kind: "locked" },
+            biometricEnabled: false,
+            busy: false,
+            busyMessage: null,
+            offlineSavedAt: null,
+            offlineEmail: null,
+            error: "登录状态已失效，请重新登录。",
+          });
+          return;
+        }
+        if (!session || !vaultOnline) {
+          set({
+            vault: vaultService.view(),
+            busy: false,
+            busyMessage: null,
+            offlineSavedAt: vaultService.snapshotStatus().offlineSavedAt,
+            error: "仍无法连接服务器，继续保持离线模式。",
+          });
+          return;
+        }
+        set({
+          phase: "signed-in",
+          account: session,
+          vault: vaultService.view(),
+          offlineSavedAt: null,
+          offlineEmail: null,
+          busy: false,
+          busyMessage: null,
+          error: null,
+          notice: "已恢复在线连接，密码库保持解锁。",
+        });
+        return;
+      }
       await get().bootstrap();
     },
 
@@ -329,21 +415,31 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         biometricEnabled: biometric.available && biometricEnabled,
       });
       if (!persisted.serverUrl || !persisted.sessionToken) {
-        set({ phase: "signed-out", account: null, vault: { kind: "locked" } });
+        set({
+          phase: "signed-out",
+          account: null,
+          vault: { kind: "locked" },
+          offlineSavedAt: null,
+          offlineEmail: null,
+        });
         return;
       }
       configureClients(persisted.serverUrl);
+      let session: AccountSession | null | undefined;
       try {
-        const session = await authTransport?.getAccountSession();
+        session = await authTransport?.getAccountSession();
         if (!session) {
           await clearSessionToken();
           await clearBiometricVaultKey();
+          await clearCachedSnapshot();
           activeToken = null;
           set({
             phase: "signed-out",
             account: null,
             vault: { kind: "locked" },
             biometricEnabled: false,
+            offlineSavedAt: null,
+            offlineEmail: null,
           });
           return;
         }
@@ -361,22 +457,30 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         if (error instanceof MobileVaultError && error.code === "expired") {
           await clearSessionToken();
           await clearBiometricVaultKey();
+          await clearCachedSnapshot(session?.user.email);
           activeToken = null;
           set({
             phase: "signed-out",
             account: null,
             vault: { kind: "locked" },
             biometricEnabled: false,
+            offlineSavedAt: null,
+            offlineEmail: null,
           });
           return;
         }
-        // 断网启动：有本机密文缓存时进入离线模式，解锁仍需主密码。
+        // 断网启动：有可用的本机密文缓存时进入离线模式，解锁仍需主密码。
+        // 缓存损坏（无法解析）则不进离线模式，按会话恢复失败处理。
         const cachedEmail = await mobileSnapshotCache.readLastEmail();
-        if (cachedEmail) {
+        const cached = cachedEmail
+          ? await mobileSnapshotCache.read(cachedEmail)
+          : null;
+        if (cachedEmail && cached) {
           vaultService?.setAccountEmail(cachedEmail);
           set({
             phase: "offline",
             offlineEmail: cachedEmail,
+            offlineSavedAt: cached.savedAt,
             vault: { kind: "locked" },
             busy: false,
             busyMessage: null,
@@ -472,6 +576,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         await clearClipboardIfOwned();
         await clearSessionToken();
         await clearBiometricVaultKey();
+        await clearCachedSnapshot(email.trim());
         activeToken = null;
         vaultService?.lock();
         set({
@@ -561,6 +666,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
       await clearClipboardIfOwned();
       await clearSessionToken();
       await clearBiometricVaultKey();
+      await clearCachedSnapshot(email);
       activeToken = null;
       vaultService?.lock();
       set({
@@ -650,14 +756,18 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         notice: null,
       });
       try {
-        const nextVault = await vaultService.unlock(masterPassword);
+        const nextVault = await vaultService.unlock(
+          masterPassword,
+          get().phase === "offline" ? { preferCache: true } : undefined,
+        );
         let biometricEnabled = get().biometricEnabled;
         const shouldSaveBiometric =
           get().biometric.available &&
           (options?.enableBiometric ?? biometricEnabled);
         if (shouldSaveBiometric && nextVault.kind === "open") {
           const exported = vaultService.exportActiveVaultKey();
-          const email = get().account?.user.email;
+          // 离线解锁时 account 为空，生物识别凭据需绑定离线账号邮箱。
+          const email = get().account?.user.email ?? get().offlineEmail;
           if (exported && email) {
             try {
               await saveBiometricVaultKey({ ...exported, accountEmail: email });
@@ -710,12 +820,15 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         }
         set({ busyMessage: "正在同步并解密密码库…" });
         try {
-          const nextVault = await vaultService.unlockWithVaultKey({
-            vaultKey: auth.vaultKey,
-            vaultId: auth.vaultId,
-            keyRevision: auth.keyRevision,
-            generationId: auth.generationId,
-          });
+          const nextVault = await vaultService.unlockWithVaultKey(
+            {
+              vaultKey: auth.vaultKey,
+              vaultId: auth.vaultId,
+              keyRevision: auth.keyRevision,
+              generationId: auth.generationId,
+            },
+            get().phase === "offline" ? { preferCache: true } : undefined,
+          );
           set({
             vault: nextVault,
             busy: false,
@@ -833,16 +946,37 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
 
     async refresh() {
       if (!vaultService) return;
-      set({ busy: true, busyMessage: "正在同步…", error: null });
+      set({ busy: true, busyMessage: "正在同步…", error: null, notice: null });
       try {
         const nextVault = await vaultService.refresh();
+        const nextOfflineSavedAt =
+          vaultService?.snapshotStatus().offlineSavedAt ?? null;
+        const online = nextOfflineSavedAt === null;
         set({
           vault: nextVault,
           busy: false,
           busyMessage: null,
-          offlineSavedAt: vaultService?.snapshotStatus().offlineSavedAt ?? null,
-          notice: get().offlineSavedAt ? null : "已同步最新版本。",
+          offlineSavedAt: nextOfflineSavedAt,
+          // 只有真正联网同步成功才提示“已同步”；断网保留本机内容时如实提示。
+          notice: online
+            ? "已同步最新版本。"
+            : "网络不可用，当前显示本机内容。",
         });
+        // 原本处于离线模式且本次真正联网同步成功：平滑升级回在线会话。
+        if (online && get().phase === "offline") {
+          try {
+            const session = await authTransport?.getAccountSession();
+            if (session) {
+              set({
+                phase: "signed-in",
+                account: session,
+                offlineEmail: null,
+              });
+            }
+          } catch {
+            // 会话仍未可用：保持离线展示，下次刷新再尝试升级。
+          }
+        }
       } catch (error) {
         await handleVaultError(error);
       }

@@ -11,7 +11,13 @@ import {
 } from "../../ui/dropdown-menu";
 import { downloadFile, PasswordField } from "../shared";
 
-export function VaultBackupExport({ app }: { app: VaultController }) {
+export function VaultBackupExport({
+  app,
+  disabled = false,
+}: {
+  app: VaultController;
+  disabled?: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState<"backup" | "csv" | null>(null);
   const [masterPassword, setMasterPassword] = useState("");
@@ -38,7 +44,7 @@ export function VaultBackupExport({ app }: { app: VaultController }) {
       <DropdownMenu>
         <DropdownMenuTrigger
           render={<Button type="button" variant="outline" size="sm" />}
-          disabled={busy}
+          disabled={busy || disabled}
         >
           <Download data-icon="inline-start" aria-hidden="true" />
           导出

@@ -58,6 +58,7 @@ export function VaultRecordTable({
   records,
   folders,
   busy,
+  writesBlocked = false,
   selectedId,
   renderName,
   onView,
@@ -69,6 +70,8 @@ export function VaultRecordTable({
   records: VaultRecord[];
   folders: VaultData["folders"];
   busy: boolean;
+  /** 离线时禁用依赖联网写入的行操作，查看与复制保持可用。 */
+  writesBlocked?: boolean;
   selectedId?: string;
   renderName?: (record: VaultRecord, name: ReactNode) => ReactNode;
   onView: (record: VaultRecord) => void;
@@ -230,7 +233,7 @@ export function VaultRecordTable({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                disabled={busy}
+                disabled={busy || writesBlocked}
                 aria-label={`编辑 ${record.name}`}
                 onClick={() => onEdit(record)}
               >
@@ -281,6 +284,7 @@ export function VaultRecordTable({
                 <DropdownMenuGroup>
                   <DropdownMenuItem
                     variant="destructive"
+                    disabled={writesBlocked}
                     onClick={() =>
                       record.deletedAt === null
                         ? onTrash(record)

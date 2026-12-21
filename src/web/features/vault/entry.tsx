@@ -169,7 +169,12 @@ export function VaultEntry({
                 .perform(
                   setup
                     ? { kind: "prepare-setup", masterPassword }
-                    : { kind: "unlock", accountEmail: email, masterPassword },
+                    : {
+                        kind: "unlock",
+                        accountEmail: email,
+                        masterPassword,
+                        ...(app.offlineMode ? { preferCache: true } : {}),
+                      },
                 )
                 .then((reply) => {
                   if (
@@ -278,7 +283,13 @@ export function VaultEntry({
           </form>
         </>
       )}
-      {view.kind === "locked" && <VaultKeyChange app={app} method="recovery" />}
+      {view.kind === "locked" && (
+        <VaultKeyChange
+          app={app}
+          method="recovery"
+          disabled={app.offlineSavedAt !== null}
+        />
+      )}
     </section>
   );
 }

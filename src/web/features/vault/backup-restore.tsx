@@ -8,9 +8,11 @@ import { PasswordField } from "../shared";
 export function VaultBackupRestore({
   app,
   editing,
+  disabled = false,
 }: {
   app: VaultController;
   editing: boolean;
+  disabled?: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -45,7 +47,7 @@ export function VaultBackupRestore({
       <button
         type="button"
         className="button secondary small"
-        disabled={busy || editing}
+        disabled={busy || editing || disabled}
         onClick={() => setOpen(true)}
       >
         <Upload size={14} aria-hidden="true" />

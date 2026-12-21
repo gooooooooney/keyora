@@ -35,7 +35,11 @@ import {
 
 type View = VaultView | { kind: "checking" } | { kind: "unavailable" };
 
-export function useVaultSession(email: string) {
+export function useVaultSession(
+  email: string,
+  options?: { offlineMode?: boolean },
+) {
+  const offlineMode = options?.offlineMode === true;
   const [view, setView] = useState<View>({ kind: "checking" });
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
@@ -134,6 +138,7 @@ export function useVaultSession(email: string) {
         if (!mounted.current || token !== generation.current) return null;
         if (reply.kind === "error" && reply.code === "expired") {
           void clearBiometricLocal();
+          void defaultSnapshotCache.clear(email);
           lock();
           window.dispatchEvent(new Event("keyora-account-expired"));
           return reply;
@@ -423,6 +428,7 @@ export function useVaultSession(email: string) {
           accountEmail: email,
           envelope: verified.envelope,
           wrappingSecret: encodeBase64Url(verified.wrappingSecret),
+          ...(offlineMode ? { preferCache: true } : {}),
         });
         if (!mounted.current || token !== generation.current)
           return "cancelled";
@@ -443,7 +449,7 @@ export function useVaultSession(email: string) {
         setBiometricBusy(false);
       }
     }
-  }, [clearBiometricLocal, email, perform]);
+  }, [clearBiometricLocal, email, offlineMode, perform]);
   const dismissBiometricPrompt = useCallback(() => {
     setBiometricOptedOut(true);
     setPendingBiometricSetup(false);
@@ -463,9 +469,30 @@ export function useVaultSession(email: string) {
       dirty.current = false;
     };
   }, []);
+  // 首次挂载（或切换账号）执行初始检视；同一账号从离线模式切回在线时
+  // 平滑恢复：已解锁则直接刷新同步（不卸载、不锁库），未解锁则重新联网检视。
+  const sessionInit = useRef<{ email: string; offlineMode: boolean } | null>(
+    null,
+  );
   useEffect(() => {
-    void perform({ kind: "inspect", accountEmail: email });
-  }, [email, perform]);
+    const previous = sessionInit.current;
+    sessionInit.current = { email, offlineMode };
+    if (!previous || previous.email !== email) {
+      void perform({
+        kind: "inspect",
+        accountEmail: email,
+        ...(offlineMode ? { preferCache: true } : {}),
+      });
+      return;
+    }
+    if (previous.offlineMode && !offlineMode && mounted.current) {
+      if (currentView.current.kind === "open") {
+        void perform({ kind: "refresh", cleanup: false, accountEmail: email });
+      } else {
+        void perform({ kind: "inspect", accountEmail: email });
+      }
+    }
+  }, [email, offlineMode, perform]);
   useEffect(() => {
     void refreshBiometricState();
   }, [refreshBiometricState]);
@@ -511,6 +538,7 @@ export function useVaultSession(email: string) {
       if (event.data === "lock" || event.data === "logout") lock(false);
       if (event.data === "logout") {
         void clearBiometricLocal();
+        void defaultSnapshotCache.clear(email);
         window.dispatchEvent(new Event("keyora-account-expired"));
       }
       if (event.data === "update") refreshInBackground();
@@ -580,6 +608,7 @@ export function useVaultSession(email: string) {
     setNotice,
     busy: busy || biometricBusy,
     epoch,
+    offlineMode,
     offlineSavedAt,
     lock,
     perform,

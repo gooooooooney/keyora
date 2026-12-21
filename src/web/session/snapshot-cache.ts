@@ -96,10 +96,33 @@ function createIdbSnapshotStorage() {
       ]);
     },
     async remove(accountEmail: string) {
-      await transact("readwrite", (snapshots, meta) => [
-        snapshots.delete(accountEmail),
-        meta.delete(LAST_EMAIL_KEY),
-      ]);
+      const db = await openCacheDatabase();
+      if (!db) return;
+      try {
+        const tx = db.transaction([SNAPSHOT_STORE, META_STORE], "readwrite");
+        tx.objectStore(SNAPSHOT_STORE).delete(accountEmail);
+        // 只有“最近使用账号”就是当前被删账号时才清除标记，
+        // 避免删除账号 A 时误清账号 B 的最近使用记录。
+        const request = tx.objectStore(META_STORE).get(LAST_EMAIL_KEY);
+        request.onsuccess = () => {
+          const value = request.result as { accountEmail?: unknown } | null;
+          if (
+            value &&
+            typeof value.accountEmail === "string" &&
+            value.accountEmail === accountEmail
+          )
+            tx.objectStore(META_STORE).delete(LAST_EMAIL_KEY);
+        };
+        await new Promise<void>((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onabort = () => reject(tx.error ?? new Error("idb aborted"));
+          tx.onerror = () => reject(tx.error ?? new Error("idb failed"));
+        });
+      } catch {
+        // 清理失败不阻断退出或删除流程。
+      } finally {
+        db.close();
+      }
     },
     async getLastEmail() {
       const db = await openCacheDatabase();
@@ -124,6 +147,8 @@ function createIdbSnapshotStorage() {
     },
   };
 }
+
+export { createIdbSnapshotStorage };
 
 export const defaultSnapshotCache = createSnapshotCache(
   createIdbSnapshotStorage(),

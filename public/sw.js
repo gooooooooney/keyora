@@ -6,7 +6,7 @@
  * 存取任何密钥、密文快照或明文。密码库密文快照由页面侧 IndexedDB 缓存
  * 模块单独管理（见 src/web/session/snapshot-cache.ts）。
  */
-const CACHE_NAME = "keyora-shell-v2";
+const CACHE_NAME = "keyora-shell-v3";
 const NAVIGATION_FALLBACK = "/";
 
 /**
@@ -25,15 +25,28 @@ function cacheableResponse(response) {
   });
 }
 
+/** 同源静态资源的后台更新写入；返回值只用于忽略后台失败。 */
+function updateCache(request, response) {
+  if (!response.ok || response.type !== "basic") return Promise.resolve();
+  return cacheableResponse(response.clone())
+    .then((copy) =>
+      caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)),
+    )
+    .catch(() => undefined);
+}
+
 /** 预缓存首页及构建产物入口：解析首页 HTML 中的同源资源引用逐个缓存。 */
 async function precacheShell() {
   const cache = await caches.open(CACHE_NAME);
-  await cache.add(NAVIGATION_FALLBACK);
-  const index = await cache.match(NAVIGATION_FALLBACK);
-  if (!index) return;
-  const html = await index.text();
+  // 首页响应同样剥掉 Vary 头，否则离线导航回退永远无法命中缓存。
+  const index = await fetch(NAVIGATION_FALLBACK, { cache: "no-cache" });
+  if (index.ok)
+    await cache.put(NAVIGATION_FALLBACK, await cacheableResponse(index));
+  const cached = await cache.match(NAVIGATION_FALLBACK);
+  if (!cached) return;
+  const html = await cached.text();
   const paths = new Set();
-  for (const match of html.matchAll(/(?:src|href)="(\/[^"]+)"/g)) {
+  for (const match of html.matchAll(/(?:src|href)=["'](\/[^"']+)["']/g)) {
     const path = match[1].split("#")[0].split("?")[0];
     if (!path.startsWith("/api")) paths.add(path);
   }
@@ -98,19 +111,32 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // /assets/ 是 Vite 带内容哈希的构建产物：内容不变，Cache-First。
+  if (url.pathname.startsWith("/assets/")) {
+    event.respondWith(
+      caches.match(request).then(
+        (hit) =>
+          hit ??
+          fetch(request).then(async (response) => {
+            await updateCache(request, response);
+            return response;
+          }),
+      ),
+    );
+    return;
+  }
+
+  // 其余同源静态资源（manifest、图标等无哈希路径）：
+  // Stale-While-Revalidate——先回缓存，同时后台更新，避免发版后永久陈旧。
   event.respondWith(
-    caches.match(request).then(
-      (hit) =>
-        hit ??
-        fetch(request).then(async (response) => {
-          if (response.ok && response.type === "basic") {
-            const copy = await cacheableResponse(response.clone());
-            await caches
-              .open(CACHE_NAME)
-              .then((cache) => cache.put(request, copy));
-          }
+    caches.match(request).then(async (hit) => {
+      const network = fetch(request)
+        .then(async (response) => {
+          await updateCache(request, response);
           return response;
-        }),
-    ),
+        })
+        .catch(() => hit ?? Response.error());
+      return hit ?? network;
+    }),
   );
 });
