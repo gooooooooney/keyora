@@ -2,6 +2,7 @@ import { Host, Switch } from "@expo/ui";
 import { router } from "expo-router";
 import { type ComponentRef, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Keyboard,
   KeyboardAvoidingView,
   ScrollView,
@@ -303,12 +304,18 @@ export function UnlockScreen() {
           </ThemedText>
           <PressableScale
             accessibilityRole="button"
-            accessibilityLabel="重试连接"
+            accessibilityLabel={busy ? "正在连接" : "重试连接"}
+            accessibilityState={{ busy, disabled: busy }}
             disabled={busy}
+            haptic
             onPress={() => void retryConnection()}
+            style={styles.offlineRetryBtn}
           >
+            {busy ? (
+              <ActivityIndicator size="small" color={brand.techCyan} />
+            ) : null}
             <ThemedText variant="footnote" style={{ color: brand.techCyan }}>
-              重试连接
+              {busy ? "正在连接…" : "重试连接"}
             </ThemedText>
           </PressableScale>
         </View>
@@ -705,6 +712,11 @@ const styles = StyleSheet.create({
     borderCurve: "continuous",
     marginHorizontal: spacing.md,
     marginTop: spacing.xs,
+  },
+  offlineRetryBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
   },
   formStack: {
     gap: spacing.smMd,

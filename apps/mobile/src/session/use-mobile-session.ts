@@ -314,10 +314,14 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     },
 
     async retryConnection() {
-      if (get().phase !== "offline") return;
+      const current = get();
+      if (current.phase !== "offline" && current.offlineSavedAt === null) {
+        return;
+      }
+      if (current.busy) return;
       // 密码库已解锁时不重建 vaultService（重建会锁定密码库、丢失解锁状态），
-      // 改为直接检查会话并同步：成功则平滑升级回在线，失败保持离线。
-      if (get().vault.kind === "open" && vaultService) {
+      // 改为直接并发检查会话并同步：成功则平滑升级回在线，失败保持离线。
+      if (current.vault.kind === "open" && vaultService) {
         set({
           busy: true,
           busyMessage: "正在尝试恢复连接…",
@@ -326,23 +330,32 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
         });
         let session: AccountSession | null | undefined;
         let sessionTimedOut = false;
-        try {
-          session = await authTransport?.getAccountSession();
-        } catch (error) {
-          // 仅在拿到明确“无会话/未授权”响应时才判定被撤销；
-          // 网络超时不等于会话失效。
-          sessionTimedOut =
-            error instanceof Error && error.message.includes("超时");
-        }
         let vaultOnline = false;
         let expired = false;
-        try {
-          await vaultService.refresh();
-          vaultOnline = vaultService.snapshotStatus().offlineSavedAt === null;
-        } catch (error) {
-          expired =
-            error instanceof MobileVaultError && error.code === "expired";
-        }
+        let refreshError: unknown = null;
+        await Promise.all([
+          (async () => {
+            try {
+              session = await authTransport?.getAccountSession();
+            } catch (error) {
+              // 仅在拿到明确“无会话/未授权”响应时才判定被撤销；
+              // 网络超时不等于会话失效。
+              sessionTimedOut =
+                error instanceof Error && error.message.includes("超时");
+            }
+          })(),
+          (async () => {
+            try {
+              await vaultService?.refresh({ timeoutMs: 4000, retry: false });
+              vaultOnline =
+                vaultService?.snapshotStatus().offlineSavedAt === null;
+            } catch (error) {
+              refreshError = error;
+              expired =
+                error instanceof MobileVaultError && error.code === "expired";
+            }
+          })(),
+        ]);
         const sessionRevoked =
           expired ||
           session === null ||
@@ -351,7 +364,9 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           // 服务端会话已过期或被撤销：清理本机凭据与缓存并退回登录页。
           await clearSessionToken();
           await clearBiometricVaultKey();
-          await clearCachedSnapshot(get().offlineEmail);
+          await clearCachedSnapshot(
+            get().account?.user.email ?? get().offlineEmail,
+          );
           await clearClipboardIfOwned();
           activeToken = null;
           vaultService.setAccountEmail(null);
@@ -366,6 +381,22 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
             offlineSavedAt: null,
             offlineEmail: null,
             error: "登录状态已失效，请重新登录。",
+          });
+          return;
+        }
+        if (
+          refreshError instanceof MobileVaultError &&
+          refreshError.code === "locked"
+        ) {
+          set({
+            phase: session ? "signed-in" : get().phase,
+            account: session ?? get().account,
+            vault: vaultService.view(),
+            offlineSavedAt: vaultService.snapshotStatus().offlineSavedAt,
+            offlineEmail: session ? null : get().offlineEmail,
+            busy: false,
+            busyMessage: null,
+            error: refreshError.message,
           });
           return;
         }
@@ -388,7 +419,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
           busy: false,
           busyMessage: null,
           error: null,
-          notice: "已恢复在线连接，密码库保持解锁。",
+          notice: "已同步最新版本，已恢复在线连接。",
         });
         return;
       }
@@ -945,7 +976,7 @@ export const useMobileSession = create<MobileSessionState>((set, get) => {
     },
 
     async refresh() {
-      if (!vaultService) return;
+      if (!vaultService || get().busy) return;
       set({ busy: true, busyMessage: "正在同步…", error: null, notice: null });
       try {
         const nextVault = await vaultService.refresh();

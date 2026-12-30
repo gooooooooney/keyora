@@ -1,6 +1,7 @@
 import {
   createVaultTransport,
   VaultHttpError,
+  type VaultReadOptions,
 } from "@keyora/adapters/http/vault/client";
 import {
   type AccountVault,
@@ -107,7 +108,7 @@ export function createMobileVaultService(options: {
    */
   async function fetchSnapshot(
     allowOffline: boolean,
-    options?: { preferCache?: boolean },
+    options?: { preferCache?: boolean } & VaultReadOptions,
   ) {
     const email = accountEmail;
     const store = allowOffline ? cache : null;
@@ -120,12 +121,14 @@ export function createMobileVaultService(options: {
         return cached.snapshot;
       }
     }
-    try {
-      const next = await transport.snapshot(
-        store && email && cached
+    const readOptions: VaultReadOptions | undefined =
+      options?.timeoutMs !== undefined || options?.retry !== undefined
+        ? { timeoutMs: options.timeoutMs, retry: options.retry }
+        : store && email && cached
           ? { timeoutMs: 3000, retry: false }
-          : undefined,
-      );
+          : undefined;
+    try {
+      const next = await transport.snapshot(readOptions);
       offlineSavedAt = null;
       if (email && cache) {
         if (next) void cache.write(email, next);
@@ -245,8 +248,8 @@ export function createMobileVaultService(options: {
     });
   }
 
-  async function load(activeEpoch: number) {
-    const next = await fetchSnapshot(false);
+  async function load(activeEpoch: number, readOptions?: VaultReadOptions) {
+    const next = await fetchSnapshot(false, readOptions);
     assertEpoch(activeEpoch);
     if (!next) {
       clearSecrets();
@@ -569,11 +572,16 @@ export function createMobileVaultService(options: {
       }
     },
 
-    async refresh(): Promise<VaultView> {
+    async refresh(readOptions?: VaultReadOptions): Promise<VaultView> {
       const activeEpoch = epoch;
       if (!key) throw new MobileVaultError("locked", "请先解锁密码库。");
+      const effectiveOptions =
+        readOptions ??
+        (offlineSavedAt !== null
+          ? { timeoutMs: 4000, retry: false }
+          : undefined);
       try {
-        await load(activeEpoch);
+        await load(activeEpoch, effectiveOptions);
         return view();
       } catch (error) {
         // 已解锁时同步断网不锁定：保留当前明文，并标记为离线内容，

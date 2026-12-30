@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { KeyRound } from "lucide-react";
+import { KeyRound, RefreshCw } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -86,6 +86,7 @@ type AccountState =
 function AccountApp() {
   const [state, setState] = useState<AccountState>({ kind: "checking" });
   const [busy, setBusy] = useState(false);
+  const [checkingSession, setCheckingSession] = useState(false);
   const [error, setError] = useState("");
   const [deletionNotice, setDeletionNotice] = useState(false);
   const [loginNotice, setLoginNotice] = useState("");
@@ -113,6 +114,13 @@ function AccountApp() {
   }, []);
   const checkSession = useCallback(async () => {
     const request = ++revision.current;
+    setCheckingSession(true);
+    if (
+      stateRef.current.kind === "offline" ||
+      stateRef.current.kind === "unavailable"
+    ) {
+      setError("");
+    }
     try {
       const account = await getAccountSession();
       if (request === revision.current) {
@@ -150,6 +158,8 @@ function AccountApp() {
             : "暂时无法核对登录状态，当前编辑已保留。请联网后重试。",
         );
       }
+    } finally {
+      if (request === revision.current) setCheckingSession(false);
     }
   }, []);
   useEffect(() => {
@@ -259,10 +269,18 @@ function AccountApp() {
                 <button
                   className="text-button"
                   type="button"
-                  disabled={busy}
+                  disabled={busy || checkingSession}
+                  aria-busy={checkingSession}
                   onClick={() => void checkSession()}
                 >
-                  重试连接
+                  <RefreshCw
+                    size={14}
+                    aria-hidden="true"
+                    className={
+                      checkingSession ? "motion-safe:animate-spin" : undefined
+                    }
+                  />
+                  {checkingSession ? "正在连接…" : "重试连接"}
                 </button>
                 <button
                   className="text-button"
@@ -420,8 +438,21 @@ function AccountApp() {
             </CardHeader>
             <CardContent>
               <div className="button-row">
-                <Button className="w-full" onClick={() => void checkSession()}>
-                  重新检查登录状态
+                <Button
+                  className="w-full"
+                  disabled={checkingSession}
+                  aria-busy={checkingSession}
+                  onClick={() => void checkSession()}
+                >
+                  <RefreshCw
+                    className={
+                      checkingSession
+                        ? "size-4 motion-safe:animate-spin"
+                        : "size-4"
+                    }
+                    aria-hidden="true"
+                  />
+                  {checkingSession ? "正在检查连接…" : "重新检查登录状态"}
                 </Button>
               </div>
               {cachedEmail && (

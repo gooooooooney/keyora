@@ -241,3 +241,34 @@ it("serves preferCache vault-key unlock without any network request while online
   expect(view).toMatchObject({ kind: "open", write: "idle" });
   expect(target.calls).toHaveLength(0);
 });
+
+it("does not retry failed network probes when refreshing from offline state", async () => {
+  const store = memoryStorage();
+  await store.set(EMAIL, header, 1700000000000);
+  const calls: string[] = [];
+  const request = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(
+      typeof input === "string" ? input : (input as Request).url,
+      ORIGIN,
+    );
+    calls.push(`${init?.method ?? "GET"} ${url.pathname}`);
+    throw new TypeError("Network request failed");
+  }) as typeof fetch;
+  const cache = createSnapshotCache(store);
+  const service = createMobileVaultService({
+    baseUrl: "",
+    request,
+    getToken: () => "fictional-test-token",
+    crypto: engine,
+    cache,
+  });
+  service.setAccountEmail(EMAIL);
+  await service.unlock(fixture.masterPassword, { preferCache: true });
+  expect(calls).toHaveLength(0);
+
+  const view = await service.refresh();
+  expect(view).toMatchObject({ kind: "open", write: "idle" });
+  expect(service.snapshotStatus().offlineSavedAt).toBe(1700000000000);
+  // 离线状态下的刷新探测禁用自动重试，避免断网/弱网时重复等待。
+  expect(calls).toHaveLength(1);
+});

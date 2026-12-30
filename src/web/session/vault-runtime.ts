@@ -1,5 +1,6 @@
 import {
   VaultHttpError,
+  type VaultReadOptions,
   type VaultTransport,
 } from "../../adapters/http/vault/client";
 import {
@@ -118,7 +119,7 @@ export function createVaultRuntime(
    */
   async function fetchSnapshot(
     allowOffline: boolean,
-    options?: { preferCache?: boolean },
+    options?: { preferCache?: boolean } & VaultReadOptions,
   ) {
     const email = accountEmail;
     const store = allowOffline ? cache : null;
@@ -135,12 +136,14 @@ export function createVaultRuntime(
         return cached.snapshot;
       }
     }
-    try {
-      const next = await transport.snapshot(
-        store && email && cached
+    const readOptions: VaultReadOptions | undefined =
+      options?.timeoutMs !== undefined || options?.retry !== undefined
+        ? { timeoutMs: options.timeoutMs, retry: options.retry }
+        : store && email && cached
           ? { timeoutMs: 3000, retry: false }
-          : undefined,
-      );
+          : undefined;
+    try {
+      const next = await transport.snapshot(readOptions);
       offlineSavedAt = null;
       if (email && cache) {
         if (next) void cache.write(email, next);
@@ -228,8 +231,8 @@ export function createVaultRuntime(
       ),
     });
   }
-  async function load() {
-    const next = await fetchSnapshot(false);
+  async function load(readOptions?: VaultReadOptions) {
+    const next = await fetchSnapshot(false, readOptions);
     alive();
     if (!next) {
       clear();
@@ -991,16 +994,23 @@ export function createVaultRuntime(
         if (!offlineSavedAt) await apply({ kind: "clean-expired" });
         break;
       }
-      case "refresh":
+      case "refresh": {
         accountEmail = task.accountEmail ?? accountEmail;
         if (pending) break;
+        const offlineProbe: VaultReadOptions | undefined =
+          offlineSavedAt !== null
+            ? { timeoutMs: 4000, retry: false }
+            : undefined;
         if (!key) {
-          snapshot = await fetchSnapshot(true, { preferCache: false });
+          snapshot = await fetchSnapshot(true, {
+            preferCache: false,
+            ...offlineProbe,
+          });
           alive();
           break;
         }
         try {
-          await load();
+          await load(offlineProbe);
         } catch (error) {
           // 已解锁时后台刷新断网不锁定：保留当前明文，并标记为离线内容。
           if (
@@ -1016,6 +1026,7 @@ export function createVaultRuntime(
         if (task.cleanup && key && !offlineSavedAt)
           await apply({ kind: "clean-expired" });
         break;
+      }
       case "apply":
         await apply(task.intent);
         break;

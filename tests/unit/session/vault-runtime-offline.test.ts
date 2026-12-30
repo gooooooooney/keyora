@@ -556,10 +556,48 @@ it("manual recheck/refresh probes the server even after an offline inspect", asy
     accountEmail: EMAIL,
   });
   expect(snapshotSpy).toHaveBeenCalledTimes(1);
+  expect(snapshotSpy).toHaveBeenCalledWith({
+    timeoutMs: 4000,
+    retry: false,
+  });
   expect(onlineRefresh).toMatchObject({
     kind: "result",
     view: { kind: "locked" },
   });
   expect((onlineRefresh as { offline?: unknown }).offline).toBeUndefined();
+  runtime.dispose();
+});
+
+it("uses a short non-retrying probe timeout when refreshing an unlocked offline vault", async () => {
+  const store = memoryStorage();
+  await store.set(EMAIL, header, 1700000000000);
+  const cache = createSnapshotCache(store);
+  const target = server(header);
+  const snapshotSpy = vi.spyOn(target.transport, "snapshot");
+  const runtime = createVaultRuntime(target.transport, Date.now, cache);
+  await run(runtime, {
+    kind: "unlock",
+    accountEmail: EMAIL,
+    masterPassword: fixture.masterPassword,
+    preferCache: true,
+  });
+  expect(snapshotSpy).not.toHaveBeenCalled();
+
+  target.goOffline();
+  const reply = await run(runtime, {
+    kind: "refresh",
+    cleanup: false,
+    accountEmail: EMAIL,
+  });
+  expect(snapshotSpy).toHaveBeenCalledTimes(1);
+  expect(snapshotSpy).toHaveBeenCalledWith({
+    timeoutMs: 4000,
+    retry: false,
+  });
+  expect(reply).toMatchObject({
+    kind: "result",
+    offline: { savedAt: 1700000000000 },
+    view: { kind: "open", write: "idle" },
+  });
   runtime.dispose();
 });

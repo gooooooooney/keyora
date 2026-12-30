@@ -43,6 +43,7 @@ export function useVaultSession(
   const [view, setView] = useState<View>({ kind: "checking" });
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const [busyTask, setBusyTask] = useState<VaultTask["kind"] | null>(null);
   const [epoch, setEpoch] = useState(0);
   const [offlineSavedAt, setOfflineSavedAt] = useState<number | null>(null);
   const [biometricCapability, setBiometricCapability] =
@@ -121,6 +122,7 @@ export function useVaultSession(
     keyPrepared.current = false;
     currentView.current = next;
     setBusy(false);
+    setBusyTask(null);
     setBiometricBusy(false);
     setPendingBiometricSetup(false);
     setOfflineSavedAt(null);
@@ -218,6 +220,7 @@ export function useVaultSession(
       activeTask.current = task.kind;
       const token = generation.current;
       setBusy(true);
+      setBusyTask(task.kind);
       setNotice("");
       try {
         if (backgroundRead.current) await backgroundRead.current;
@@ -227,6 +230,7 @@ export function useVaultSession(
           running.current = false;
           activeTask.current = null;
           setBusy(false);
+          setBusyTask(null);
         }
       }
     },
@@ -607,6 +611,7 @@ export function useVaultSession(
     notice,
     setNotice,
     busy: busy || biometricBusy,
+    refreshing: busy && busyTask === "refresh",
     epoch,
     offlineMode,
     offlineSavedAt,

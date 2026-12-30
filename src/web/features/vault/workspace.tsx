@@ -119,6 +119,7 @@ export function VaultSurface({
     app.view.write === "unknown";
   const offlineSavedAt = app.offlineSavedAt;
   const isOffline = offlineSavedAt !== null;
+  const refreshing = app.refreshing;
   return (
     <section className="vault-surface">
       <div className="vault-tools">
@@ -201,6 +202,7 @@ export function VaultSurface({
             className="text-button"
             type="button"
             disabled={app.busy}
+            aria-busy={refreshing}
             onClick={() => {
               void app
                 .perform({
@@ -220,7 +222,12 @@ export function VaultSurface({
                 });
             }}
           >
-            立即刷新同步
+            <RefreshCw
+              size={14}
+              aria-hidden="true"
+              className={refreshing ? "motion-safe:animate-spin" : undefined}
+            />
+            {refreshing ? "正在同步…" : "立即刷新同步"}
           </button>
         </p>
       )}
@@ -722,6 +729,7 @@ function VaultWorkspace({
               className="button secondary small"
               type="button"
               disabled={app.busy || unknown}
+              aria-busy={app.refreshing}
               onClick={() =>
                 void app
                   .perform({
@@ -741,8 +749,14 @@ function VaultWorkspace({
                   })
               }
             >
-              <RefreshCw size={14} />
-              刷新密码库
+              <RefreshCw
+                size={14}
+                aria-hidden="true"
+                className={
+                  app.refreshing ? "motion-safe:animate-spin" : undefined
+                }
+              />
+              {app.refreshing ? "正在同步…" : "刷新密码库"}
             </button>
             <button
               className="button primary small"

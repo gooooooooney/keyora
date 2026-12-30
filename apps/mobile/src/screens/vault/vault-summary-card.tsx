@@ -1,10 +1,16 @@
-import { StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
+import Animated, { useReducedMotion } from "react-native-reanimated";
 import { CryptoStatusBar } from "@/components/crypto-status-bar";
 import { GlassSurface } from "@/components/glass-surface";
 import { PressableScale } from "@/components/pressable-scale";
 import { SymbolIcon } from "@/components/symbol-icon";
 import { ThemedText } from "@/components/themed-text";
 import { colors, radius, spacing, useBrandColors } from "@/theme";
+
+const SPIN_KEYFRAMES = {
+  "0%": { transform: [{ rotate: "0deg" }] },
+  "100%": { transform: [{ rotate: "360deg" }] },
+};
 
 export function VaultSummaryCard({
   totalCount,
@@ -13,6 +19,8 @@ export function VaultSummaryCard({
   writeStatus,
   accountEmail,
   offlineSavedAt,
+  syncing = false,
+  syncingMessage,
   onRetryConnection,
 }: {
   totalCount: number;
@@ -21,10 +29,33 @@ export function VaultSummaryCard({
   writeStatus: "idle" | "unknown";
   accountEmail?: string;
   offlineSavedAt?: number | null;
+  syncing?: boolean;
+  syncingMessage?: string | null;
   onRetryConnection?: () => void;
 }) {
   const { brand } = useBrandColors();
+  const reducedMotion = useReducedMotion();
   const isWarning = writeStatus === "unknown";
+
+  const spinIcon =
+    syncing && reducedMotion ? (
+      <ActivityIndicator size="small" color={brand.techCyan} />
+    ) : (
+      <Animated.View
+        style={
+          syncing
+            ? {
+                animationName: SPIN_KEYFRAMES,
+                animationDuration: "900ms",
+                animationTimingFunction: "linear",
+                animationIterationCount: "infinite",
+              }
+            : undefined
+        }
+      >
+        <SymbolIcon name="arrow.clockwise" size={14} color={brand.techCyan} />
+      </Animated.View>
+    );
 
   return (
     <GlassSurface accentBorder cornerRadius={radius.xl} style={styles.surface}>
@@ -58,24 +89,58 @@ export function VaultSummaryCard({
                   : "端到端已加密"}
             </ThemedText>
             <ThemedText variant="footnote" numberOfLines={1}>
-              {offlineSavedAt
-                ? `上次同步 ${new Date(offlineSavedAt).toLocaleString()}`
-                : accountEmail || "AES-256-GCM · 本地安全解密"}
+              {syncing
+                ? (syncingMessage ?? "正在同步云端…")
+                : offlineSavedAt
+                  ? `上次同步 ${new Date(offlineSavedAt).toLocaleString()}`
+                  : accountEmail || "AES-256-GCM · 本地安全解密"}
             </ThemedText>
           </View>
           {offlineSavedAt && onRetryConnection ? (
             <PressableScale
               accessibilityRole="button"
-              accessibilityLabel="重试连接"
+              accessibilityLabel={syncing ? "正在同步" : "重试连接"}
+              accessibilityState={{ busy: syncing, disabled: syncing }}
+              disabled={syncing}
+              haptic
               onPress={onRetryConnection}
-              style={styles.retryButton}
+              style={[
+                styles.retryButton,
+                {
+                  backgroundColor: brand.techSoft,
+                  borderColor: brand.techBorder,
+                  opacity: syncing ? 0.85 : 1,
+                },
+              ]}
             >
-              <SymbolIcon
-                name="arrow.clockwise"
-                size={16}
-                color={brand.techCyan}
-              />
+              {spinIcon}
+              <ThemedText
+                variant="caption"
+                style={[styles.retryLabel, { color: brand.techCyan }]}
+              >
+                {syncing ? "同步中…" : "刷新"}
+              </ThemedText>
             </PressableScale>
+          ) : syncing ? (
+            <View
+              accessibilityRole="progressbar"
+              accessibilityLabel={syncingMessage ?? "正在同步"}
+              style={[
+                styles.retryButton,
+                {
+                  backgroundColor: brand.techSoft,
+                  borderColor: brand.techBorder,
+                },
+              ]}
+            >
+              {spinIcon}
+              <ThemedText
+                variant="caption"
+                style={[styles.retryLabel, { color: brand.techCyan }]}
+              >
+                同步中…
+              </ThemedText>
+            </View>
           ) : null}
         </View>
       </View>
@@ -83,11 +148,13 @@ export function VaultSummaryCard({
       <View style={styles.telemetryRow}>
         <CryptoStatusBar
           label={
-            offlineSavedAt
-              ? "OFFLINE SNAPSHOT · READ ONLY"
-              : isWarning
-                ? "SYNC CHECK REQUIRED"
-                : "AES-256-GCM · LOCAL KDF"
+            syncing
+              ? "SYNCING · CHECKING SERVER"
+              : offlineSavedAt
+                ? "OFFLINE SNAPSHOT · READ ONLY"
+                : isWarning
+                  ? "SYNC CHECK REQUIRED"
+                  : "AES-256-GCM · LOCAL KDF"
           }
           status={isWarning ? "warning" : "active"}
         />
@@ -142,8 +209,16 @@ const styles = StyleSheet.create({
     gap: spacing.smMd,
   },
   retryButton: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.xs,
+    paddingHorizontal: spacing.smMd,
+    paddingVertical: spacing.xs + 2,
+    borderRadius: radius.full,
+    borderWidth: 1,
+  },
+  retryLabel: {
+    fontWeight: "600",
   },
   topRow: {
     flexDirection: "row",

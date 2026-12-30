@@ -52,6 +52,7 @@ export function VaultListScreen() {
     offlineSavedAt,
     vault,
     busy,
+    busyMessage,
     error,
     themeMode,
     lock,
@@ -66,6 +67,7 @@ export function VaultListScreen() {
         offlineSavedAt,
         vault,
         busy,
+        busyMessage,
         error,
         themeMode,
         lock,
@@ -78,6 +80,7 @@ export function VaultListScreen() {
         offlineSavedAt,
         vault,
         busy,
+        busyMessage,
         error,
         themeMode,
         lock,
@@ -216,6 +219,8 @@ export function VaultListScreen() {
         writeStatus={openVault.write}
         accountEmail={account?.user.email ?? offlineEmail ?? undefined}
         offlineSavedAt={offlineSavedAt}
+        syncing={busy || pullToRefresh.refreshing}
+        syncingMessage={busyMessage}
         onRetryConnection={() => void retryConnection()}
       />
 
